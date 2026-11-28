@@ -1114,17 +1114,25 @@ function cancelarEvento(idEvento, motivo, opcoes) {
 
     let pendenciasCanceladas = [];
     let confirmouSituacaoFiscal = false;
+    let encerramentoFinanceiro = null;
     if (tipoRegistro === 'Evento') {
       const sheetMov = ss.getSheetByName('MOVIMENTACOES_FINANCEIRAS');
       const dadosMov = sheetMov ? sheetMov.getDataRange().getValues() : [];
       const analiseFinanceira = analisarMovimentacoesParaCancelamentoEvento_(dadosMov, alvo);
 
       if (analiseFinanceira.bloqueadas.length) {
-        return {
-          sucesso: false,
-          bloqueio: 'EVENTO_COM_MOVIMENTACAO_PROCESSADA',
-          mensagem: 'Não é possível cancelar evento com valores já processados. Use o fluxo financeiro de estorno/ajustes.'
-        };
+        if (normalizarPerfilComissaoEdicao_((userExecutor && userExecutor.PERFIL) || '') !== 'proprietario') {
+          return { sucesso: false, mensagem: 'Cancelamento com movimentação financeira é exclusivo do Proprietário.' };
+        }
+        const plano = planejarCancelamentoFinanceiro_(dadosMov, alvo);
+        plano.confirmacao = JSON.stringify([plano.confirmacao, linha[COL.VALOR_TOTAL], linha[COL.VALOR_COMISSAO_CALCULADO]]);
+        // Não presume que obrigações pendentes com terceiros foram dispensadas.
+        if (plano.pendentes) return { sucesso: false, mensagem: 'Há obrigações pendentes. Quite ou regularize essas obrigações na Central Financeira antes do cancelamento com movimentação.' };
+        if (!opcoes || opcoes.confirmacaoFinanceira !== plano.confirmacao) {
+          return { sucesso: false, requerConfirmacaoFinanceira: true, plano: plano,
+            mensagem: 'Confirme o encerramento do saldo a receber e a preservação dos pagamentos. Reembolsos são registrados separadamente em Estorno.' };
+        }
+        encerramentoFinanceiro = plano;
       }
 
       if (analiseFinanceira.nfsProcessadas.length) {
@@ -1148,7 +1156,7 @@ function cancelarEvento(idEvento, motivo, opcoes) {
         confirmouSituacaoFiscal = true;
       }
 
-      pendenciasCanceladas = cancelarPendenciasFinanceirasDoEvento_(
+      pendenciasCanceladas = encerramentoFinanceiro ? [] : cancelarPendenciasFinanceirasDoEvento_(
         sheetMov,
         dadosMov,
         analiseFinanceira,
@@ -1156,7 +1164,7 @@ function cancelarEvento(idEvento, motivo, opcoes) {
         confirmouSituacaoFiscal
       );
 
-      if (pendenciasCanceladas.length || confirmouSituacaoFiscal) {
+      if (!encerramentoFinanceiro && (pendenciasCanceladas.length || confirmouSituacaoFiscal)) {
         sincronizarStatusFinanceiroNoEventoCancelado_(linha, pendenciasCanceladas, confirmouSituacaoFiscal);
       }
     }
@@ -1170,15 +1178,25 @@ function cancelarEvento(idEvento, motivo, opcoes) {
       ? ' Situação fiscal da NF confirmada pelo Proprietário.'
       : '';
     const blocoCancelamento =
-      `[CANCELADO ${dataTxt} por ${usuario}] Motivo: ${motivoLimpo}.${resumoPendencias}${resumoFiscal}`;
+      `[CANCELADO ${dataTxt} por ${usuario}] Motivo: ${motivoLimpo}.${resumoPendencias}${resumoFiscal}` +
+      (encerramentoFinanceiro ? ` [ENCERRAMENTO_FINANCEIRO] Contrato original preservado; saldo a receber encerrado; recebimentos e pagamentos preservados; reembolsos pela Central Financeira.` : '');
     const obsAtual = String(linha[COL.OBSERVACOES] || '').trim();
 
     linha[COL.STATUS_GERAL] = 'CANCELADO';
+    linha[COL.VALOR_PENDENTE] = 0;
+    linha[COL.STATUS_RECEBIMENTO] = 'CANCELADO';
+    if (encerramentoFinanceiro) {
+      linha[COL.VALOR_RECEBIDO] = encerramentoFinanceiro.retido;
+      linha[COL.VALOR_COMISSAO_CALCULADO] = encerramentoFinanceiro.comissao;
+      linha[COL.VALOR_COMISSAO_PAGO] = encerramentoFinanceiro.comissao;
+      linha[COL.STATUS_COMISSAO] = encerramentoFinanceiro.comissao > 0 ? 'QUITADO' : 'NA';
+    }
     linha[COL.OBSERVACOES] = obsAtual ? `${obsAtual} | ${blocoCancelamento}` : blocoCancelamento;
     linha[COL.ULTIMA_EDICAO] = new Date();
     linha[COL.EDITADO_POR] = usuario;
 
     sheet.getRange(linhaIndex + 1, 1, 1, linha.length).setValues([linha]);
+    if (typeof bvObrigacaoInvalidarCachesFinanceiros_ === 'function') bvObrigacaoInvalidarCachesFinanceiros_();
 
     registrarLog(
       'CANCELAR',

@@ -178,7 +178,7 @@ function dashboardV2AnaliseAvancada_(eventos, indice, movPorEvento, params) {
     const dataEvento = dashboardV2Data_(dashboardV2Valor_(row, indice, 'DATA_EVENTO', ''));
     if (!dataEvento) continue;
     const status = dashboardV2TextoNormalizado_(dashboardV2Valor_(row, indice, 'STATUS_GERAL', 'ATIVO')) || 'ATIVO';
-    if (!incluirCancelados && status === 'CANCELADO') continue;
+    if (status === 'CANCELADO') continue; // Análise comercial e amostras de shows; caixa é apurado separadamente.
     const anoEvento = dataEvento.getFullYear();
     const valorContrato = dashboardV2Numero_(dashboardV2Valor_(row, indice, 'VALOR_TOTAL', 0));
     const tipoEvento = String(dashboardV2Valor_(row, indice, 'TIPO_EVENTO', '') || '').trim() || 'Sem tipo';
@@ -333,19 +333,20 @@ function construirDashboardGestaoV2_(eventos, movimentos, opcoes) {
     const anoEvento = dataEvento.getFullYear();
     anos[anoEvento] = true;
     const statusEvento = dashboardV2TextoNormalizado_(dashboardV2Valor_(linha, e, 'STATUS_GERAL', 'ATIVO')) || 'ATIVO';
-    if (!incluirCancelados && statusEvento === 'CANCELADO') continue;
+    const cancelado = statusEvento === 'CANCELADO';
+    if (cancelado && !movPorEvento[idEvento] && !incluirCancelados) continue;
     const tipoEventoFiltro = String(dashboardV2Valor_(linha, e, 'TIPO_EVENTO', '') || '').trim() || 'Sem tipo';
     const projetoFiltroEvento = String(dashboardV2Valor_(linha, e, 'PROJETO', '') || '').trim() || 'Sem projeto';
     if (tipoFiltro && dashboardV2TextoNormalizado_(tipoEventoFiltro) !== tipoFiltro) continue;
     if (projetoFiltro && dashboardV2TextoNormalizado_(projetoFiltroEvento) !== projetoFiltro) continue;
 
-    const valorTotal = dashboardV2Numero_(dashboardV2Valor_(linha, e, 'VALOR_TOTAL', 0));
-    const comissaoPrevista = dashboardV2Numero_(dashboardV2Valor_(linha, e, 'VALOR_COMISSAO_CALCULADO', 0));
-    if (anoEvento === ano) {
+    const valorTotal = cancelado ? 0 : dashboardV2Numero_(dashboardV2Valor_(linha, e, 'VALOR_TOTAL', 0));
+    const comissaoPrevista = cancelado ? ((movPorEvento[idEvento] || {}).comissaoGerada || 0) : dashboardV2Numero_(dashboardV2Valor_(linha, e, 'VALOR_COMISSAO_CALCULADO', 0));
+    if (!cancelado && anoEvento === ano) {
       comparativo.atual.eventos++;
       comparativo.atual.contratado += valorTotal;
       comparativo.atual.comissaoPrevista += comissaoPrevista;
-    } else if (anoEvento === ano - 1) {
+    } else if (!cancelado && anoEvento === ano - 1) {
       comparativo.anterior.eventos++;
       comparativo.anterior.contratado += valorTotal;
       comparativo.anterior.comissaoPrevista += comissaoPrevista;
@@ -353,16 +354,16 @@ function construirDashboardGestaoV2_(eventos, movimentos, opcoes) {
     if (anoEvento !== ano) continue;
 
     const mov = movPorEvento[idEvento] || { recebido: 0, comissaoGerada: 0, comissaoPaga: 0, bvPago: 0, nfPaga: 0, folhaPaga: 0 };
-    const recebidoEspelho = dashboardV2Numero_(dashboardV2Valor_(linha, e, 'VALOR_RECEBIDO', 0));
+    const recebidoEspelho = cancelado ? 0 : dashboardV2Numero_(dashboardV2Valor_(linha, e, 'VALOR_RECEBIDO', 0));
     const recebeuPorMovimento = mov.temRecebimentoProcessado === true;
     const recebido = recebeuPorMovimento ? mov.recebido : recebidoEspelho;
     if (!recebeuPorMovimento && recebidoEspelho > 0) qualidade.eventosComFallbackRecebido++;
-    const aReceber = Math.max(valorTotal - recebido, 0);
+    const aReceber = cancelado ? 0 : Math.max(valorTotal - recebido, 0);
     const comissaoPaga = mov.comissaoPaga;
     const comissaoAPagar = Math.max(comissaoPrevista - comissaoPaga, 0);
     const outrasSaidas = mov.bvPago + mov.nfPaga + mov.folhaPaga;
     const saidasPagas = comissaoPaga + outrasSaidas;
-    const futuro = dataEvento >= hoje;
+    const futuro = !cancelado && dataEvento >= hoje;
     const nomeVendedor = String(dashboardV2Valor_(linha, e, 'NOME_VENDEDOR', '') || '').trim() || 'Sem vendedor';
     const idVendedor = String(dashboardV2Valor_(linha, e, 'ID_VENDEDOR', '') || '').trim();
     const comissaoTipo = String(dashboardV2Valor_(linha, e, 'COMISSAO_TIPO', '') || '').trim();
@@ -373,9 +374,10 @@ function construirDashboardGestaoV2_(eventos, movimentos, opcoes) {
     const mes = dataEvento.getMonth() + 1;
     const bucket = meses[mes];
 
-    bucket.eventos++;
+    if (!cancelado) bucket.eventos++;
     bucket.contratado += valorTotal;
     bucket.recebido += recebido;
+    bucket.recebidoCancelados = (bucket.recebidoCancelados || 0) + (cancelado ? recebido : 0);
     bucket.aReceber += aReceber;
     bucket.comissaoPrevista += comissaoPrevista;
     bucket.comissaoPaga += comissaoPaga;
@@ -383,9 +385,10 @@ function construirDashboardGestaoV2_(eventos, movimentos, opcoes) {
     bucket.outrasSaidasPagas += outrasSaidas;
     bucket.saidasPagas += saidasPagas;
 
-    totais.eventos++;
+    if (!cancelado) totais.eventos++;
     totais.contratado += valorTotal;
     totais.recebido += recebido;
+    totais.recebidoCancelados = (totais.recebidoCancelados || 0) + (cancelado ? recebido : 0);
     totais.aReceber += aReceber;
     totais.comissaoPrevista += comissaoPrevista;
     totais.comissaoPaga += comissaoPaga;
@@ -401,14 +404,14 @@ function construirDashboardGestaoV2_(eventos, movimentos, opcoes) {
     const chaveVendedor = dashboardV2ChavePessoa_(idVendedor, nomeVendedor);
     if (!vendedores[chaveVendedor]) vendedores[chaveVendedor] = { idVendedor: idVendedor, nomeVendedor: nomeVendedor, eventos: 0, prevista: 0, paga: 0, aPagar: 0, futura: 0 };
     dashboardV2RegistrarNomeRanking_(vendedores[chaveVendedor], nomeVendedor);
-    vendedores[chaveVendedor].eventos++;
+    if (!cancelado) vendedores[chaveVendedor].eventos++;
     vendedores[chaveVendedor].prevista += comissaoPrevista;
     vendedores[chaveVendedor].paga += comissaoPaga;
     vendedores[chaveVendedor].aPagar += comissaoAPagar;
     if (futuro) vendedores[chaveVendedor].futura += comissaoAPagar;
 
     const semConfiguracao = Boolean(idVendedor || nomeVendedor !== 'Sem vendedor') && !comissaoTipo && comissaoValor <= 0 && comissaoPrevista <= 0;
-    if (semConfiguracao) {
+    if (!cancelado && semConfiguracao) {
       qualidade.eventosSemConfiguracaoComissao++;
       riscos.push({ severidade: 'ALTO', tipo: 'COMISSAO_SEM_CONFIGURACAO', idEvento: idEvento, nomeEvento: nomeEvento, dataEvento: dataEvento.getTime(), valor: valorTotal });
     }
@@ -425,6 +428,7 @@ function construirDashboardGestaoV2_(eventos, movimentos, opcoes) {
     }
 
     eventosDetalhe.push({
+      cancelado: cancelado,
       idEvento: idEvento,
       nomeEvento: nomeEvento,
       dataEvento: dataEvento.getTime(),

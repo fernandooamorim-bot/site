@@ -100,17 +100,19 @@ function dashboardV2LinhaEconomica_(row, e, livro, hoje) {
     nf: dashboardV2BucketCusto_(), folha: dashboardV2BucketCusto_(),
     outrasSaidas: dashboardV2BucketCusto_()
   };
-  const contrato = dashboardV2Numero_(dashboardV2Valor_(row, e, 'VALOR_TOTAL', 0));
+  const cancelado = dashboardV2TextoNormalizado_(dashboardV2Valor_(row, e, 'STATUS_GERAL', '')) === 'CANCELADO';
+  const contrato = cancelado ? 0 : dashboardV2Numero_(dashboardV2Valor_(row, e, 'VALOR_TOTAL', 0));
   const recebidoLivro = mov.recebido - mov.estornado;
-  const recebidoEspelho = dashboardV2Numero_(dashboardV2Valor_(row, e, 'VALOR_RECEBIDO', 0));
+  const recebidoEspelho = cancelado ? 0 : dashboardV2Numero_(dashboardV2Valor_(row, e, 'VALOR_RECEBIDO', 0));
   const possuiLivroRecebimentos = mov.recebimentosRegistrados > 0 || mov.estornosRegistrados > 0;
   const recebido = possuiLivroRecebimentos ? recebidoLivro : recebidoEspelho;
-  const comissaoSnapshot = dashboardV2Numero_(dashboardV2Valor_(row, e, 'VALOR_COMISSAO_CALCULADO', 0));
-  const bvSnapshot = dashboardV2Numero_(dashboardV2Valor_(row, e, 'VALOR_BV', 0));
-  const nfSnapshot = dashboardV2Numero_(dashboardV2Valor_(row, e, 'VALOR_NF', 0));
+  const comissaoSnapshot = cancelado ? 0 : dashboardV2Numero_(dashboardV2Valor_(row, e, 'VALOR_COMISSAO_CALCULADO', 0));
+  const bvSnapshot = cancelado ? 0 : dashboardV2Numero_(dashboardV2Valor_(row, e, 'VALOR_BV', 0));
+  const nfSnapshot = cancelado ? 0 : dashboardV2Numero_(dashboardV2Valor_(row, e, 'VALOR_NF', 0));
   const temNf = ['TRUE', 'SIM', '1'].indexOf(dashboardV2TextoNormalizado_(dashboardV2Valor_(row, e, 'TEM_NF', ''))) !== -1;
   const processados = mov.comissao.processado + mov.bv.processado + mov.nf.processado + mov.folha.processado + mov.outrasSaidas.processado;
   return {
+    cancelado: cancelado,
     idEvento: idEvento,
     nomeEvento: String(dashboardV2Valor_(row, e, 'NOME_EVENTO', '') || '').trim() || idEvento,
     dataEvento: dataEvento, ano: dataEvento.getFullYear(), mes: dataEvento.getMonth() + 1,
@@ -120,7 +122,7 @@ function dashboardV2LinhaEconomica_(row, e, livro, hoje) {
     cerimonialista: String(dashboardV2Valor_(row, e, 'NOME_CERIMONIALISTA', '') || '').trim() || 'Sem cerimonialista',
     idVendedor: String(dashboardV2Valor_(row, e, 'ID_VENDEDOR', '') || '').trim(),
     vendedor: String(dashboardV2Valor_(row, e, 'NOME_VENDEDOR', '') || '').trim() || 'Sem vendedor',
-    contrato: contrato, recebido: recebido, aReceber: Math.max(contrato - recebido, 0),
+    contrato: contrato, recebido: recebido, aReceber: cancelado ? 0 : Math.max(contrato - recebido, 0),
     comissaoTipo: String(dashboardV2Valor_(row, e, 'COMISSAO_TIPO', '') || '').trim(),
     comissaoValor: dashboardV2Numero_(dashboardV2Valor_(row, e, 'COMISSAO_VALOR', 0)),
     comissaoSnapshot: comissaoSnapshot, bvSnapshot: bvSnapshot, nfSnapshot: nfSnapshot, temNf: temNf,
@@ -131,8 +133,8 @@ function dashboardV2LinhaEconomica_(row, e, livro, hoje) {
     outrasSaidas: mov.outrasSaidas.processado,
     custosProcessados: processados,
     caixaLiquidoAtual: recebido - processados,
-    futuro: dataEvento >= hoje,
-    ocorrido: dataEvento < hoje
+    futuro: !cancelado && dataEvento >= hoje,
+    ocorrido: !cancelado && dataEvento < hoje
   };
 }
 
@@ -151,9 +153,9 @@ function dashboardV2ConstruirInteligencia_(eventos, movimentos, opcoes) {
     const row = eventos[i];
     if (dashboardV2TextoNormalizado_(dashboardV2Valor_(row, e, 'TIPO_REGISTRO', '')) !== 'EVENTO') continue;
     const status = dashboardV2TextoNormalizado_(dashboardV2Valor_(row, e, 'STATUS_GERAL', 'ATIVO')) || 'ATIVO';
-    if (!incluirCancelados && status === 'CANCELADO') continue;
     const linha = dashboardV2LinhaEconomica_(row, e, livro.porEvento, hoje);
     if (!linha) continue;
+    if (linha.cancelado && !livro.porEvento[linha.idEvento] && !incluirCancelados) continue;
     if (tipoFiltro && dashboardV2TextoNormalizado_(linha.tipoEvento) !== tipoFiltro) continue;
     if (projetoFiltro && dashboardV2TextoNormalizado_(linha.projeto) !== projetoFiltro) continue;
     todas.push(linha);
@@ -193,10 +195,10 @@ function dashboardV2ConstruirInteligencia_(eventos, movimentos, opcoes) {
     if (baseProjeto && baseProjeto.qtd >= 3) { folhaReferencia = baseProjeto.soma / baseProjeto.qtd; folhaAmostra = baseProjeto.qtd; folhaOrigem = 'Média do projeto'; }
     if (baseTipo && baseTipo.qtd >= 3) { folhaReferencia = baseTipo.soma / baseTipo.qtd; folhaAmostra = baseTipo.qtd; folhaOrigem = 'Média do tipo'; }
     const nfTipo = historicoNfTipo[linha.tipoEvento];
-    const nfEstimativa = linha.temNf && linha.nfSnapshot <= 0 && linha.nfPaga <= 0
+    const nfEstimativa = !linha.cancelado && linha.temNf && linha.nfSnapshot <= 0 && linha.nfPaga <= 0
       ? (nfTipo && nfTipo.qtd >= 3 ? nfTipo.soma / nfTipo.qtd : mediaNfGlobal)
       : 0;
-    linha.folhaEstimada = (linha.folhaPaga > 0 || linha.folhaPendente > 0) ? 0 : dashboardV2Dinheiro_(folhaReferencia);
+    linha.folhaEstimada = (linha.cancelado || linha.folhaPaga > 0 || linha.folhaPendente > 0) ? 0 : dashboardV2Dinheiro_(folhaReferencia);
     linha.folhaAmostra = folhaAmostra;
     linha.folhaOrigem = folhaOrigem;
     linha.comissaoComprometida = Math.max(linha.comissaoSnapshot, linha.comissaoPaga + linha.comissaoPendenteGerada);
@@ -208,7 +210,7 @@ function dashboardV2ConstruirInteligencia_(eventos, movimentos, opcoes) {
     linha.folhaProjetada = linha.folhaPaga + linha.folhaPendente || linha.folhaEstimada;
     linha.custoTotalProjetado = linha.comissaoComprometida + linha.bvComprometido + linha.nfComprometida + linha.folhaProjetada + linha.outrasSaidas;
     linha.custosRestantes = Math.max(linha.custoTotalProjetado - linha.custosProcessados, 0);
-    linha.contratoLiquidoProjetado = linha.contrato - linha.custoTotalProjetado;
+    linha.contratoLiquidoProjetado = (linha.cancelado ? linha.recebido : linha.contrato) - linha.custoTotalProjetado;
     linha.saldoFuturoLiquido = linha.aReceber - linha.custosRestantes;
     linha.margemProjetada = linha.contrato > 0 ? (linha.contratoLiquidoProjetado / linha.contrato) * 100 : null;
     linha.recebimentoPct = linha.contrato > 0 ? (linha.recebido / linha.contrato) * 100 : null;
@@ -219,7 +221,7 @@ function dashboardV2ConstruirInteligencia_(eventos, movimentos, opcoes) {
   const realizados = linhasAno.filter(function (linha) { return linha.ocorrido; });
   const futuros = linhasAno.filter(function (linha) { return linha.futuro; });
   const resumo = {
-    eventos: linhasAno.length, realizados: realizados.length, futuros: futuros.length,
+    eventos: linhasAno.filter(l => !l.cancelado).length, realizados: realizados.length, futuros: futuros.length,
     contrato: soma(linhasAno, 'contrato'), recebido: soma(linhasAno, 'recebido'), aReceber: soma(linhasAno, 'aReceber'),
     custosProcessados: soma(linhasAno, 'custosProcessados'), custosRestantes: soma(linhasAno, 'custosRestantes'),
     custoTotalProjetado: soma(linhasAno, 'custoTotalProjetado'), caixaLiquidoAtual: soma(linhasAno, 'caixaLiquidoAtual'),
@@ -232,7 +234,7 @@ function dashboardV2ConstruirInteligencia_(eventos, movimentos, opcoes) {
   };
   Object.keys(resumo).forEach(function (campo) { if (['eventos', 'realizados', 'futuros'].indexOf(campo) === -1) resumo[campo] = dashboardV2Dinheiro_(resumo[campo]); });
   resumo.margemProjetada = resumo.contrato > 0 ? Number(((resumo.contratoLiquidoProjetado / resumo.contrato) * 100).toFixed(1)) : null;
-  resumo.recebimentoPct = resumo.contrato > 0 ? Number(((resumo.recebido / resumo.contrato) * 100).toFixed(1)) : null;
+  resumo.recebimentoPct = resumo.contrato > 0 ? Number(((soma(linhasAno.filter(l => !l.cancelado), 'recebido') / resumo.contrato) * 100).toFixed(1)) : null;
 
   const agrupar = function (campo) {
     const mapa = {};
@@ -241,7 +243,8 @@ function dashboardV2ConstruirInteligencia_(eventos, movimentos, opcoes) {
       const chave = campo === 'vendedor' ? dashboardV2ChavePessoa_(linha.idVendedor, nome) : nome;
       const item = mapa[chave] || { nome: nome, eventos: 0, realizados: 0, futuros: 0, contrato: 0, recebido: 0, custosProcessados: 0, custoTotalProjetado: 0, liquidoProjetado: 0, comissaoComprometida: 0, eventosSemComissao: 0 };
       if (campo === 'vendedor') dashboardV2RegistrarNomeRanking_(item, nome);
-      item.eventos++; if (linha.ocorrido) item.realizados++; else item.futuros++;
+      if (!linha.cancelado) item.eventos++;
+      if (linha.ocorrido) item.realizados++; else if (linha.futuro) item.futuros++;
       item.contrato += linha.contrato; item.recebido += linha.recebido; item.custosProcessados += linha.custosProcessados;
       item.custoTotalProjetado += linha.custoTotalProjetado; item.liquidoProjetado += linha.contratoLiquidoProjetado;
       if (campo === 'vendedor') {
@@ -275,7 +278,7 @@ function dashboardV2ConstruirInteligencia_(eventos, movimentos, opcoes) {
   for (let mes = 1; mes <= 12; mes++) {
     const lista = linhasAno.filter(function (linha) { return linha.mes === mes; });
     mensalEconomico.push({
-      mes: mes, eventos: lista.length,
+      mes: mes, eventos: lista.filter(l => !l.cancelado).length,
       realizados: lista.filter(function (linha) { return linha.ocorrido; }).length,
       futuros: lista.filter(function (linha) { return linha.futuro; }).length,
       contrato: dashboardV2Dinheiro_(soma(lista, 'contrato')), recebido: dashboardV2Dinheiro_(soma(lista, 'recebido')),
@@ -289,7 +292,8 @@ function dashboardV2ConstruirInteligencia_(eventos, movimentos, opcoes) {
   const anos = {};
   todas.forEach(function (linha) {
     const item = anos[linha.ano] || { ano: linha.ano, eventos: 0, contrato: 0, recebido: 0, custosProcessados: 0, liquidoProjetado: 0 };
-    item.eventos++; item.contrato += linha.contrato; item.recebido += linha.recebido; item.custosProcessados += linha.custosProcessados; item.liquidoProjetado += linha.contratoLiquidoProjetado;
+    if (!linha.cancelado) item.eventos++;
+    item.contrato += linha.contrato; item.recebido += linha.recebido; item.custosProcessados += linha.custosProcessados; item.liquidoProjetado += linha.contratoLiquidoProjetado;
     anos[linha.ano] = item;
   });
   const comparativo = Object.keys(anos).map(function (chave) {
@@ -351,6 +355,7 @@ function dashboardV2ConstruirInteligencia_(eventos, movimentos, opcoes) {
     formacaoAgenda: { meses: agenda, criterio: 'Antecedência entre DATA_CRIACAO e DATA_EVENTO; amostras inválidas ou superiores a quatro anos são descartadas.' },
     auditoria: linhasAno.map(function (linha) {
       return {
+        cancelado: linha.cancelado, mes: linha.mes,
         idEvento: linha.idEvento, nomeEvento: linha.nomeEvento, dataEvento: linha.dataEvento.getTime(), tipoEvento: linha.tipoEvento, projeto: linha.projeto, cerimonialista: linha.cerimonialista, vendedor: linha.vendedor,
         futuro: linha.futuro, contrato: dashboardV2Dinheiro_(linha.contrato), recebido: dashboardV2Dinheiro_(linha.recebido), aReceber: dashboardV2Dinheiro_(linha.aReceber),
         custosProcessados: dashboardV2Dinheiro_(linha.custosProcessados), custosRestantes: dashboardV2Dinheiro_(linha.custosRestantes),

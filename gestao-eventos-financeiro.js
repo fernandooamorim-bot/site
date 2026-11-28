@@ -85,7 +85,7 @@ function determinarStatusComissao_(esperado, gerado, pago, pendente) {
 }
 
 function alertaEhSomenteInformativo_(codigo) {
-  return String(codigo || '').trim() === 'INCONSISTENCIA_RECEBIDO_MAIOR_QUE_CONTRATO';
+  return ['INCONSISTENCIA_RECEBIDO_MAIOR_QUE_CONTRATO', 'CANCELAMENTO_FINANCEIRO_REGULARIZADO'].includes(String(codigo || '').trim());
 }
 
 function calcularAjustesComissaoPorEstorno(idVendedor) {
@@ -98,6 +98,15 @@ function calcularAjustesComissaoPorEstorno(idVendedor) {
     throw new Error('Coluna ID_CONTRAPARTE não encontrada na aba MOVIMENTACOES_FINANCEIRAS');
   }
   const ajustes = [];
+  const shEventos = ss.getSheetByName('EVENTOS');
+  const eventosCancelados = new Set();
+  if (shEventos && shEventos.getLastRow() > 1) {
+    const eventos = shEventos.getRange(1, 1, shEventos.getLastRow(), shEventos.getLastColumn()).getValues();
+    const h = eventos[0];
+    eventos.slice(1).forEach(r => {
+      if (String(r[h.indexOf('STATUS_GERAL')] || '').toUpperCase() === 'CANCELADO') eventosCancelados.add(String(r[h.indexOf('ID_EVENTO')] || '').trim());
+    });
+  }
   // Para blindagem de duplicidade, coletar todos os ajustes já existentes
   const ajustesExistentes = {};
   for (let i = 1; i < movData.length; i++) {
@@ -118,6 +127,7 @@ function calcularAjustesComissaoPorEstorno(idVendedor) {
 
   for (let i = 1; i < movData.length; i++) {
     const row = movData[i];
+    if (eventosCancelados.has(String(row[m('ID_EVENTO')] || '').trim())) continue;
     // Só estornos válidos (não cancelados)
     if (
       row[m('TIPO_MOVIMENTACAO')] === 'ESTORNO_RECEBIMENTO' &&
@@ -125,6 +135,7 @@ function calcularAjustesComissaoPorEstorno(idVendedor) {
     ) {
       // Extrai idRecebimento estornado da OBSERVACOES via regex
       const obs = row[m('OBSERVACOES')] || '';
+      if (String(obs).includes('[REEMBOLSO_CANCELAMENTO_COMISSAO_PRESERVADA]')) continue;
       const match = obs.match(/MOV-\d{8}-\d{3}(?![\d-])/);
       const idRecebimento = match ? match[0] : null;
       if (!idRecebimento) continue;
@@ -165,6 +176,7 @@ function calcularAjustesComissaoPorEstorno(idVendedor) {
         if (
           movData[k][m('TIPO_MOVIMENTACAO')] === 'ESTORNO_RECEBIMENTO' &&
           movData[k][m('STATUS')] !== 'CANCELADO' &&
+          !String(movData[k][m('OBSERVACOES')] || '').includes('[REEMBOLSO_CANCELAMENTO_COMISSAO_PRESERVADA]') &&
           typeof movData[k][m('OBSERVACOES')] === 'string' &&
           extrairIdRecebimentoDaObservacao(movData[k][m('OBSERVACOES')]) === idRecebimento
         ) {
@@ -323,6 +335,9 @@ function recalcularFinanceiroEvento(idEvento) {
     if (String(data[i][idx('ID_EVENTO')]) !== String(idEvento)) continue;
 
     const tipoRegistro = data[i][idx('TIPO_REGISTRO')] || 'Evento';
+    if (String(data[i][idx('STATUS_GERAL')] || '').toUpperCase() === 'CANCELADO') {
+      throw new Error('Evento cancelado: use reconciliação pelo livro financeiro, sem recalcular o contrato original.');
+    }
     if (tipoRegistro !== 'Evento') {
       throw new Error('Recálculo permitido apenas para tipo EVENTO');
     }
@@ -1344,18 +1359,19 @@ function buscarResumoFinanceiroEvento(idEvento) {
   valorRecebidoAteAgora = Number(valorRecebidoAteAgora.toFixed(2));
 
   const valorTotal = Number(evt[evtIdx][e('VALOR_TOTAL')]) || 0;
+  const eventoCancelado = String(evt[evtIdx][e('STATUS_GERAL')] || '').toUpperCase() === 'CANCELADO';
   const excedente = { valorBruto: Number(Math.max(valorRecebidoAteAgora - valorTotal, 0).toFixed(2)) };
   // Pendente não deve ficar negativo; excedente de recebimento é tratado como "a maior".
-  const valorPendente = Number(Math.max(valorTotal - valorRecebidoAteAgora, 0).toFixed(2));
+  const valorPendente = eventoCancelado ? 0 : Number(Math.max(valorTotal - valorRecebidoAteAgora, 0).toFixed(2));
   const valorBV = Number(evt[evtIdx][e('VALOR_BV')]) || 0;
   const idBV = String(evt[evtIdx][e('ID_BV')] || '').trim();
   const nomeBV = String(evt[evtIdx][e('NOME_BV')] || '').trim();
   const statusBVEspelho = String(evt[evtIdx][e('STATUS_BV')] || 'N/A');
-  const statusBV = valorBV > 0 ? (bvProcessado ? 'PROCESSADO' : 'PENDENTE') : 'N/A';
+  const statusBV = eventoCancelado && !bvProcessado && !bvPendenteMov ? 'CANCELADO' : (valorBV > 0 ? (bvProcessado ? 'PROCESSADO' : 'PENDENTE') : 'N/A');
   const temNF = String(evt[evtIdx][e('TEM_NF')] || '').toUpperCase() === 'TRUE';
   const valorNF = Number(evt[evtIdx][e('VALOR_NF')]) || 0;
   const statusNFEspelho = String(evt[evtIdx][e('STATUS_NF')] || 'N/A');
-  const statusNF = temNF ? (nfProcessada ? 'PROCESSADO' : 'PENDENTE') : 'N/A';
+  const statusNF = eventoCancelado && !nfProcessada && !nfPendenteMov ? 'CANCELADO' : (temNF ? (nfProcessada ? 'PROCESSADO' : 'PENDENTE') : 'N/A');
   const folhaCustoValorEspelho = Number(evt[evtIdx][e('FOLHA_CUSTO_VALOR')]) || 0;
   const folhaCustoValor = Number(folhaCustoValorMov.toFixed(2));
   const folhaCustoDescricao = String(evt[evtIdx][e('FOLHA_CUSTO_DESCRICAO')] || '');
@@ -1367,13 +1383,14 @@ function buscarResumoFinanceiroEvento(idEvento) {
   let statusRecebimento = 'EM_ABERTO';
   if (valorRecebidoAteAgora > 0 && valorPendente > 0) statusRecebimento = 'PARCIAL';
   if (valorPendente <= 0) statusRecebimento = 'QUITADO';
+  if (eventoCancelado) statusRecebimento = 'CANCELADO';
 
   const divergencias = [];
   const alertas = [];
-  if (statusFinanceiroNormalizado_(statusBVEspelho) !== statusFinanceiroNormalizado_(statusBV)) {
+  if (!eventoCancelado && statusFinanceiroNormalizado_(statusBVEspelho) !== statusFinanceiroNormalizado_(statusBV)) {
     divergencias.push('STATUS_BV_ESPELHO_DIVERGENTE');
   }
-  if (statusFinanceiroNormalizado_(statusNFEspelho) !== statusFinanceiroNormalizado_(statusNF)) {
+  if (!eventoCancelado && statusFinanceiroNormalizado_(statusNFEspelho) !== statusFinanceiroNormalizado_(statusNF)) {
     divergencias.push('STATUS_NF_ESPELHO_DIVERGENTE');
   }
   if (Math.abs(folhaCustoValorEspelho - folhaCustoValor) > 0.01) {
@@ -1411,12 +1428,12 @@ function buscarResumoFinanceiroEvento(idEvento) {
     nomeBV,
     statusBV,
     statusBVEspelho,
-    bvPendente: valueOrFalse_(valorBV > 0 && !bvProcessado),
+    bvPendente: valueOrFalse_(!eventoCancelado && valorBV > 0 && !bvProcessado),
     temNF,
     valorNF,
     statusNF,
     statusNFEspelho,
-    nfPendente: valueOrFalse_(temNF && !nfProcessada),
+    nfPendente: valueOrFalse_(!eventoCancelado && temNF && !nfProcessada),
     valorComissaoCalculado: Number(valorComissaoCalculado.toFixed(2)),
     valorComissaoGerada: Number(comissaoGeradaTotal.toFixed(2)),
     valorComissaoPagaMov: Number(comissaoPagaTotal.toFixed(2)),
@@ -1425,7 +1442,7 @@ function buscarResumoFinanceiroEvento(idEvento) {
     folhaCustoValor,
     folhaCustoValorEspelho,
     folhaCustoDescricao,
-    folhaPendente: valueOrFalse_(folhaCustoValor <= 0),
+    folhaPendente: valueOrFalse_(!eventoCancelado && folhaCustoValor <= 0),
     divergencias,
     alertas
   };
@@ -1460,7 +1477,13 @@ function listarRecebimentosPorEvento(idEvento) {
   if (!sh) return [];
 
   const data = sh.getDataRange().getValues();
-
+  const estornos = {};
+  for (let i = 1; i < data.length; i++) {
+    const row = data[i];
+    if (String(row[3]) !== String(idEvento) || row[1] !== 'ESTORNO_RECEBIMENTO' || row[15] !== 'PROCESSADO') continue;
+    const ref = extrairIdRecebimentoDaObservacao(String(row[11] || ''));
+    if (ref) estornos[ref] = (estornos[ref] || 0) + (Number(row[6]) || 0);
+  }
   const recebimentos = [];
 
   for (let i = 1; i < data.length; i++) {
@@ -1483,7 +1506,7 @@ function listarRecebimentosPorEvento(idEvento) {
       String(ID_EVENTO_ROW) === String(idEvento) &&
       NATUREZA === 'ENTRADA' &&
       TIPO_MOVIMENTACAO === 'RECEBIMENTO_CLIENTE' &&
-      STATUS !== 'CANCELADO'
+      STATUS === 'PROCESSADO'
     ) {
       const valorNum = Number(
         typeof VALOR === 'string'
@@ -1493,6 +1516,8 @@ function listarRecebimentosPorEvento(idEvento) {
 
       recebimentos.push({
         id: ID_MOVIMENTACAO,
+        valorEstornado: Number((estornos[ID_MOVIMENTACAO] || 0).toFixed(2)),
+        saldoDisponivel: Number(Math.max(0, valorNum - (estornos[ID_MOVIMENTACAO] || 0)).toFixed(2)),
         valor: isNaN(valorNum) ? 0 : Number(valorNum.toFixed(2)),
         ddata: Utilities.formatDate(
   normalizarData(DATA),
@@ -1596,7 +1621,7 @@ function visualizarPreviewFechamento(idVendedor) {
 
   // Busca estornos vinculados a um recebimento (por idRecebimento)
   function buscarEstornosPorRecebimento(idRecebimento) {
-    return estornosPorRecebimento[String(idRecebimento)] || [];
+    return (estornosPorRecebimento[String(idRecebimento)] || []).filter(r => !String(r[m('OBSERVACOES')] || '').includes('[REEMBOLSO_CANCELAMENTO_COMISSAO_PRESERVADA]'));
   }
 
   // Busca recebimento por ID
@@ -1701,6 +1726,9 @@ function visualizarPreviewFechamento(idVendedor) {
     }
 
     const evtRow = getEventoPorId(c.idEvento);
+    if (evtRow && String(evtRow[e('STATUS_GERAL')] || '').toUpperCase() === 'CANCELADO') {
+      ajusteNecessario = false; valorAjuste = 0; ajusteComissao = 0;
+    }
     const valorTotalEvt = evtRow ? (Number(evtRow[e('VALOR_TOTAL')]) || 0) : 0;
     const valorBVEvt = evtRow ? (Number(evtRow[e('VALOR_BV')]) || 0) : 0;
     const valorNFEvt = evtRow ? (Number(evtRow[e('VALOR_NF')]) || 0) : 0;
@@ -2585,11 +2613,12 @@ function apiEstornarRecebimento(payload) {
   return estornarRecebimento(
     payload.idRecebimento,
     valorEstorno,
-    payload.motivo || 'Estorno manual'
+    payload.motivo || 'Estorno manual',
+    payload.operationKey || ''
   );
 }
 
-function estornarRecebimento(idRecebimento, valorEstorno, motivo) {
+function estornarRecebimento(idRecebimento, valorEstorno, motivo, operationKey) {
   exigirAcao('eventos:estornarRecebimento');
   return executarComLockFinanceiro_('ESTORNO_RECEBIMENTO', function () {
     const ss = SpreadsheetApp.getActive();
@@ -2601,6 +2630,21 @@ function estornarRecebimento(idRecebimento, valorEstorno, motivo) {
     }
 
     const data = sh.getDataRange().getValues();
+    const chave = String(operationKey || '').trim();
+    if (chave && !/^[A-Za-z0-9:_-]{8,160}$/.test(chave)) throw new Error('Chave de estorno inválida.');
+    const marcador = chave ? '[ESTORNO_OPERACAO:' + chave + ']' : '';
+    if (marcador) {
+      const h = data[0];
+      const existente = data.slice(1).find(r => r[h.indexOf('TIPO_MOVIMENTACAO')] === 'ESTORNO_RECEBIMENTO' && String(r[h.indexOf('OBSERVACOES')] || '').includes(marcador));
+      if (existente) {
+        if (Number(existente[h.indexOf('VALOR')]) !== Number(valorEstorno) || extrairIdRecebimentoDaObservacao(String(existente[h.indexOf('OBSERVACOES')])) !== String(idRecebimento) || existente[h.indexOf('STATUS')] !== 'PROCESSADO') throw new Error('Chave de estorno já utilizada em outra operação.');
+        atualizarResumoFinanceiroEvento(existente[h.indexOf('ID_EVENTO')]);
+        if (typeof bvObrigacaoInvalidarCachesFinanceiros_ === 'function') bvObrigacaoInvalidarCachesFinanceiros_();
+        return { sucesso: true, jaRegistrado: true, idEstorno: existente[h.indexOf('ID_MOVIMENTACAO')], mensagem: 'Devolução já registrada.' };
+      }
+    }
+    valorEstorno = validarSaldoEstorno_(data, idRecebimento, valorEstorno);
+    if (!String(motivo || '').trim()) throw new Error('Informe o motivo do reembolso.');
     const head = data.shift();
     const c = name => head.indexOf(name);
 
@@ -2614,6 +2658,14 @@ function estornarRecebimento(idRecebimento, valorEstorno, motivo) {
     }
 
     const idEvento = receb[c('ID_EVENTO')];
+    const shEvento = ss.getSheetByName('EVENTOS');
+    const eventos = shEvento.getRange(1, 1, shEvento.getLastRow(), shEvento.getLastColumn()).getValues();
+    const eh = eventos[0];
+    const evento = eventos.slice(1).find(r => String(r[eh.indexOf('ID_EVENTO')]) === String(idEvento));
+    const cancelado = evento && String(evento[eh.indexOf('STATUS_GERAL')]).toUpperCase() === 'CANCELADO';
+    if (cancelado && normalizarPerfilComissaoEdicao_((getUsuarioAtual() || {}).PERFIL || '') !== 'proprietario') {
+      throw new Error('Reembolso de evento cancelado é exclusivo do Proprietário.');
+    }
     const valorOriginal = Number(receb[c('VALOR')]) || 0;
 
     if (valorEstorno > valorOriginal) {
@@ -2632,7 +2684,7 @@ function estornarRecebimento(idRecebimento, valorEstorno, motivo) {
       receb[c('CONTRAPARTE')],
       receb[c('ID_CONTRAPARTE')],
       '',
-      `Estorno de ${idRecebimento} | Motivo: ${motivo}`,
+      `Estorno de ${idRecebimento} | Motivo: ${motivo}` + (cancelado ? ' | [REEMBOLSO_CANCELAMENTO_COMISSAO_PRESERVADA]' : '') + (marcador ? ' | ' + marcador : ''),
       usuario,
       new Date(),
       '',
@@ -2643,6 +2695,8 @@ function estornarRecebimento(idRecebimento, valorEstorno, motivo) {
 
     // Atualiza resumo financeiro do evento
     atualizarResumoFinanceiroEvento(idEvento);
+
+    if (typeof bvObrigacaoInvalidarCachesFinanceiros_ === 'function') bvObrigacaoInvalidarCachesFinanceiros_();
 
     return {
       sucesso: true,
@@ -2689,11 +2743,13 @@ function atualizarResumoFinanceiroEvento(idEvento) {
   }, 0).toFixed(2));
   const valorTotal = Number(evt[evtIdx][e('VALOR_TOTAL')]) || 0;
   // Mantém pendência financeira sem negativos (excedente é tratado como recebimento acima do contrato).
-  const pendente = Math.max(valorTotal - totalRecebido, 0);
+  const eventoCancelado = e('STATUS_GERAL') >= 0 && String(evt[evtIdx][e('STATUS_GERAL')]).toUpperCase() === 'CANCELADO';
+  const pendente = eventoCancelado ? 0 : Math.max(valorTotal - totalRecebido, 0);
 
   let status = 'EM_ABERTO';
   if (totalRecebido > 0 && pendente > 0) status = 'PARCIAL';
   if (pendente <= 0) status = 'QUITADO';
+  if (eventoCancelado) status = 'CANCELADO';
 
   const row = evtIdx + 2;
   shEvt.getRange(row, e('VALOR_RECEBIDO') + 1).setValue(totalRecebido);
@@ -2776,6 +2832,7 @@ function atualizarResumoFinanceiroEvento(idEvento) {
 
     gerado = Number(gerado.toFixed(2));
     pago = Number(pago.toFixed(2));
+    if (eventoCancelado) esperado = gerado;
     const pendenteComissao = Number(Math.max(gerado - pago, 0).toFixed(2));
     const statusComissao = determinarStatusComissao_(esperado, gerado, pago, pendenteComissao);
 
@@ -3141,11 +3198,13 @@ function recalcularEspelhosFinanceirosMigracao_(idsEvento, shEvt, shMov) {
 
     const totalRecebido = Number((mapaRecebido[idEvento] || 0).toFixed(2));
     const valorTotal = Number(row[e('VALOR_TOTAL')]) || 0;
-    const pendente = Number((valorTotal - totalRecebido).toFixed(2));
+    const cancelado = String(row[e('STATUS_GERAL')] || '').toUpperCase() === 'CANCELADO';
+    const pendente = cancelado ? 0 : Number(Math.max(0, valorTotal - totalRecebido).toFixed(2));
 
     let statusRecebimento = 'EM_ABERTO';
     if (totalRecebido > 0 && pendente > 0) statusRecebimento = 'PARCIAL';
     if (pendente <= 0) statusRecebimento = 'QUITADO';
+    if (cancelado) statusRecebimento = 'CANCELADO';
 
     const idVendedor = String(row[e('ID_VENDEDOR')] || '').trim();
     const esperado = Number(row[e('VALOR_COMISSAO_CALCULADO')]) || 0;
@@ -3632,6 +3691,8 @@ function obterDashboardGestao(params) {
     mensal[mes] = { recebido: 0, comissaoPaga: 0, bvPago: 0, folha: 0 };
     mensalEvento[mes] = {
       contratado: 0,
+      pendente: 0,
+      recebidoCancelados: 0,
       recebidoHibrido: 0,
       comissaoGeradaEvento: 0,
       comissaoPendenteEvento: 0,
@@ -3704,7 +3765,7 @@ function obterDashboardGestao(params) {
 
   const resumo = {
     eventos: { total: 0, ativos: 0, cancelados: 0, quitados: 0, parciais: 0, abertos: 0 },
-    financeiro: { contrato: 0, recebido: 0, pendente: 0, percRecebido: 0 },
+    financeiro: { contrato: 0, recebido: 0, recebidoCancelados: 0, pendente: 0, percRecebido: 0 },
     saidas: { bvProcessado: 0, bvPendente: 0, nfProcessada: 0, nfPendente: 0, folhaTotal: 0, folhaEventos: 0 }
   };
   const riscos = [];
@@ -3735,13 +3796,14 @@ function obterDashboardGestao(params) {
     if (dataEvtInfo.ano !== ano) continue;
 
     const statusEvt = String(row[e('STATUS_GERAL')] || 'ATIVO');
-    if (!incluirCancelados && statusEvt === 'CANCELADO') continue;
+    const cancelado = statusEvt === 'CANCELADO';
+    if (cancelado && !(mapaMov[idEvento] && mapaMov[idEvento].movimentacoesAtivas) && !incluirCancelados) continue;
 
-    resumo.eventos.total++;
+    if (!cancelado) resumo.eventos.total++;
     if (statusEvt === 'CANCELADO') resumo.eventos.cancelados++;
     else resumo.eventos.ativos++;
 
-    const valorTotal = Number(row[e('VALOR_TOTAL')]) || 0;
+    const valorTotal = cancelado ? 0 : (Number(row[e('VALOR_TOTAL')]) || 0);
     resumo.financeiro.contrato += valorTotal;
 
     const bucket = mapaMov[idEvento] || {
@@ -3752,16 +3814,21 @@ function obterDashboardGestao(params) {
     };
     const recebido = Number((bucket.recebido || 0).toFixed(2));
     const recebidoEspelho = Number(row[e('VALOR_RECEBIDO')]) || 0;
-    const pendente = Number(Math.max(valorTotal - recebido, 0).toFixed(2));
+    const pendente = cancelado ? 0 : Number(Math.max(valorTotal - recebido, 0).toFixed(2));
     resumo.financeiro.recebido += recebido;
+    if (cancelado) {
+      resumo.financeiro.recebidoCancelados += recebido;
+      mensalEvento[dataEvtInfo.mes].recebidoCancelados += recebido;
+    }
     resumo.financeiro.pendente += pendente;
+    mensalEvento[dataEvtInfo.mes].pendente += pendente;
 
     mensalEvento[dataEvtInfo.mes].contratado += valorTotal;
-    mensalEvento[dataEvtInfo.mes].eventos += 1;
+    if (!cancelado) mensalEvento[dataEvtInfo.mes].eventos += 1;
     let recebidoHibrido = recebido;
     if (bucket.temRecebimentoProcessado) {
       qualidade.eventosComMovRecebimento++;
-    } else if (recebidoEspelho > 0) {
+    } else if (!cancelado && recebidoEspelho > 0) {
       recebidoHibrido = recebidoEspelho;
       mensalEvento[dataEvtInfo.mes].fallbackEspelho += 1;
       qualidade.eventosComFallbackEspelho++;
@@ -3790,6 +3857,7 @@ function obterDashboardGestao(params) {
     if (folhaPagoEvento > 0) mensalEvento[dataEvtInfo.mes].folhaPagoEventoQtd += 1;
     mensalEvento[dataEvtInfo.mes].saidasTotalEvento += saidasTotalEvento;
     mensalEvento[dataEvtInfo.mes].liquidoEvento += liquidoEvento;
+    if (cancelado) continue;
 
     if (String(row[e('OBSERVACOES')] || '').indexOf('[LEGADO]') !== -1) {
       qualidade.eventosLegadoAno++;
@@ -3862,7 +3930,7 @@ function obterDashboardGestao(params) {
   resumo.financeiro.pendente = Number(resumo.financeiro.pendente.toFixed(2));
   resumo.saidas.folhaTotal = Number(resumo.saidas.folhaTotal.toFixed(2));
   resumo.financeiro.percRecebido = resumo.financeiro.contrato > 0
-    ? Number(((resumo.financeiro.recebido / resumo.financeiro.contrato) * 100).toFixed(2))
+    ? Number((((resumo.financeiro.recebido - resumo.financeiro.recebidoCancelados) / resumo.financeiro.contrato) * 100).toFixed(2))
     : 0;
 
   const vendedores = Object.keys(rankingVendedores).map(function (k) {
@@ -3925,11 +3993,13 @@ function obterDashboardGestao(params) {
     contratadoLista.push({
       mes: mes,
       valor: contratadoMes,
+      pendente: Number(mensalEvento[mes].pendente.toFixed(2)),
       eventos: Number(mensalEvento[mes].eventos || 0)
     });
     recebidoHibridoLista.push({
       mes: mes,
       valor: recebidoHibridoMes,
+      recebidoCancelados: Number(mensalEvento[mes].recebidoCancelados.toFixed(2)),
       fallbackEspelho: Number(mensalEvento[mes].fallbackEspelho || 0)
     });
     comissaoGeradaEventoLista.push({
@@ -4201,7 +4271,9 @@ function lerSaudeFinanceiraEvento_(idEvento, eventosData, movData, mapaMovPorEve
   if (eventoCancelado) {
     // O contrato e custos configurados deixam de ser obrigações após o cancelamento.
     // Só uma linha financeira ainda ativa merece aparecer para tratamento.
-    if (temMovimentacaoAtiva) {
+    if (temMovimentacaoAtiva && String(evento[idxEvt('OBSERVACOES', 37)] || '').includes('[ENCERRAMENTO_FINANCEIRO]')) {
+      alertas.push('CANCELAMENTO_FINANCEIRO_REGULARIZADO');
+    } else if (temMovimentacaoAtiva) {
       alertas.push(totalRecebido > 0
         ? 'EVENTO_CANCELADO_COM_RECEBIMENTO'
         : 'EVENTO_CANCELADO_COM_IMPACTO_FINANCEIRO');

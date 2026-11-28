@@ -413,6 +413,7 @@ function paramBool_(v) {
     if (action === 'cancelarEvento') {
       exigirAcao('eventos:cancelar');
       const resultadoCancelamento = cancelarEvento(params.idEvento, params.motivo || '', {
+        confirmacaoFinanceira: String(params.confirmacaoFinanceira || ''),
         confirmarSituacaoFiscal: paramBool_(params.confirmarSituacaoFiscal)
       });
       if (resultadoCancelamento && resultadoCancelamento.sucesso && !resultadoCancelamento.jaCancelado) {
