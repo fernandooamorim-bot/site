@@ -88,7 +88,7 @@
     events.forEach((event) => {
       const key = event.nomeVendedor || 'Sem vendedor';
       const seller = sellerMap.get(key) || { nomeVendedor: key, eventos: 0, prevista: 0, paga: 0, aPagar: 0, futura: 0 };
-      seller.eventos++;
+      if (!event.cancelado) seller.eventos++;
       seller.prevista += number(event.comissaoPrevista);
       seller.paga += number(event.comissaoPaga);
       seller.aPagar += number(event.comissaoAPagar);
@@ -101,6 +101,7 @@
         eventosFuturos: events.filter((event) => event.futuro).length,
         contratado: monthBucket.contratado,
         recebido: monthBucket.recebido,
+        recebidoCancelados: monthBucket.recebidoCancelados,
         aReceber: monthBucket.aReceber,
         comissaoPrevista: monthBucket.comissaoPrevista,
         comissaoPaga: monthBucket.comissaoPaga,
@@ -121,7 +122,7 @@
 
   function renderMetrics(view) {
     const totals = view.totals;
-    const receivedRate = totals.contratado > 0 ? totals.recebido / totals.contratado * 100 : 0;
+    const receivedRate = totals.contratado > 0 ? (totals.recebido - number(totals.recebidoCancelados)) / totals.contratado * 100 : 0;
     const commissionRate = totals.contratado > 0 ? totals.comissaoPrevista / totals.contratado * 100 : 0;
     const paidRate = totals.comissaoPrevista > 0 ? totals.comissaoPaga / totals.comissaoPrevista * 100 : 0;
     const variation = state.data?.comparativo?.variacoes?.contratadoPct;
@@ -129,7 +130,7 @@
     setText('metricContractedSub', `${number(totals.eventos)} eventos no ${view.isMonth ? 'mês' : 'período'}`);
     setText('metricContractedTrend', !view.isMonth && variation !== null && variation !== undefined ? `${variation >= 0 ? '↑' : '↓'} ${pct(Math.abs(variation), 1)} versus ano anterior` : 'Base: contratos dos eventos');
     setText('metricReceived', money(totals.recebido));
-    setText('metricReceivedSub', `${pct(receivedRate, 1)} do vendido`);
+    setText('metricReceivedSub', `${pct(receivedRate, 1)} dos contratos ativos · ${money(totals.recebidoCancelados)} de cancelamentos`);
     $('receivedProgress').style.width = `${Math.min(100, Math.max(0, receivedRate))}%`;
     setText('metricReceivable', money(totals.aReceber));
     setText('metricReceivableSub', `${pct(100 - Math.min(receivedRate, 100), 1)} ainda em aberto`);
@@ -246,7 +247,7 @@
     const events = filteredEvents(view);
     const visible = events.slice(0, state.eventLimit);
     $('eventsTableBody').innerHTML = visible.length ? visible.map((event) => `<tr>
-      <td><div class="event-cell"><strong>${esc(event.nomeEvento)}</strong><small>${dateText(event.dataEvento)} • ${event.futuro ? 'Futuro' : 'Realizado'}</small></div></td>
+      <td><div class="event-cell"><strong>${esc(event.nomeEvento)}</strong><small>${dateText(event.dataEvento)} • ${event.cancelado ? 'Cancelado · financeiro preservado' : (event.futuro ? 'Futuro' : 'Realizado')}</small></div></td>
       <td>${esc(event.nomeVendedor)}</td><td class="number">${moneyExact(event.valorTotal)}</td><td class="number">${moneyExact(event.aReceber)}</td><td class="number">${moneyExact(event.comissaoPrevista)}</td><td class="number ${number(event.comissaoAPagar) > 0 ? 'money-due' : ''}">${moneyExact(event.comissaoAPagar)}</td>
     </tr>`).join('') : '<tr><td colspan="6"><div class="empty-state">Nenhum evento encontrado.</div></td></tr>';
     setText('eventsCount', `${Math.min(visible.length, events.length)} de ${events.length} eventos`);

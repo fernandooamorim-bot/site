@@ -1681,6 +1681,7 @@ const ALERTAS_LABEL = {
   EVENTO_OCORREU_SEM_RECEBIMENTO: 'Evento já ocorreu e não teve recebimento',
   EVENTO_OCORREU_RECEBIMENTO_PARCIAL: 'Evento ocorreu com recebimento parcial',
   INCONSISTENCIA_RECEBIDO_MAIOR_QUE_CONTRATO: 'Recebimento acima do contrato (informativo)',
+  CANCELAMENTO_FINANCEIRO_REGULARIZADO: 'Cancelamento regularizado: financeiro preservado; reembolsos em Estorno',
   EVENTO_CANCELADO_COM_IMPACTO_FINANCEIRO: 'Evento cancelado com movimentação financeira ativa',
   BV_PENDENTE: 'BV ainda não foi pago',
   FOLHA_NAO_REGISTRADA: 'Folha de custos não registrada',
@@ -2269,7 +2270,7 @@ function submitEstorno(){
   if (!idRecebimento) return alert('Informe o ID do recebimento');
   if (!valor) return alert('Informe um valor de estorno válido');
 
-  if (!confirm('Deseja realmente estornar este recebimento?')) return;
+  if (!confirm('Confirma que este valor foi devolvido ao cliente? O estorno registra a devolução no sistema; não realiza transferência bancária.')) return;
 
   lockSubmit = true;
   bloquearBotao(btn);
@@ -2294,8 +2295,8 @@ function submitEstorno(){
     }
 
     consumirOperationKey('estorno');
-    resumo.innerHTML = '<span class="muted">Estorno registrado com sucesso</span>';
-    alert('Estorno realizado com sucesso');
+    resumo.innerHTML = '<span class="muted">Devolução registrada no sistema. Este registro não realiza transferência bancária.</span>';
+    alert('Devolução registrada no sistema. Este registro não realiza transferência bancária.');
   })
   .catch(err => {
     hideLoading();
@@ -3799,7 +3800,7 @@ function aplicarProtecaoEventoCancelado_() {
   banner.className = 'cancelled-audit-banner';
   banner.innerHTML = `
     <strong>Evento cancelado</strong>
-    Informações disponíveis para consulta e auditoria. Novos recebimentos, cobranças e saídas estão bloqueados.
+    Recebimentos e pagamentos preservados nas estatísticas financeiras. Para registrar uma devolução real, use Estorno (Proprietário); comissões pagas serão preservadas. Novos recebimentos, cobranças e saídas estão bloqueados.
   `;
   resumo.prepend(banner);
 
@@ -4614,7 +4615,7 @@ function selecionarRecebimentoParaEstorno(r){
   }
   document.getElementById('idRecebimento').value = receb.id;
   document.getElementById('valorOriginal').value = formatarMoedaBrInput_(Number(receb.valor || 0));
-  document.getElementById('valorEstorno').value = formatarMoedaBrInput_(Number(receb.valor || 0));
+  document.getElementById('valorEstorno').value = formatarMoedaBrInput_(Number(receb.saldoDisponivel ?? receb.valor ?? 0));
 
   resumo.innerHTML = `
     <div><strong>Evento:</strong> ${receb.nomeEvento}</div>

@@ -2202,6 +2202,7 @@
       const modoMensal = mesSelecionado >= 1 && mesSelecionado <= 12;
       const bucketContratadoMes = obterBucketMensal_(visaoMensal?.contratado, mesSelecionado);
       const bucketRecebidoMes = obterBucketMensal_(visaoMensal?.recebidoHibrido, mesSelecionado);
+      const recebidoCanceladosRef = modoMensal ? num(bucketRecebidoMes?.recebidoCancelados) : num(fin.recebidoCancelados);
       const bucketComissaoMes = obterBucketMensal_(visaoMensal?.comissaoGeradaEvento, mesSelecionado);
       const bucketComissaoPagaMes = obterBucketMensal_(visaoMensal?.comissaoPagaEvento, mesSelecionado);
       const bucketSaidasMes = obterBucketMensal_(visaoMensal?.saidasEvento, mesSelecionado);
@@ -2231,7 +2232,7 @@
           : num(visaoMensal?.totais?.comissaoPendenteEvento);
         const contratoRef = modoMensal ? num(bucketContratadoMes?.valor) : num(fin.contrato);
         const recebidoRef = modoMensal ? num(bucketRecebidoMes?.valor) : num(fin.recebido);
-        const percRef = contratoRef > 0 ? Number(((recebidoRef / contratoRef) * 100).toFixed(2)) : 0;
+        const percRef = contratoRef > 0 ? Number((((recebidoRef - recebidoCanceladosRef) / contratoRef) * 100).toFixed(2)) : 0;
         const eventosRef = modoMensal ? Number(bucketContratadoMes?.eventos || 0) : Number(ev.total || 0);
         setKpiTone('kpiSaidasCard', '');
         setKpiTone('kpiResultadoCard', comissaoPendenteBaseEvento > 0 ? 'soft-warn' : 'soft-ok');
@@ -2249,7 +2250,7 @@
         document.getElementById('kContrato').textContent = fmt(contratoRef);
         document.getElementById('kEventos').textContent = `${eventosRef} eventos`;
         document.getElementById('kRecebido').textContent = fmt(recebidoRef);
-        document.getElementById('kPerc').textContent = `${percRef.toFixed(2)}% recebido`;
+        document.getElementById('kPerc').textContent = `${percRef.toFixed(2)}% dos contratos ativos · ${fmt(recebidoCanceladosRef)} retidos em cancelamentos`;
         document.getElementById('kPendente').textContent = fmt(comissaoGeradaBaseEvento);
         document.getElementById('kPendEvt').textContent = modoMensal ? 'base do mês selecionado' : 'base mês do evento';
         document.getElementById('kBV').textContent = fmt(comissaoPagaBaseEvento);
@@ -2260,8 +2261,8 @@
       } else {
         const contratoRef = modoMensal ? num(bucketContratadoMes?.valor) : num(fin.contrato);
         const recebidoRef = modoMensal ? num(bucketRecebidoMes?.valor) : num(fin.recebido);
-        const pendenteRef = modoMensal ? Math.max(0, Number((contratoRef - recebidoRef).toFixed(2))) : num(fin.pendente);
-        const percRef = contratoRef > 0 ? Number(((recebidoRef / contratoRef) * 100).toFixed(2)) : 0;
+        const pendenteRef = modoMensal ? num(bucketContratadoMes?.pendente ?? Math.max(0, contratoRef - recebidoRef)) : num(fin.pendente);
+        const percRef = contratoRef > 0 ? Number((((recebidoRef - recebidoCanceladosRef) / contratoRef) * 100).toFixed(2)) : 0;
         const eventosRef = modoMensal ? Number(bucketContratadoMes?.eventos || 0) : Number(ev.total || 0);
         const saidasRef = modoMensal ? num(bucketSaidasMes?.valor) : num(visaoMensal?.totais?.saidasTotalEvento);
         const resultadoRef = Number((recebidoRef - saidasRef).toFixed(2));
@@ -2270,7 +2271,7 @@
         setKpiTone('kpiResultadoCard', resultadoRef < 0 ? 'result-negative' : 'result-positive');
         setKpiTone('kpiAlertasCard', alertasCriticos > 0 ? 'soft-danger' : '');
         setTip('kTipBV', 'Total de saídas processadas no recorte: folha de custos, comissões pagas, BV pago e NF paga.');
-        setTip('kTipNF', 'Resultado financeiro do recorte: recebido menos saídas processadas.');
+        setTip('kTipNF', 'Recebimentos líquidos de estornos menos saídas processadas, incluindo eventos cancelados. Cancelamentos não contam como shows realizados nem geram saldo a receber.');
         setTip('kTipRiscos', 'Quantidade de alertas críticos que precisam de atenção financeira no recorte. O detalhe completo fica em Riscos Prioritários.');
         document.getElementById('kLblContrato').textContent = 'Contrato';
         document.getElementById('kLblRecebido').textContent = 'Recebido';
@@ -2282,7 +2283,7 @@
         document.getElementById('kContrato').textContent = fmt(contratoRef);
         document.getElementById('kEventos').textContent = `${eventosRef} eventos`;
         document.getElementById('kRecebido').textContent = fmt(recebidoRef);
-        document.getElementById('kPerc').textContent = `${percRef.toFixed(2)}% recebido`;
+        document.getElementById('kPerc').textContent = `${percRef.toFixed(2)}% dos contratos ativos · ${fmt(recebidoCanceladosRef)} retidos em cancelamentos`;
         document.getElementById('kPendente').textContent = fmt(pendenteRef);
         document.getElementById('kPendEvt').textContent = modoMensal
           ? 'saldo do mês selecionado'

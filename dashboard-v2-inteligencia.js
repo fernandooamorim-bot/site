@@ -25,7 +25,7 @@
     const costs = sum(rows, 'custoTotalProjetado');
     const contract = sum(rows, 'contrato');
     return {
-      eventos: rows.length, realizados: rows.filter((item) => !item.futuro).length, futuros: rows.filter((item) => item.futuro).length,
+      eventos: rows.filter(item => !item.cancelado).length, realizados: rows.filter((item) => !item.cancelado && !item.futuro).length, futuros: rows.filter((item) => item.futuro).length,
       contrato: contract, recebido: sum(rows, 'recebido'), aReceber: sum(rows, 'aReceber'),
       custosProcessados: sum(rows, 'custosProcessados'), custosRestantes: sum(rows, 'custosRestantes'), custoTotalProjetado: costs,
       caixaLiquidoAtual: sum(rows, 'caixaLiquidoAtual'), contratoLiquidoProjetado: sum(rows, 'contratoLiquidoProjetado'), saldoFuturoLiquido: sum(rows, 'saldoFuturoLiquido'),
@@ -34,7 +34,7 @@
       comissaoProcessada: rows.reduce((total, item) => total + num(item.composicaoProcessada?.comissao), 0),
       comissaoComprometida: rows.reduce((total, item) => total + num(item.composicao?.comissao), 0),
       margemProjetada: contract > 0 ? (sum(rows, 'contratoLiquidoProjetado') / contract) * 100 : null,
-      recebimentoPct: contract > 0 ? (sum(rows, 'recebido') / contract) * 100 : null
+      recebimentoPct: contract > 0 ? (sum(rows.filter(item => !item.cancelado), 'recebido') / contract) * 100 : null
     };
   }
 
@@ -219,7 +219,7 @@
     const query = normalize($('intelAuditSearch')?.value);
     const order = $('intelAuditOrder')?.value || 'DATA';
     const rows = selectMonth(intel.auditoria || []).filter((item) => {
-      if (status === 'REALIZADOS' && item.futuro) return false;
+      if (status === 'REALIZADOS' && (item.futuro || item.cancelado)) return false;
       if (status === 'FUTUROS' && !item.futuro) return false;
       return !query || normalize(`${item.nomeEvento} ${item.tipoEvento} ${item.cerimonialista} ${item.projeto} ${item.vendedor}`).includes(query);
     });
@@ -237,7 +237,7 @@
     $('intelAuditTable').innerHTML = rows.length ? `<table class="intel-audit-table"><thead><tr><th>Evento</th><th>Contrato</th><th>Recebido</th><th>A receber</th><th>Processado</th><th>Custo restante</th><th>Custo total</th><th>Caixa atual</th><th>Líquido proj.</th><th>Saldo futuro</th><th>Margem</th></tr></thead><tbody>${rows.map((item) => {
       const c = item.composicao || {};
       const detail = `Comissão ${moneyExact(c.comissao)} · Folha ${moneyExact(c.folha)} · BV ${moneyExact(c.bv)} · NF ${moneyExact(c.nf)} · Outros ${moneyExact(c.outros)}${num(item.estimativaFolha?.valor) > 0 ? ` · Folha estimada por ${item.estimativaFolha.origem} (${item.estimativaFolha.amostra} casos)` : ''}`;
-      const date = new Intl.DateTimeFormat('pt-BR').format(new Date(num(item.dataEvento)));
+      const date = new Intl.DateTimeFormat('pt-BR').format(new Date(num(item.dataEvento))) + (item.cancelado ? ' · Cancelado — financeiro preservado' : '');
       return `<tr><td><div class="event-name" title="${esc(item.nomeEvento)}"><strong>${esc(item.nomeEvento)}</strong><small>${date} · ${esc(item.tipoEvento)} · ${esc(item.cerimonialista)} · vendedor: ${esc(item.vendedor)}</small></div></td><td>${moneyExact(item.contrato)}</td><td>${moneyExact(item.recebido)}</td><td>${moneyExact(item.aReceber)}</td><td>${moneyExact(item.custosProcessados)}</td><td>${moneyExact(item.custosRestantes)}</td><td><details class="cost-detail"><summary>${moneyExact(item.custoTotalProjetado)}</summary><div>${esc(detail)}</div></details></td><td class="${num(item.caixaLiquidoAtual) < 0 ? 'negative' : 'positive'}">${moneyExact(item.caixaLiquidoAtual)}</td><td class="${num(item.contratoLiquidoProjetado) < 0 ? 'negative' : 'positive'}">${moneyExact(item.contratoLiquidoProjetado)}</td><td class="${num(item.saldoFuturoLiquido) < 0 ? 'negative' : 'positive'}">${moneyExact(item.saldoFuturoLiquido)}</td><td>${pct(item.margemProjetada)}</td></tr>`;
     }).join('')}</tbody></table>` : '<div class="empty-intel">Nenhum evento corresponde aos filtros da auditoria.</div>';
   }

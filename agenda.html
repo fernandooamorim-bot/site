@@ -5197,7 +5197,9 @@ renderizarEventosDentro(evento) {
       window.location.href = `editar-evento.html?id=${encodeURIComponent(id)}&converter=1`;
     }
 
+    let cancelamentoEmAndamento_ = false;
     async function cancelarRegistro(eventoId) {
+      if (cancelamentoEmAndamento_) return;
       if (modoConsultaOfflineAtivo()) {
         UI.showToast('Modo offline: cancelamento indisponível no momento.', 'warning', 2400);
         return;
@@ -5214,18 +5216,28 @@ renderizarEventosDentro(evento) {
       }
 
       if (!confirm('Confirmar cancelamento deste registro?')) return;
-
+      cancelamentoEmAndamento_ = true;
+      const botoesCancelamento = [...document.querySelectorAll('[onclick*="cancelarRegistro"]')];
+      botoesCancelamento.forEach(b => { b.disabled = true; b.setAttribute('aria-busy', 'true'); });
       try {
-        UI.showToast('Cancelando registro...', 'info', 2200);
-        let res = await Auth.apiCall('cancelarEvento', { idEvento: id, motivo });
+        UI.showToast('Processando cancelamento. Aguarde...', 'info', 120000);
+        const opcoesCancelamento = { idEvento: id, motivo };
+        let res = await Auth.apiCall('cancelarEvento', opcoesCancelamento);
+        if (res && res.requerConfirmacaoFinanceira) {
+          const p = res.plano;
+          const moeda = v => Number(v || 0).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
+          if (!confirm(`Cancelar o show e encerrar o saldo a receber?\n\nRecebido: ${moeda(p.recebido)}\nReembolsado: ${moeda(p.estornado)}\nRetido atualmente: ${moeda(p.retido)}\nComissão paga: ${moeda(p.comissao)}\nBV pago: ${moeda(p.bv)}\nOutras saídas: ${moeda(p.nf + p.folha)}\nResultado atual: ${moeda(p.resultado)}\n\nOs pagamentos e o contrato original serão preservados. Se precisar devolver dinheiro, registre a devolução na Central Financeira > Estorno. Cancelar não realiza reembolso. Confirme que o saldo restante do contrato não será cobrado.`)) return;
+          opcoesCancelamento.confirmacaoFinanceira = p.confirmacao;
+          UI.showToast('Registrando cancelamento financeiro. Aguarde...', 'info', 120000);
+          res = await Auth.apiCall('cancelarEvento', opcoesCancelamento);
+        }
         if (res && res.requerConfirmacaoFiscal) {
           const confirmouFiscal = confirm(
             'Há NF registrada. Se a nota fiscal foi emitida, ela precisa ser cancelada no sistema fiscal antes de continuar.\n\nConfirme que a situação fiscal foi tratada para cancelar o evento.'
           );
           if (!confirmouFiscal) return;
           res = await Auth.apiCall('cancelarEvento', {
-            idEvento: id,
-            motivo,
+            ...opcoesCancelamento,
             confirmarSituacaoFiscal: true
           });
         }
@@ -5244,6 +5256,11 @@ renderizarEventosDentro(evento) {
         FiltroManager.aplicarFiltroRapido(AppState.filtroAtivo || 'proximos');
       } catch (err) {
         alert('Erro ao cancelar: ' + ((err && err.message) ? err.message : err));
+      } finally {
+        cancelamentoEmAndamento_ = false;
+        botoesCancelamento.forEach(b => { b.disabled = false; b.removeAttribute('aria-busy'); });
+        const aviso = document.getElementById('agenda-toast-sync');
+        if (aviso && /Aguarde/.test(aviso.textContent || '')) aviso.remove();
       }
     }
 
