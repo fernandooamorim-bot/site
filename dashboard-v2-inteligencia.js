@@ -18,22 +18,30 @@
     return month ? (items || []).filter((item) => num(item.mes) === month) : (items || []);
   }
   function sum(items, field) { return (items || []).reduce((total, item) => total + num(item[field]), 0); }
+  function projectedRevenue(item) {
+    // Compatibilidade com respostas anteriores durante a publicação gradual.
+    return item.receitaProjetada == null
+      ? (item.cancelado ? num(item.recebido) : num(item.contrato))
+      : num(item.receitaProjetada);
+  }
   function scopedSummary(intel) {
     const month = num(lastContext.month);
     if (!month) return intel.resumo || {};
     const rows = selectMonth(intel.auditoria);
     const costs = sum(rows, 'custoTotalProjetado');
     const contract = sum(rows, 'contrato');
+    const revenue = rows.reduce((total, item) => total + projectedRevenue(item), 0);
     return {
       eventos: rows.filter(item => !item.cancelado).length, realizados: rows.filter((item) => !item.cancelado && !item.futuro).length, futuros: rows.filter((item) => item.futuro).length,
       contrato: contract, recebido: sum(rows, 'recebido'), aReceber: sum(rows, 'aReceber'),
+      receitaProjetada: revenue,
       custosProcessados: sum(rows, 'custosProcessados'), custosRestantes: sum(rows, 'custosRestantes'), custoTotalProjetado: costs,
       caixaLiquidoAtual: sum(rows, 'caixaLiquidoAtual'), contratoLiquidoProjetado: sum(rows, 'contratoLiquidoProjetado'), saldoFuturoLiquido: sum(rows, 'saldoFuturoLiquido'),
       folhaEstimada: rows.reduce((total, item) => total + num(item.estimativaFolha?.valor), 0),
       folhaEstimadaFutura: rows.filter((item) => item.futuro).reduce((total, item) => total + num(item.estimativaFolha?.valor), 0),
       comissaoProcessada: rows.reduce((total, item) => total + num(item.composicaoProcessada?.comissao), 0),
       comissaoComprometida: rows.reduce((total, item) => total + num(item.composicao?.comissao), 0),
-      margemProjetada: contract > 0 ? (sum(rows, 'contratoLiquidoProjetado') / contract) * 100 : null,
+      margemProjetada: revenue > 0 ? (sum(rows, 'contratoLiquidoProjetado') / revenue) * 100 : null,
       recebimentoPct: contract > 0 ? (sum(rows.filter(item => !item.cancelado), 'recebido') / contract) * 100 : null
     };
   }
@@ -82,7 +90,8 @@
     text('intelGoal', num(goal.alvo) > 0 ? pct(goalPercent) : 'Não definida');
     text('intelGoalSub', num(goal.alvo) > 0 ? `${money(goal.realizado)} de ${money(goal.alvo)}` : 'Meta anual indisponível');
     text('intelReceiptPulse', pct(summary.recebimentoPct));
-    text('intelCostPulse', num(summary.contrato) > 0 ? pct(num(summary.custoTotalProjetado) / num(summary.contrato) * 100) : '—');
+    const revenue = projectedRevenue(summary);
+    text('intelCostPulse', revenue > 0 ? pct(num(summary.custoTotalProjetado) / revenue * 100) : '—');
 
     const monthly = selectMonth(intel.mensalEconomico);
     const max = Math.max(1, ...(monthly || []).flatMap((item) => [num(item.contrato), num(item.recebido), num(item.custosProcessados) + num(item.custosRestantes)]));
@@ -252,7 +261,7 @@
     const cards = [
       { type: 'CAIXA · REAL', title: 'Posição líquida já realizada', body: `O recorte tem ${money(summary.caixaLiquidoAtual)} em caixa líquido vinculado aos eventos: ${money(summary.recebido)} recebidos menos ${money(summary.custosProcessados)} em custos processados.` },
       { type: 'FUTURO · ESTIMATIVA', title: 'O que tende a sobrar do saldo futuro', body: `${money(summary.aReceber)} ainda devem entrar. Após ${money(summary.custosRestantes)} em custos restantes, a estimativa líquida é ${money(summary.saldoFuturoLiquido)}.` },
-      { type: 'MARGEM · PROJEÇÃO', title: 'Resultado econômico da agenda', body: `O contrato líquido projetado é ${money(summary.contratoLiquidoProjetado)}, equivalente a ${pct(summary.margemProjetada)} do contratado.` },
+      { type: 'MARGEM · PROJEÇÃO', title: 'Resultado econômico da agenda', body: `O líquido projetado é ${money(summary.contratoLiquidoProjetado)}, equivalente a ${pct(summary.margemProjetada)} da receita prevista: contratos não cancelados mais recebimentos retidos, líquidos de estornos.` },
       biggestCost && { type: 'CUSTOS', title: `${biggestCost.nome} é a maior categoria`, body: `Representa ${money(biggestCost.projetado)} projetados, sendo ${money(biggestCost.processado)} já processados e ${money(biggestCost.restante)} ainda necessários.` },
       biggestType && { type: 'PORTFÓLIO', title: `${biggestType.nome} lidera o mix`, body: `${biggestType.eventos} eventos somam ${money(biggestType.contrato)} contratados, com margem projetada de ${pct(biggestType.margemProjetada)}.` },
       biggestCeremonialist && { type: 'PARCERIAS', title: `${biggestCeremonialist.nome} lidera entre cerimonialistas`, body: `${biggestCeremonialist.eventos} eventos e ${money(biggestCeremonialist.contrato)} em contratos no recorte.` },
