@@ -122,6 +122,8 @@ function dashboardV2LinhaEconomica_(row, e, livro, hoje) {
     cerimonialista: String(dashboardV2Valor_(row, e, 'NOME_CERIMONIALISTA', '') || '').trim() || 'Sem cerimonialista',
     idVendedor: String(dashboardV2Valor_(row, e, 'ID_VENDEDOR', '') || '').trim(),
     vendedor: String(dashboardV2Valor_(row, e, 'NOME_VENDEDOR', '') || '').trim() || 'Sem vendedor',
+    // A retenção integra a receita econômica, mas nunca o ticket dos contratos.
+    receitaProjetada: cancelado ? recebido : contrato,
     contrato: contrato, recebido: recebido, aReceber: cancelado ? 0 : Math.max(contrato - recebido, 0),
     comissaoTipo: String(dashboardV2Valor_(row, e, 'COMISSAO_TIPO', '') || '').trim(),
     comissaoValor: dashboardV2Numero_(dashboardV2Valor_(row, e, 'COMISSAO_VALOR', 0)),
@@ -212,7 +214,7 @@ function dashboardV2ConstruirInteligencia_(eventos, movimentos, opcoes) {
     linha.custosRestantes = Math.max(linha.custoTotalProjetado - linha.custosProcessados, 0);
     linha.contratoLiquidoProjetado = (linha.cancelado ? linha.recebido : linha.contrato) - linha.custoTotalProjetado;
     linha.saldoFuturoLiquido = linha.aReceber - linha.custosRestantes;
-    linha.margemProjetada = linha.contrato > 0 ? (linha.contratoLiquidoProjetado / linha.contrato) * 100 : null;
+    linha.margemProjetada = linha.receitaProjetada > 0 ? (linha.contratoLiquidoProjetado / linha.receitaProjetada) * 100 : null;
     linha.recebimentoPct = linha.contrato > 0 ? (linha.recebido / linha.contrato) * 100 : null;
   });
 
@@ -222,6 +224,7 @@ function dashboardV2ConstruirInteligencia_(eventos, movimentos, opcoes) {
   const futuros = linhasAno.filter(function (linha) { return linha.futuro; });
   const resumo = {
     eventos: linhasAno.filter(l => !l.cancelado).length, realizados: realizados.length, futuros: futuros.length,
+    receitaProjetada: soma(linhasAno, 'receitaProjetada'),
     contrato: soma(linhasAno, 'contrato'), recebido: soma(linhasAno, 'recebido'), aReceber: soma(linhasAno, 'aReceber'),
     custosProcessados: soma(linhasAno, 'custosProcessados'), custosRestantes: soma(linhasAno, 'custosRestantes'),
     custoTotalProjetado: soma(linhasAno, 'custoTotalProjetado'), caixaLiquidoAtual: soma(linhasAno, 'caixaLiquidoAtual'),
@@ -233,7 +236,7 @@ function dashboardV2ConstruirInteligencia_(eventos, movimentos, opcoes) {
     nfProcessada: soma(linhasAno, 'nfPaga'), nfComprometida: soma(linhasAno, 'nfComprometida')
   };
   Object.keys(resumo).forEach(function (campo) { if (['eventos', 'realizados', 'futuros'].indexOf(campo) === -1) resumo[campo] = dashboardV2Dinheiro_(resumo[campo]); });
-  resumo.margemProjetada = resumo.contrato > 0 ? Number(((resumo.contratoLiquidoProjetado / resumo.contrato) * 100).toFixed(1)) : null;
+  resumo.margemProjetada = resumo.receitaProjetada > 0 ? Number(((resumo.contratoLiquidoProjetado / resumo.receitaProjetada) * 100).toFixed(1)) : null;
   resumo.recebimentoPct = resumo.contrato > 0 ? Number(((soma(linhasAno.filter(l => !l.cancelado), 'recebido') / resumo.contrato) * 100).toFixed(1)) : null;
 
   const agrupar = function (campo) {
@@ -246,6 +249,7 @@ function dashboardV2ConstruirInteligencia_(eventos, movimentos, opcoes) {
       if (!linha.cancelado) item.eventos++;
       if (linha.ocorrido) item.realizados++; else if (linha.futuro) item.futuros++;
       item.contrato += linha.contrato; item.recebido += linha.recebido; item.custosProcessados += linha.custosProcessados;
+      item.receitaProjetada = (item.receitaProjetada || 0) + linha.receitaProjetada;
       item.custoTotalProjetado += linha.custoTotalProjetado; item.liquidoProjetado += linha.contratoLiquidoProjetado;
       if (campo === 'vendedor') {
         item.comissaoComprometida += linha.comissaoComprometida;
@@ -256,13 +260,14 @@ function dashboardV2ConstruirInteligencia_(eventos, movimentos, opcoes) {
     return Object.keys(mapa).map(function (chave) {
       const item = mapa[chave];
       ['contrato', 'recebido', 'custosProcessados', 'custoTotalProjetado', 'liquidoProjetado'].forEach(function (campoValor) { item[campoValor] = dashboardV2Dinheiro_(item[campoValor]); });
-      item.margemProjetada = item.contrato > 0 ? Number(((item.liquidoProjetado / item.contrato) * 100).toFixed(1)) : null;
+      item.margemProjetada = item.receitaProjetada > 0 ? Number(((item.liquidoProjetado / item.receitaProjetada) * 100).toFixed(1)) : null;
       return {
         nome: campo === 'vendedor' ? dashboardV2NomeRanking_(item, item.nome) : item.nome,
         eventos: item.eventos,
         realizados: item.realizados,
         futuros: item.futuros,
         contrato: item.contrato,
+        receitaProjetada: dashboardV2Dinheiro_(item.receitaProjetada),
         recebido: item.recebido,
         custosProcessados: item.custosProcessados,
         custoTotalProjetado: item.custoTotalProjetado,
@@ -294,12 +299,13 @@ function dashboardV2ConstruirInteligencia_(eventos, movimentos, opcoes) {
     const item = anos[linha.ano] || { ano: linha.ano, eventos: 0, contrato: 0, recebido: 0, custosProcessados: 0, liquidoProjetado: 0 };
     if (!linha.cancelado) item.eventos++;
     item.contrato += linha.contrato; item.recebido += linha.recebido; item.custosProcessados += linha.custosProcessados; item.liquidoProjetado += linha.contratoLiquidoProjetado;
+    item.receitaProjetada = (item.receitaProjetada || 0) + linha.receitaProjetada;
     anos[linha.ano] = item;
   });
   const comparativo = Object.keys(anos).map(function (chave) {
     const item = anos[chave];
     item.ticketMedio = dashboardV2Media_(item.contrato, item.eventos);
-    item.margemProjetada = item.contrato > 0 ? Number(((item.liquidoProjetado / item.contrato) * 100).toFixed(1)) : null;
+    item.margemProjetada = item.receitaProjetada > 0 ? Number(((item.liquidoProjetado / item.receitaProjetada) * 100).toFixed(1)) : null;
     ['contrato', 'recebido', 'custosProcessados', 'liquidoProjetado'].forEach(function (campo) { item[campo] = dashboardV2Dinheiro_(item[campo]); });
     return item;
   }).sort(function (a, b) { return b.ano - a.ano; }).slice(0, 5);
@@ -356,6 +362,7 @@ function dashboardV2ConstruirInteligencia_(eventos, movimentos, opcoes) {
     auditoria: linhasAno.map(function (linha) {
       return {
         cancelado: linha.cancelado, mes: linha.mes,
+        receitaProjetada: dashboardV2Dinheiro_(linha.receitaProjetada),
         idEvento: linha.idEvento, nomeEvento: linha.nomeEvento, dataEvento: linha.dataEvento.getTime(), tipoEvento: linha.tipoEvento, projeto: linha.projeto, cerimonialista: linha.cerimonialista, vendedor: linha.vendedor,
         futuro: linha.futuro, contrato: dashboardV2Dinheiro_(linha.contrato), recebido: dashboardV2Dinheiro_(linha.recebido), aReceber: dashboardV2Dinheiro_(linha.aReceber),
         custosProcessados: dashboardV2Dinheiro_(linha.custosProcessados), custosRestantes: dashboardV2Dinheiro_(linha.custosRestantes),
