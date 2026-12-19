@@ -1,0 +1,16 @@
+[build]
+  command = "node .github/scripts/build-netlify.mjs"
+  publish = "dist"
+  functions = "functions"
+
+[[headers]]
+  for = "/*"
+  [headers.values]
+    X-Content-Type-Options = "nosniff"
+    Referrer-Policy = "strict-origin-when-cross-origin"
+    Permissions-Policy = "camera=(), microphone=(), geolocation=(), payment=()"
+
+[[headers]]
+  for = "/sw-agenda.js"
+  [headers.values]
+    Cache-Control = "no-cache"
