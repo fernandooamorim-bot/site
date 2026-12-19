@@ -1681,7 +1681,7 @@ const ALERTAS_LABEL = {
   EVENTO_OCORREU_SEM_RECEBIMENTO: 'Evento já ocorreu e não teve recebimento',
   EVENTO_OCORREU_RECEBIMENTO_PARCIAL: 'Evento ocorreu com recebimento parcial',
   INCONSISTENCIA_RECEBIDO_MAIOR_QUE_CONTRATO: 'Recebimento acima do contrato (informativo)',
-  CANCELAMENTO_FINANCEIRO_REGULARIZADO: 'Cancelamento regularizado: financeiro preservado; reembolsos em Estorno',
+  CANCELAMENTO_FINANCEIRO_REGULARIZADO: 'Cancelamento regularizado. O histórico financeiro foi preservado.',
   EVENTO_CANCELADO_COM_IMPACTO_FINANCEIRO: 'Evento cancelado com movimentação financeira ativa',
   BV_PENDENTE: 'BV ainda não foi pago',
   FOLHA_NAO_REGISTRADA: 'Folha de custos não registrada',
@@ -1762,7 +1762,7 @@ function atualizarBadgeFiscalizacao_(lista) {
 }
 
 function alertaEhInformativo_(codigo) {
-  return String(codigo || '').trim() === 'INCONSISTENCIA_RECEBIDO_MAIOR_QUE_CONTRATO';
+  return ['INCONSISTENCIA_RECEBIDO_MAIOR_QUE_CONTRATO', 'CANCELAMENTO_FINANCEIRO_REGULARIZADO'].includes(String(codigo || '').trim());
 }
 
 function normalizarStatusEventoFiscal_(ev) {
@@ -1778,8 +1778,10 @@ function normalizarStatusEventoFiscal_(ev) {
 function eventoCanceladoSemImpactoFinanceiro_(ev) {
   if (!ev || typeof ev !== 'object') return false;
   if (ev?.metadados?.canceladoSemImpactoFinanceiro === true) return true;
+  if (ev?.metadados?.canceladoComImpactoFinanceiro === true) return false;
   const statusNorm = normalizarStatusEventoFiscal_(ev);
   const alertas = Array.isArray(ev.alertas) ? ev.alertas : [];
+  if (alertas.includes('CANCELAMENTO_FINANCEIRO_REGULARIZADO')) return false;
   const isCancelado = statusNorm.includes('CANCEL') || alertas.includes('EVENTO_CANCELADO_COM_RECEBIMENTO');
   if (!isCancelado) return false;
 
@@ -2972,21 +2974,7 @@ async function carregarPendenciasFolhaCustosAprovacao_(opts) {
     const infoAtualizacao = formatarCarimboPendenciasFolha_(resp?.updatedAt, !!resp?.fromCache);
     box.innerHTML = `
       ${infoAtualizacao ? `<div class="muted" style="font-size:12px;margin-bottom:8px">${escaparHtml_(infoAtualizacao)}</div>` : ''}
-      ${pendenciasFolhaAprovacao.map((p, idx) => `
-      <div style="padding:10px;border:1px solid #e5e7eb;border-radius:10px;margin-top:8px;background:#fff">
-        <div><strong>${escaparHtml_(String(p.idEvento || ''))}</strong> • ${escaparHtml_(String(p.nomeEvento || 'Evento'))}</div>
-        <div class="muted" style="font-size:12px;margin-top:3px">
-          Valor: <strong>R$ ${Number(p.valorTotal || 0).toFixed(2)}</strong> • Data: ${escaparHtml_(String(p.data || ''))}
-        </div>
-        <div class="muted" style="font-size:12px;margin-top:3px">${escaparHtml_(String(p.resumoCompacto || '').slice(0, 220))}</div>
-        ${renderDetalhesPendenciaFolha_(p)}
-        <div style="margin-top:8px;display:flex;gap:8px;flex-wrap:wrap">
-          <button type="button" class="btn secondary" onclick="abrirFolhaPendenteParaAnalise_('${escaparAttr_(String(p.idEvento || ''))}', '${escaparAttr_(String(p.id || ''))}')">Analisar folha</button>
-          <button type="button" class="btn secondary" onclick="selecionarEventoPorIdNoModo_('${escaparAttr_(String(p.idEvento || ''))}')">Abrir evento</button>
-          <button type="button" class="btn primary" onclick="aprovarPendenciaFolhaCusto_('${escaparAttr_(String(p.id || ''))}')">Aprovar</button>
-        </div>
-      </div>
-    `).join('')}
+      ${renderPendenciasFolhaCustosHtml_(pendenciasFolhaAprovacao)}
     `;
   })();
   try {
@@ -3025,14 +3013,19 @@ function formatarCarimboPendenciasFolha_(updatedAt, fromCache) {
   return `Atualizado em ${dt}${fromCache ? ' (cache)' : ''}.`;
 }
 
+function somarPendenciasFolhaCustos_(folhas) {
+  return folhas.reduce((soma, folha) => soma + Math.round(Number(folha.valorTotal || 0) * 100), 0) / 100;
+}
+
 function renderPendenciasFolhaCustosHtml_(lista) {
   const itens = Array.isArray(lista) ? lista : [];
   if (!itens.length) return '<span class="muted">Sem pendências de folha para aprovação.</span>';
-  return itens.map((p) => `
+  const temRevisao = itens.some(folha => folha.tipoSolicitacao === 'REVISAO_FOLHA_ATIVA');
+  const linhas = itens.map((p) => `
     <div style="padding:10px;border:1px solid #e5e7eb;border-radius:10px;margin-top:8px;background:#fff">
       <div><strong>${escaparHtml_(String(p.idEvento || ''))}</strong> • ${escaparHtml_(String(p.nomeEvento || 'Evento'))}</div>
       <div class="muted" style="font-size:12px;margin-top:3px">
-        Valor: <strong>R$ ${Number(p.valorTotal || 0).toFixed(2)}</strong> • Data: ${escaparHtml_(String(p.data || ''))}
+        Valor: <strong>R$ ${formatarMoedaBrInput_(p.valorTotal || 0)}</strong> • Data: ${escaparHtml_(String(p.data || ''))}
       </div>
       <div class="muted" style="font-size:12px;margin-top:3px">${escaparHtml_(String(p.resumoCompacto || '').slice(0, 220))}</div>
       ${renderDetalhesPendenciaFolha_(p)}
@@ -3043,6 +3036,14 @@ function renderPendenciasFolhaCustosHtml_(lista) {
       </div>
     </div>
   `).join('');
+  return `${linhas}
+    <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-top:12px;padding:10px 0 0;border-top:1px solid var(--border,#e2e8f0)">
+      <div>
+        <strong>Total aguardando aprovação: R$ ${formatarMoedaBrInput_(somarPendenciasFolhaCustos_(itens))}</strong>
+        ${temRevisao ? '<div class="muted" style="font-size:12px">Revisões entram pelo valor integral da nova folha.</div>' : ''}
+      </div>
+      <button type="button" class="btn primary" onclick="aprovarTodasPendenciasFolhaCusto_()">Aprovar tudo</button>
+    </div>`;
 }
 
 function listaDetalheFolha_(valor) {
@@ -3085,19 +3086,15 @@ async function aprovarPendenciaFolhaCusto_(idFolha) {
     : 'Confirmar aprovação da folha de custos?';
   if (!confirm(msg)) return;
 
-  const operationKeyTipo = 'aprovarFolha:' + id;
   aprovacoesFolhaEmAndamento.add(id);
   showLoading('Aprovando folha de custos...');
   try {
-    const resp = await Auth.apiCall('aprovarPendenciaFolhaCusto', {
-      idFolha: id,
-      operationKey: obterOuCriarOperationKey(operationKeyTipo)
-    });
+    const resp = await enviarAprovacaoFolhaCusto_(id, pendencia);
     if (!resp || resp.sucesso !== true) {
       alert(resp?.mensagem || 'Não foi possível aprovar a folha.');
       return;
     }
-    consumirOperationKey(operationKeyTipo);
+    consumirOperationKey('aprovarFolha:' + id);
     alert('Folha aprovada e lançada na Agenda com sucesso.');
     pendenciasFolhaAprovacao = (pendenciasFolhaAprovacao || []).filter(p => String(p.id || '').trim() !== id);
     pendenciasFolhaAprovacaoUltimaAtualizacao = 0;
@@ -3117,6 +3114,79 @@ async function aprovarPendenciaFolhaCusto_(idFolha) {
     aprovacoesFolhaEmAndamento.delete(id);
     hideLoading();
   }
+}
+
+async function enviarAprovacaoFolhaCusto_(idFolha, pendencia) {
+  return Auth.apiCall('aprovarPendenciaFolhaCusto', {
+    idFolha,
+    idEventoConferido: pendencia?.idEvento,
+    valorConferido: pendencia?.valorTotal,
+    criadoEmConferido: pendencia?.criadoEm,
+    operationKey: obterOuCriarOperationKey('aprovarFolha:' + idFolha)
+  });
+}
+
+async function aprovarTodasPendenciasFolhaCusto_() {
+  if (!ehProprietario_()) return alert('Ação restrita ao proprietário.');
+  if (aprovacoesFolhaEmAndamento.size) return;
+  if (pendenciasFolhaAprovacaoPromise) return alert('Aguarde a atualização das pendências para aprovar o lote.');
+
+  const lote = pendenciasFolhaAprovacao.slice();
+  if (!lote.length) return;
+  const idsFolhas = lote.map(folha => String(folha.id || '').trim());
+  const idsEventos = lote.map(folha => String(folha.idEvento || '').trim());
+  if (idsFolhas.includes('') || idsEventos.includes('') || new Set(idsFolhas).size !== lote.length) {
+    return alert('Há folhas sem identificação válida. Atualize a lista e confira as pendências antes de aprovar.');
+  }
+  if (new Set(idsEventos).size !== lote.length) {
+    return alert('Há mais de uma folha para o mesmo evento. Analise essas folhas individualmente para escolher qual deve ficar ativa.');
+  }
+
+  const quantidade = lote.length === 1 ? '1 folha de custos' : `${lote.length} folhas de custos`;
+  const total = formatarMoedaBrInput_(somarPendenciasFolhaCustos_(lote));
+  const avisoRevisao = lote.some(folha => folha.tipoSolicitacao === 'REVISAO_FOLHA_ATIVA')
+    ? '\n\nAs revisões substituem as folhas anteriores. O total inclui o valor integral das revisões.' : '';
+  if (!confirm(`Aprovar ${quantidade} e lançar na Agenda?\n\nTotal das folhas: R$ ${total}${avisoRevisao}`)) return;
+
+  idsFolhas.forEach(id => aprovacoesFolhaEmAndamento.add(id));
+  const aprovadas = new Set();
+  const movimentacoesConfirmadas = new Set();
+  const semConfirmacao = [];
+  showLoading('Aprovando folhas de custos...');
+  try {
+    for (const [indice, id] of idsFolhas.entries()) {
+      updateLoadingSubtext_(`Folha ${indice + 1} de ${lote.length}`);
+      try {
+        const resposta = await enviarAprovacaoFolhaCusto_(id, lote[indice]);
+        const idMovimentacao = String(resposta?.idMovimentacao || '').trim();
+        if (resposta?.sucesso === true && String(resposta.idFolha || '').trim() === id &&
+            String(resposta.idEvento || '').trim() === idsEventos[indice] &&
+            Number(resposta.valorTotal) === Number(lote[indice].valorTotal) &&
+            idMovimentacao && !movimentacoesConfirmadas.has(idMovimentacao)) {
+          movimentacoesConfirmadas.add(idMovimentacao);
+          aprovadas.add(id);
+          consumirOperationKey('aprovarFolha:' + id);
+          continue;
+        }
+      } catch (_) {
+        // A resposta pode ter se perdido após o lançamento. Preserve a chave para nova tentativa.
+      }
+      semConfirmacao.push(idsEventos[indice]);
+    }
+
+    await pendenciasFolhaAprovacaoPromise?.catch(() => {});
+    pendenciasFolhaAprovacao = pendenciasFolhaAprovacao.filter(folha => !aprovadas.has(String(folha.id || '').trim()));
+    updateLoadingSubtext_('Atualizando folhas pendentes...');
+    await carregarPendenciasFolhaCustosAprovacao_({ forceRefresh: true });
+  } finally {
+    idsFolhas.forEach(id => aprovacoesFolhaEmAndamento.delete(id));
+    hideLoading();
+  }
+
+  const resultado = `${aprovadas.size} de ${lote.length} folhas com aprovação confirmada na Agenda.`;
+  const conferir = semConfirmacao.length
+    ? `\n\nSem confirmação para ${semConfirmacao.join(', ')}. Confira a lista atualizada antes de tentar novamente.` : '';
+  alert(resultado + conferir);
 }
 
 /* ================= FISCALIZAÇÃO ================= */
@@ -3389,7 +3459,7 @@ function aplicarFiltrosFiscalizacao_(resetarPaginacao) {
     const divergencias = obterDivergenciasFiscalizacao_(ev);
     const divergenciasAuditoria = obterDivergenciasAuditoriaFiscalizacao_(ev);
     if (divergencias.length > 0 || divergenciasAuditoria.length > 0 || alertasCriticos.length > 0) return 0;
-    if (alertas.length > 0) return 1;
+    if (alertas.some(a => a !== 'CANCELAMENTO_FINANCEIRO_REGULARIZADO')) return 1;
     return 2;
   };
 
@@ -3433,10 +3503,12 @@ function renderListaFiscalizacao_(lista) {
 
   box.innerHTML = visiveis.map(ev => {
     const alertas = obterAlertasFiscalizacao_(ev);
+    const cancelamentoRegularizado = alertas.includes('CANCELAMENTO_FINANCEIRO_REGULARIZADO');
     const alertasCriticos = alertas.filter(a => !alertaEhInformativo_(a));
     const divergencias = obterDivergenciasFiscalizacao_(ev);
     const divergenciasAuditoria = obterDivergenciasAuditoriaFiscalizacao_(ev);
     const cardClasse = (divergencias.length > 0 || divergenciasAuditoria.length > 0) ? 'fiscal-card erro' : (alertasCriticos.length > 0 ? 'fiscal-card alerta' : 'fiscal-card');
+    const statusCard = cancelamentoRegularizado && cardClasse === 'fiscal-card' ? 'Regularizado' : String(ev.status || 'ok').toUpperCase();
     const bvStatus = String(ev?.bv?.status || ev?.custos?.bv?.status || 'N/A');
     const bvValor = Number(ev?.bv?.valor || ev?.custos?.bv?.valor || 0);
     const podePagarBV = !!(ev?.acoes?.podePagarBV);
@@ -3462,16 +3534,17 @@ function renderListaFiscalizacao_(lista) {
             <div class="fiscal-id">Contratante: ${contratante}</div>
             <div class="fiscal-id">${escaparHtml_(idEvento)} • ${tipoEvento}</div>
           </div>
-          <div><strong>${escaparHtml_(String(ev.status || 'ok').toUpperCase())}</strong></div>
+          <div><strong>${escaparHtml_(statusCard)}</strong></div>
         </div>
         <div class="muted">
           Recebido: R$ ${Number(ev.totalRecebido || 0).toFixed(2)} •
           Pendente: R$ ${Number(ev.valorPendente || 0).toFixed(2)} •
           BV: R$ ${bvValor.toFixed(2)} (${escaparHtml_(bvStatus)})
         </div>
+        ${cancelamentoRegularizado ? `<div class="muted">${escaparHtml_(labelAlerta_('CANCELAMENTO_FINANCEIRO_REGULARIZADO'))}</div>` : ''}
         <div class="fiscal-tags">
           ${mostrarParceiroBVPendente ? `<span class="fiscal-tag bv-partner">Parceiro BV: ${escaparHtml_(nomeParceiroBV)}</span>` : ''}
-          ${alertas.map(a => `<span class="fiscal-tag">${alertaEhInformativo_(a) ? 'ℹ️' : '⚠️'} ${escaparHtml_(labelAlerta_(a))}</span>`).join('')}
+          ${alertas.filter(a => a !== 'CANCELAMENTO_FINANCEIRO_REGULARIZADO').map(a => `<span class="fiscal-tag">${alertaEhInformativo_(a) ? 'ℹ️' : '⚠️'} ${escaparHtml_(labelAlerta_(a))}</span>`).join('')}
           ${divergencias.map(d => `<span class="fiscal-tag">🧩 ${escaparHtml_(labelDivergencia_(d))}</span>`).join('')}
           ${divergenciasAuditoria.slice(0, 3).map(d => `<span class="fiscal-tag">🧩 ${escaparHtml_(humanizarCodigoTecnico_(d))}</span>`).join('')}
           ${divergenciasAuditoria.length > 3 ? `<span class="fiscal-tag">🧩 +${divergenciasAuditoria.length - 3} divergências</span>` : ''}

@@ -399,6 +399,10 @@
       margin-bottom: 8px;
     }
 
+    .event-name {
+      grid-column: 1 / -1;
+    }
+
     .event-long {
       display: grid;
       grid-template-columns: 1fr;
@@ -794,13 +798,9 @@
               </div>
             </div>
             <div class="event-meta">
-              <div>
+              <div class="event-name">
                 <label>Nome do evento</label>
-                <input data-k="nomeEvento" value="${escapeAttr(ev.nomeEvento || ev.contratante || '')}">
-              </div>
-              <div>
-                <label>Contratante</label>
-                <input data-k="contratante" value="${escapeAttr(ev.contratante || '')}">
+                <input data-k="nomeEvento" placeholder="Se ficar em branco, será usado o tipo do evento" value="${escapeAttr(ev.nomeEvento || '')}">
               </div>
               <div>
                 <label>Formato</label>
