@@ -288,6 +288,10 @@ function acaoFolhaCustosPermitida_(action) {
   return allow.indexOf(String(action || '').trim()) !== -1;
 }
 
+function folhaCustosStatusPendenteAprovacao_(status) {
+  return ['PENDENTE_APROVACAO', 'PENDENTE', 'SOLICITADO'].includes(status);
+}
+
 function listarPendenciasFolhaCustoAprovacao(params, email) {
   const p = (params && typeof params === 'object') ? params : {};
   const forceRefresh = p.forceRefresh === true || String(p.forceRefresh || '').trim().toLowerCase() === 'true';
@@ -312,7 +316,7 @@ function listarPendenciasFolhaCustoAprovacao(params, email) {
       const meta = extrairMetaAgendaFolha_(f);
       const status = String((meta.statusAprovacao || f.statusAprovacao) || '').trim().toUpperCase();
       const idEvento = String((meta.idEvento || f.idEvento || f.idEventoAgenda) || '').trim();
-      return idEvento && (status === 'PENDENTE_APROVACAO' || status === 'PENDENTE' || status === 'SOLICITADO');
+      return idEvento && folhaCustosStatusPendenteAprovacao_(status);
     })
     .sort(function (a, b) {
       const ta = new Date(a && (a.criadoEm || a.dataCriacao || a.data) || 0).getTime() || 0;
@@ -871,28 +875,42 @@ function aprovarPendenciaFolhaCusto(params, email) {
     folha.agendaSincronizado === true ||
     String(metaAtual.agendaSincronizado || '').trim().toLowerCase() === 'true' ||
     String(folha.agendaSincronizado || '').trim().toLowerCase() === 'true';
-  if (statusAtual === 'APROVADO' && jaSincronizado) {
+  const jaAprovada = statusAtual === 'APROVADO' && jaSincronizado;
+  const idEvento = String((metaAtual.idEvento || folha.idEvento || folha.idEventoAgenda) || '').trim();
+  const valorTotal = Number(extrairTotaisFolha_(folha).geral || 0);
+  const valorArredondado = Number(valorTotal.toFixed(2));
+  const temConferencia = params.idEventoConferido !== undefined;
+  if (temConferencia) {
+    const criadoEmConferido = String(params.criadoEmConferido || '').trim();
+    const mesmaProposta = idEvento === String(params.idEventoConferido).trim() &&
+      valorArredondado === Number(params.valorConferido) &&
+      criadoEmConferido === String(folha.criadoEm || '').trim();
+    if (!mesmaProposta || (!jaAprovada && !folhaCustosStatusPendenteAprovacao_(statusAtual))) {
+      return { sucesso: false, mensagem: 'A folha mudou desde a conferência. Atualize a lista e confira os dados antes de aprovar.' };
+    }
+  }
+  if (!jaAprovada && !idEvento) throw new Error('FOLHA_SEM_ID_EVENTO');
+  if (!jaAprovada && !(valorTotal > 0)) throw new Error('FOLHA_VALOR_INVALIDO');
+  const aplicacaoExistente = !jaAprovada || temConferencia
+    ? buscarFolhaAplicadaNoFinanceiroPorReferencia_(idEvento, idFolha) : null;
+  if (temConferencia && (jaAprovada || aplicacaoExistente?.processada) &&
+      (!aplicacaoExistente?.referenciaConfirmada || !aplicacaoExistente.idMovimentacao || aplicacaoExistente.valor !== valorArredondado)) {
+    return { sucesso: false, mensagem: 'A movimentação da folha precisa ser conferida na Agenda.' };
+  }
+  if (jaAprovada) {
     return {
       sucesso: true,
       idFolha: idFolha,
-      idEvento: String((metaAtual.idEvento || folha.idEvento || folha.idEventoAgenda) || '').trim(),
-      valorTotal: Number((extrairTotaisFolha_(folha).geral || 0).toFixed(2)),
-      idMovimentacao: String(folha.agendaMovimentacao || '').trim(),
+      idEvento: idEvento,
+      valorTotal: valorArredondado,
+      idMovimentacao: temConferencia ? aplicacaoExistente.idMovimentacao : String(folha.agendaMovimentacao || '').trim(),
       folhasSubstituidas: Number(folha.agendaFolhasSubstituidas || 0),
       reprocessado: false
     };
   }
 
-  const idEvento = String((metaAtual.idEvento || folha.idEvento || folha.idEventoAgenda) || '').trim();
-  if (!idEvento) throw new Error('FOLHA_SEM_ID_EVENTO');
-
-  const totais = extrairTotaisFolha_(folha);
-  const valorTotal = Number(totais.geral || 0);
-  if (!(valorTotal > 0)) throw new Error('FOLHA_VALOR_INVALIDO');
-
   const resumoCompacto = compactarResumoFolhaCusto_(folha);
   const referencia = 'FOLHA_PROP:' + idFolha;
-  const aplicacaoExistente = buscarFolhaAplicadaNoFinanceiroPorReferencia_(idEvento, idFolha);
   if (aplicacaoExistente && aplicacaoExistente.processada) {
     folha.idEvento = idEvento;
     folha.idEventoAgenda = idEvento;
@@ -947,6 +965,9 @@ function aprovarPendenciaFolhaCusto(params, email) {
     descricao: resumoCompacto,
     referencia: referencia
   });
+  if (temConferencia && (resultadoAgenda?.sucesso !== true || !String(resultadoAgenda.idMovimentacao || '').trim())) {
+    return { sucesso: false, mensagem: 'A Agenda não confirmou a movimentação da folha.' };
+  }
 
   folha.idEvento = idEvento;
   folha.idEventoAgenda = idEvento;
@@ -1052,6 +1073,7 @@ function buscarFolhaAplicadaNoFinanceiroPorReferencia_(idEvento, idFolha) {
     const idxTipo = head.indexOf('TIPO_MOVIMENTACAO');
     const idxIdEvento = head.indexOf('ID_EVENTO');
     const idxStatus = head.indexOf('STATUS');
+    const idxValor = head.indexOf('VALOR');
     const idxRef = head.indexOf('REFERENCIA');
     const idxObs = head.indexOf('OBSERVACOES');
     if (idxTipo === -1 || idxIdEvento === -1 || idxStatus === -1) return null;
@@ -1068,6 +1090,8 @@ function buscarFolhaAplicadaNoFinanceiroPorReferencia_(idEvento, idFolha) {
         return {
           processada: true,
           idMovimentacao: idxIdMov !== -1 ? String(row[idxIdMov] || '').trim() : '',
+          referenciaConfirmada: refMov === ref || obsMov.split('|').some(trecho => trecho.trim() === 'RefFolha: ' + ref),
+          valor: idxValor !== -1 ? Number(row[idxValor]) : NaN,
           linha: i + 1
         };
       }

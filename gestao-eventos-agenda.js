@@ -35,8 +35,7 @@ function gerarAgendaSemanal(dataInicio, dataFim) {
           hora: data[i][4],           // Col 5: HORA_INICIO
           duracao: data[i][5],        // Col 6: DURACAO
           tipoEvento: data[i][6],     // Col 7: TIPO_EVENTO
-          contratante: data[i][9],    // Col 10: NOME_CONTRATANTE ← CORRIGIDO!
-          nomeEvento: obterNomeEventoExibicao_(data[i]),
+          nomeEvento: nomeEventoProprioAgendaSemanal_(data[i]),
           cerimonialista: data[i][11],// Col 12: NOME_CERIMONIALISTA ← CORRIGIDO!
           local: data[i][13],         // Col 14: LOCAL ← CORRIGIDO!
           projeto: data[i][7],        // Col 8: PROJETO
@@ -73,7 +72,7 @@ function gerarAgendaSemanal(dataInicio, dataFim) {
       const horaFim = calcularHoraFimAgenda_(horaInicio, evento.duracao);
       
       agenda += `${diaSemana.toUpperCase()} ${dia}/${mes} – ${horaInicio} ÀS ${horaFim}\n`;
-      agenda += `${String(evento.nomeEvento || evento.contratante || evento.tipoEvento || 'EVENTO').toUpperCase()}\n`;
+      agenda += `${tituloAgendaSemanal_(evento).toUpperCase()}\n`;
       
       // Local com link se tiver
       if (evento.local) {
@@ -391,7 +390,7 @@ function listarEventosAgendaSemanal_(dataInicio, dataFim) {
       horaFim: horaFim,
       duracao: duracao,
       tipoEvento: String(row[6] || '').trim(),
-      nomeEvento: obterNomeEventoExibicao_(row),
+      nomeEvento: nomeEventoProprioAgendaSemanal_(row),
       nomeEventoProprio: String(row[COL.NOME_EVENTO] || '').trim(),
       contratante: String(row[9] || '').trim(),
       local: local,
@@ -406,6 +405,15 @@ function listarEventosAgendaSemanal_(dataInicio, dataFim) {
   }
 
   return ordenarEventosAgendaSemanalComVirada_(eventos);
+}
+
+function nomeEventoProprioAgendaSemanal_(linha) {
+  // O resumo de logística deixa vazio o nome de eventos legados sem título próprio.
+  return String(linha[COL.NOME_EVENTO] || '').trim() ? obterNomeEventoExibicao_(linha) : '';
+}
+
+function tituloAgendaSemanal_(evento) {
+  return String(evento.nomeEvento || '').trim() || String(evento.tipoEvento || '').trim() || 'Evento';
 }
 
 function ordenarEventosAgendaSemanalComVirada_(lista) {
@@ -472,13 +480,11 @@ function montarTextoAgendaWhatsApp_(eventos, dataInicio, dataFim) {
     const dataBR = String(ev.dataBR || formatDateBR_(parseISODateOnly_(ev.dataISO)) || '');
     const horaInicio = String(ev.horaInicio || '').trim();
     const horaFim = String(ev.horaFim || '').trim();
-    const tituloEvento = String(ev.nomeEvento || '').trim() ||
-      [String(ev.tipoEvento || '').trim(), String(ev.contratante || '').trim()]
-        .filter(function (x) { return x; }).join(' ');
+    const tituloEvento = tituloAgendaSemanal_(ev);
 
     const faixaHora = horaInicio && horaFim ? (horaInicio + ' ÀS ' + horaFim) : (horaInicio || 'HORÁRIO A DEFINIR');
     linhas.push('*' + dia + ' ' + dataBR + ' – ' + faixaHora + '*');
-    linhas.push('*Evento:* ' + (tituloEvento || 'EVENTO').toUpperCase());
+    linhas.push('*Evento:* ' + tituloEvento.toUpperCase());
 
     if (ev.local) {
       linhas.push('*Local:* ' + String(ev.local).toUpperCase() + (ev.linkMaps ? (' - ' + ev.linkMaps) : ''));
@@ -522,9 +528,7 @@ function gerarLinkCalendarioLoteAgenda_(eventos, baseUrlCalendario, lembreteCale
       horaVirada
     );
 
-    const tituloCompleto = String(ev.nomeEvento || '').trim() ||
-      (String(ev.tipoEvento || 'Evento').trim()
-        + (ev.contratante ? (' - ' + String(ev.contratante).trim()) : '')).trim();
+    const tituloCompleto = tituloAgendaSemanal_(ev);
     const item = {
       e: String(ev.idEvento || '').trim(),
       t: tituloCompleto.substring(0, 72),
