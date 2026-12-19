@@ -1,5 +1,5 @@
 import { execFileSync } from 'node:child_process';
-import { copyFile, mkdir } from 'node:fs/promises';
+import { copyFile, mkdir, rm } from 'node:fs/promises';
 import { dirname, join } from 'node:path';
 
 const trackedFiles = execFileSync('git', ['ls-files', '-z'], { encoding: 'utf8' })
@@ -13,6 +13,8 @@ for (const required of ['index.html', 'site.webmanifest', 'sw-agenda.js', 'cal.h
   }
 }
 
+// O Netlify pode restaurar o diretório publicado pelo build anterior.
+await rm('dist', { recursive: true, force: true });
 await mkdir('dist');
 for (const file of trackedFiles) {
   const destination = join('dist', file);
