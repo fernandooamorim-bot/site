@@ -20,3 +20,19 @@ function prepararPlanilhaAgendaHomologacao_() {
     SpreadsheetApp.setActiveSpreadsheet(SpreadsheetApp.openById(esperada));
   }
 }
+
+// Executada no editor para consentimento e conferência dos recursos do gerador.
+function conferirAutorizacaoPdfHomologacao() {
+  if (!agendaEhHomologacao_()) throw new Error('HOMOLOGACAO_PROJETO_INCORRETO');
+  ScriptApp.requireScopes(ScriptApp.AuthMode.FULL, [
+    'https://www.googleapis.com/auth/drive',
+    'https://www.googleapis.com/auth/presentations'
+  ]);
+  prepararPlanilhaAgendaHomologacao_();
+  const config = obterConfigOrcamentoInterno_();
+  if (!config.templateId || !config.pastaPdfId) throw new Error('HOMOLOGACAO_PDF_NAO_CONFIGURADO');
+  DriveApp.getFileById(config.templateId).getMimeType();
+  DriveApp.getFolderById(config.pastaPdfId).getName();
+  SlidesApp.openById(config.templateId).getSlides();
+  return 'Recursos de PDF acessíveis.';
+}
