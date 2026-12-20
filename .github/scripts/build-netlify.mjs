@@ -1,6 +1,18 @@
 import { execFileSync } from 'node:child_process';
-import { copyFile, mkdir, rm } from 'node:fs/promises';
+import { copyFile, mkdir, readFile, rm, writeFile } from 'node:fs/promises';
 import { dirname, join } from 'node:path';
+
+const { BRANCH, CONTEXT, AGENDA_HOMOLOGACAO_API_URL, AGENDA_HOMOLOGACAO_CLIENT_ID } = process.env;
+const homologacao = CONTEXT === 'branch-deploy' && BRANCH === 'homologacao';
+if (CONTEXT && CONTEXT !== 'production' && !homologacao) {
+  throw new Error('Use a branch homologacao para validar a Agenda fora de produção.');
+}
+if (homologacao && (
+  !/^https:\/\/script\.google\.com\/macros\/s\/[\w-]+\/exec$/.test(AGENDA_HOMOLOGACAO_API_URL ?? '') ||
+  !/^\d+-[\w-]+\.apps\.googleusercontent\.com$/.test(AGENDA_HOMOLOGACAO_CLIENT_ID ?? '')
+)) {
+  throw new Error('Backend e cliente OAuth da homologação precisam estar configurados.');
+}
 
 const trackedFiles = execFileSync('git', ['ls-files', '-z'], { encoding: 'utf8' })
   .split('\0')
@@ -20,6 +32,30 @@ for (const file of trackedFiles) {
   const destination = join('dist', file);
   await mkdir(dirname(destination), { recursive: true });
   await copyFile(file, destination);
+}
+
+if (homologacao) {
+  const authPath = join('dist', 'auth.js');
+  const auth = await readFile(authPath, 'utf8');
+  const apiDeclaration = /^  const API_URL = '[^']+';/m;
+  const clientDeclaration = /^  const CLIENT_ID = '[^']+';/m;
+  if (!apiDeclaration.test(auth) || !clientDeclaration.test(auth)) {
+    throw new Error('Configuração de autenticação não encontrada no frontend.');
+  }
+  await writeFile(authPath, auth
+    .replace(apiDeclaration, `  const API_URL = ${JSON.stringify(AGENDA_HOMOLOGACAO_API_URL)};`)
+    .replace(clientDeclaration, `  const CLIENT_ID = ${JSON.stringify(AGENDA_HOMOLOGACAO_CLIENT_ID)};`));
+
+  const manifestPath = join('dist', 'site.webmanifest');
+  const manifest = JSON.parse(await readFile(manifestPath, 'utf8'));
+  manifest.name = 'Agenda FA — Homologação';
+  manifest.short_name = 'Agenda Teste';
+  await writeFile(manifestPath, JSON.stringify(manifest, null, 2) + '\n');
+
+  const workerPath = join('dist', 'sw-agenda.js');
+  const worker = await readFile(workerPath, 'utf8');
+  await writeFile(workerPath, 'self.AGENDA_HOMOLOGACAO = true;\n' + worker);
+  await writeFile(join('dist', '_headers'), '/*\n  X-Robots-Tag: noindex, nofollow\n');
 }
 
 console.log(`Pacote Netlify preparado com ${trackedFiles.length} arquivos.`);

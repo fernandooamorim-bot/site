@@ -3,6 +3,10 @@
   publish = "dist"
   functions = "functions"
 
+[context.homologacao.environment]
+  AGENDA_HOMOLOGACAO_API_URL = "https://script.google.com/macros/s/AKfycbwjM2Vbrhbg3Lji-7uZ_wIu4RVN_7GJL1TeY1hdN4oqgiVCXkBJnbPKBdf6X2V5D-yP/exec"
+  AGENDA_HOMOLOGACAO_CLIENT_ID = "860394426284-fo8mlc3ua543jmnkiajkbkk2vin2vvsh.apps.googleusercontent.com"
+
 [[headers]]
   for = "/*"
   [headers.values]
