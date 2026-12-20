@@ -7,10 +7,10 @@
   AGENDA_HOMOLOGACAO_API_URL = "https://script.google.com/macros/s/AKfycbwjM2Vbrhbg3Lji-7uZ_wIu4RVN_7GJL1TeY1hdN4oqgiVCXkBJnbPKBdf6X2V5D-yP/exec"
   AGENDA_HOMOLOGACAO_CLIENT_ID = "860394426284-fo8mlc3ua543jmnkiajkbkk2vin2vvsh.apps.googleusercontent.com"
 
-[context.revisao.environment]
-  AGENDA_REVISAO_API_URL = "https://script.google.com/macros/s/AKfycbx-hCrZUTiTcRMffvq9mPCXsGkSCOhKyUODe16s5PoVaujTgAp2RzYf15q7VKKvV6jYLw/exec"
-  AGENDA_REVISAO_CLIENT_ID = "860394426284-mm0kjr7v566r3jkp6924slf4uq9th453.apps.googleusercontent.com"
-  AGENDA_REVISAO_AVISO = "Somente consulta · dados de produção"
+[context.revisao]
+  command = "node --version"
+  publish = "revisao-encerrada"
+  functions = "revisao-encerrada/functions"
 
 [[headers]]
   for = "/*"
