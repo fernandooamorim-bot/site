@@ -8,9 +8,51 @@
     return '';
   }
 
-  function iniciar({ campo, painel, status, resultados, tentar, verPropostas, consultar, abrirHistorico }) {
+  function normalizarTelefone(valor) {
+    let digitos = String(valor || '').replace(/\D/g, '');
+    if (/^55\d{10,11}$/.test(digitos)) digitos = digitos.slice(2);
+    return /^\d{10,11}$/.test(digitos) ? digitos : '';
+  }
+
+  function normalizarNome(valor) {
+    return String(valor || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '')
+      .toLowerCase().replace(/[^\p{L}\p{N}]+/gu, ' ').trim();
+  }
+
+  function encontrarCoincidencias(propostas, contato) {
+    const telefone = normalizarTelefone(contato.telefone);
+    const nome = normalizarNome(contato.nome);
+    const mesmosTelefones = telefone ? propostas.filter(item => normalizarTelefone(item.telefone) === telefone) : [];
+    if (mesmosTelefones.length) return { tipo: 'telefone', itens: mesmosTelefones };
+    const mesmosNomes = nome.length >= 3 ? propostas.filter(item => normalizarNome(item.nome) === nome) : [];
+    return { tipo: 'nome', itens: mesmosNomes };
+  }
+
+  async function comPrazo(consulta) {
+    let timeout;
+    try {
+      return await Promise.race([
+        consulta,
+        new Promise((_, rejeitar) => {
+          timeout = setTimeout(() => rejeitar(new Error('Consulta demorou demais')), 10000);
+        })
+      ]);
+    } finally {
+      clearTimeout(timeout);
+    }
+  }
+
+  function mostrarStatus(elemento, texto, carregando = false) {
+    elemento.textContent = texto;
+    elemento.classList.toggle('consulta-carregando', carregando);
+  }
+
+  function iniciar({ campo, painel, status, resultados, tentar, verPropostas, consultar, abrirHistorico, contato }) {
     let consultaAtual = 0;
     let espera;
+    let diaConfirmado = false;
+    let listaDia;
+    let buscaContato;
 
     function mostrarGrupo(titulo, grupo, montarTexto) {
       const bloco = document.createElement('div');
@@ -39,18 +81,12 @@
     }
 
     async function carregar(data, id) {
-      let timeout;
       try {
-        const resposta = await Promise.race([
-          consultar(data),
-          new Promise(function (_, rejeitar) {
-            timeout = setTimeout(rejeitar, 10000);
-          })
-        ]);
+        const resposta = await comPrazo(consultar(data));
         if (id !== consultaAtual || campo.value !== data) return;
         if (!resposta || !resposta.sucesso) throw new Error('Consulta indisponível');
         const { agenda, propostas } = resposta;
-        status.textContent = agenda && propostas ? 'Consulta concluída.' : 'Consulta incompleta.';
+        mostrarStatus(status, agenda && propostas ? 'Consulta concluída.' : 'Consulta incompleta.');
         mostrarGrupo('Agenda', agenda, function (item) {
           const nome = item.nome && item.nome !== item.tipo ? item.nome : '';
           const local = item.local === 'N/A' ? '' : item.local;
@@ -62,33 +98,115 @@
         });
         tentar.hidden = !!(agenda && propostas);
         verPropostas.hidden = !(propostas && propostas.total > 0);
+        if (propostas?.total === 0) listaDia = [];
       } catch (_) {
         if (id !== consultaAtual || campo.value !== data) return;
-        status.textContent = 'Não foi possível consultar esta data agora.';
+        mostrarStatus(status, 'Não foi possível consultar esta data agora.');
         tentar.hidden = false;
       } finally {
-        clearTimeout(timeout);
+        if (id === consultaAtual && campo.value === data) {
+          diaConfirmado = true;
+          verificarContato();
+        }
+      }
+    }
+
+    async function carregarTodasPropostas(data, id) {
+      const itens = [];
+      do {
+        const pagina = await comPrazo(contato.listar(data, itens.length));
+        if (id !== consultaAtual || campo.value !== data) return null;
+        if (!pagina?.sucesso || !Array.isArray(pagina.orcamentos) || pagina.offset !== itens.length) {
+          throw new Error('Histórico indisponível');
+        }
+        itens.push(...pagina.orcamentos);
+        if (itens.length >= pagina.total) return itens;
+        if (!pagina.orcamentos.length) throw new Error('Histórico incompleto');
+      } while (true);
+    }
+
+    function verificarContato() {
+      if (!contato) return;
+      const data = campo.value;
+      const nome = contato.nome.value;
+      const telefone = contato.telefone.value;
+      contato.painel.hidden = !data || (!normalizarTelefone(telefone) && normalizarNome(nome).length < 3);
+      contato.resultados.replaceChildren();
+      contato.tentar.hidden = true;
+      if (contato.painel.hidden) {
+        mostrarStatus(contato.status, '');
+        return;
+      }
+      if (!listaDia) {
+        mostrarStatus(contato.status, 'Verificando propostas deste contato…', true);
+        if (!diaConfirmado || buscaContato) return;
+        const id = consultaAtual;
+        buscaContato = carregarTodasPropostas(data, id).then(function (propostas) {
+          if (id !== consultaAtual || campo.value !== data) return;
+          buscaContato = null;
+          listaDia = propostas;
+          verificarContato();
+        }).catch(function () {
+          if (id !== consultaAtual || campo.value !== data) return;
+          buscaContato = null;
+          if (contato.painel.hidden) return;
+          mostrarStatus(contato.status, 'Não foi possível verificar as propostas deste contato.');
+          contato.tentar.hidden = false;
+        });
+        return;
+      }
+
+      const { tipo, itens } = encontrarCoincidencias(listaDia, { nome, telefone });
+      mostrarStatus(contato.status, itens.length
+        ? (tipo === 'telefone' ? 'Já existe proposta com este telefone nesta data.' : 'Possível coincidência pelo nome nesta data.')
+        : 'Nenhuma proposta correspondente ao contato nesta data.');
+      itens.slice(0, 5).forEach(function (item) {
+        const linha = document.createElement('li');
+        const resumo = document.createElement('span');
+        resumo.textContent = [item.numeroOrcamento, item.nome, item.local].filter(Boolean).join(' · ');
+        const botao = document.createElement('button');
+        botao.className = 'btn';
+        botao.type = 'button';
+        botao.textContent = 'Ver proposta';
+        botao.setAttribute('aria-label', 'Ver proposta ' + item.numeroOrcamento);
+        botao.addEventListener('click', () => abrirHistorico(data, item.numeroOrcamento));
+        linha.append(resumo, botao);
+        contato.resultados.append(linha);
+      });
+      if (itens.length > 5) {
+        const linha = document.createElement('li');
+        linha.textContent = 'Consulte o histórico para ver todas as propostas da data.';
+        contato.resultados.append(linha);
       }
     }
 
     function atualizar() {
       const id = ++consultaAtual;
       clearTimeout(espera);
+      diaConfirmado = false;
+      listaDia = null;
+      buscaContato = null;
       const data = campo.value;
       painel.hidden = !data;
       resultados.replaceChildren();
       tentar.hidden = true;
       verPropostas.hidden = true;
-      status.textContent = data ? 'Consultando agenda e propostas…' : '';
+      mostrarStatus(status, data ? 'Consultando agenda e propostas…' : '', !!data);
+      verificarContato();
       if (data) espera = setTimeout(function () { carregar(data, id); }, 200);
     }
 
     campo.addEventListener('change', atualizar);
     tentar.addEventListener('click', atualizar);
     verPropostas.addEventListener('click', function () { abrirHistorico(campo.value); });
+    if (contato) {
+      contato.nome.addEventListener('input', verificarContato);
+      contato.telefone.addEventListener('input', verificarContato);
+      contato.tentar.addEventListener('click', verificarContato);
+    }
     atualizar();
     return atualizar;
   }
 
-  window.OrcamentoConsultaData = { iniciar, normalizarData };
+  window.OrcamentoConsultaData = { iniciar, normalizarData, normalizarTelefone };
 })();
