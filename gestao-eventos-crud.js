@@ -1918,11 +1918,12 @@ function listarTiposCompromisso(email) {
  * @param {string} data - Data no formato YYYY-MM-DD
  * @returns {Array} - Array de eventos naquela data
  */
-function buscarEventosPorData(dataBusca, email) {
+function buscarEventosPorData(dataBusca, email, opcoes) {
   try {
     const user = requireUserByEmail(email);
     const ss = SpreadsheetApp.getActiveSpreadsheet();
     const sheet = ss.getSheetByName('EVENTOS');
+    if (!sheet && opcoes && opcoes.propagarFalha) throw new Error('ABA_EVENTOS_NAO_ENCONTRADA');
     if (!sheet) return [];
     const tzPlanilha = ss.getSpreadsheetTimeZone() || Session.getScriptTimeZone() || 'America/Fortaleza';
 
@@ -1994,6 +1995,7 @@ function buscarEventosPorData(dataBusca, email) {
     return eventos;
 
   } catch (e) {
+    if (opcoes && opcoes.propagarFalha) throw e;
     Logger.log('Erro buscarEventosPorData:', e);
     return [];
   }

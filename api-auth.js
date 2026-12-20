@@ -864,6 +864,12 @@ if (action === 'listarOrcamentosInternos') {
   return json(listarOrcamentosInternos(params, emailAutenticado));
 }
 
+if (action === 'consultarContextoDataOrcamento') {
+  exigirAcao('orcamento:gerar');
+  exigirAcao('eventos:listar');
+  return json(consultarContextoDataOrcamento_(params.dataEvento, emailAutenticado));
+}
+
 // ======================================================
 // CENTRAL DE CONTRATOS / ZAPSIGN
 // ======================================================
