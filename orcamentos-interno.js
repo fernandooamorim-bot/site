@@ -376,7 +376,7 @@ function criarLinkWhatsOrcamentoInterno_(telefone, pdf, nome, numero, data) {
   return 'https://wa.me/' + normalizarTelefoneOrcamentoInterno_(telefone) + '?text=' + encodeURIComponent(msg);
 }
 
-function listarOrcamentosInternosLocal_(params) {
+function listarOrcamentosInternosLocal_(params, somenteConsulta) {
   const estrutura = obterAbaOrcamentosInterna_();
   const sheet = estrutura.sheet;
   const cols = estrutura.cols;
@@ -386,29 +386,34 @@ function listarOrcamentosInternosLocal_(params) {
   const ordemPedida = String(params && params.ordenacao || 'recentes').trim().toLowerCase();
   const ordenacao = permitidas.indexOf(ordemPedida) !== -1 ? ordemPedida : 'recentes';
   const busca = normalizarBuscaOrcamentoInterno_(params && params.busca);
+  const dataEvento = validarFiltroDataOrcamento_(params && params.dataEvento);
+  const atualizar = params && (params.atualizar === true || params.atualizar === 'true');
   const lastRow = sheet.getLastRow();
   if (lastRow < 2) return { sucesso: true, orcamentos: [], total: 0, offset: 0, limite: limite, ordenacao: ordenacao };
 
   const chaveCache = criarChaveCacheOrcamentoInterno_([
-    'LISTA_V1', lastRow, obterVersaoCacheOrcamentoInterno_(), offsetPedido, limite, ordenacao, busca
+    'LISTA_V3', lastRow, obterVersaoCacheOrcamentoInterno_(), offsetPedido, limite, ordenacao, busca, dataEvento,
+    somenteConsulta ? 'REVISAO' : 'OPERACIONAL'
   ]);
   const cache = CacheService.getScriptCache();
   try {
-    const existente = cache.get(chaveCache);
+    const existente = atualizar ? null : cache.get(chaveCache);
     if (existente) return JSON.parse(existente);
   } catch (_) {}
 
   const values = sheet.getRange(2, 1, lastRow - 1, sheet.getLastColumn()).getDisplayValues();
   const itens = [];
   values.forEach(function (row, index) {
-    const item = montarItemOrcamentoInterno_(row, cols);
+    const completo = montarItemOrcamentoInterno_(row, cols);
+    const item = somenteConsulta ? resumirOrcamentoRevisao_(completo) : completo;
     item._linha = index + 2;
     if (!item.numeroOrcamento) return;
+    if (dataEvento && normalizarDataVinculo_(item.dataEvento) !== dataEvento) return;
     if (busca) {
       const texto = normalizarBuscaOrcamentoInterno_([
         item.numeroOrcamento, item.nome, item.telefone, item.dataEvento,
         item.local, item.propostas, item.observacoes
-      ].join(' '));
+      ].filter(Boolean).join(' '));
       if (texto.indexOf(busca) === -1) return;
     }
     itens.push(item);
@@ -433,6 +438,70 @@ function listarOrcamentosInternosLocal_(params) {
   const resultado = { sucesso: true, orcamentos: pagina, total: total, offset: offset, limite: limite, ordenacao: ordenacao };
   try { cache.put(chaveCache, JSON.stringify(resultado), 180); } catch (_) {}
   return resultado;
+}
+
+function validarFiltroDataOrcamento_(valor) {
+  const entrada = String(valor || '').trim();
+  if (!entrada) return '';
+  const data = normalizarDataVinculo_(entrada);
+  if (!data || formatarDataISO(normalizarData(data)) !== data) {
+    throw new Error('ORCAMENTO_DATA_FILTRO_INVALIDA');
+  }
+  return data;
+}
+
+function consultarContextoDataOrcamento_(valor, email, somenteConsulta) {
+  const dataEvento = validarFiltroDataOrcamento_(valor);
+  if (!dataEvento) throw new Error('ORCAMENTO_DATA_FILTRO_OBRIGATORIA');
+  const limiteResumo = 5;
+  const resultado = { sucesso: true, agenda: null, propostas: null };
+
+  try {
+    const eventos = buscarEventosPorData(dataEvento, email, { propagarFalha: true });
+    resultado.agenda = {
+      total: eventos.length,
+      itens: eventos.slice(0, limiteResumo).map(function (evento) {
+        return {
+          tipo: evento.tipoRegistro,
+          nome: evento.nomeEvento,
+          hora: evento.hora,
+          local: evento.nomeLocal
+        };
+      })
+    };
+  } catch (_) {
+    // A tela mostra a falha da agenda e mantém o resultado de propostas.
+  }
+
+  try {
+    const lista = listarOrcamentosInternosLocal_({ dataEvento: dataEvento, limite: 60 }, somenteConsulta);
+    resultado.propostas = {
+      total: lista.total,
+      itens: lista.orcamentos.slice(0, limiteResumo).map(function (item) {
+        return {
+          numero: item.numeroOrcamento,
+          nome: item.nome,
+          status: item.statusComercial
+        };
+      })
+    };
+  } catch (_) {
+    // A tela mostra a falha das propostas e mantém o resultado da agenda.
+  }
+
+  return resultado;
+}
+
+function resumirOrcamentoRevisao_(item) {
+  return {
+    numeroOrcamento: item.numeroOrcamento,
+    nome: item.nome,
+    timestamp: item.timestamp,
+    dataEvento: item.dataEvento,
+    local: item.local,
+    propostas: item.propostas,
+    statusComercial: item.statusComercial
+  };
 }
 
 function montarItemOrcamentoInterno_(row, cols) {

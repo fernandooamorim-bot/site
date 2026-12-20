@@ -5,6 +5,8 @@ const AGENDA_REVISAO_ACOES = new Set([
   'listarEventos',
   'listarEventosBootstrap',
   'buscarEventosPorData',
+  'consultarContextoDataOrcamento',
+  'listarOrcamentosInternos',
   'obterAgendaSyncInfo',
   'carregarConfiguracoes',
   'listarDuracoesPadrao',

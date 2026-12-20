@@ -858,7 +858,13 @@ if (action === 'gerarOrcamentoInterno') {
 
 if (action === 'listarOrcamentosInternos') {
   exigirAcao('orcamento:gerar');
-  return json(listarOrcamentosInternos(params, emailAutenticado));
+  return json(listarOrcamentosInternos(params, emailAutenticado, globalThis.REQUEST_SOMENTE_CONSULTA === true));
+}
+
+if (action === 'consultarContextoDataOrcamento') {
+  exigirAcao('orcamento:gerar');
+  exigirAcao('eventos:listar');
+  return json(consultarContextoDataOrcamento_(params.dataEvento, emailAutenticado, globalThis.REQUEST_SOMENTE_CONSULTA === true));
 }
 
 // ======================================================
