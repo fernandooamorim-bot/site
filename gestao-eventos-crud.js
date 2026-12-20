@@ -2156,8 +2156,8 @@ function chaveConfigPublica_(chave) {
   return CONFIG_PUBLICA_CHAVES.indexOf(String(chave || '').trim()) !== -1;
 }
 
-function carregarConfiguracoesPublicas() {
-  if (typeof garantirConfiguracaoZapSignNaAbaConfig_ === 'function') {
+function carregarConfiguracoesPublicas(opcoes) {
+  if (!(opcoes && opcoes.somenteConsulta) && typeof garantirConfiguracaoZapSignNaAbaConfig_ === 'function') {
     garantirConfiguracaoZapSignNaAbaConfig_();
   }
   const todas = carregarConfiguracoes() || {};
