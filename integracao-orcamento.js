@@ -11,7 +11,7 @@ function gerarOrcamentoInterno(params, email) {
   return gerarOrcamentoInternoLocal_(params || {}, usuario);
 }
 
-function listarOrcamentosInternos(params, email) {
+function listarOrcamentosInternos(params, email, somenteConsulta) {
   requireUserByEmail(email);
-  return listarOrcamentosInternosLocal_(params || {});
+  return listarOrcamentosInternosLocal_(params || {}, somenteConsulta);
 }

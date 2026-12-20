@@ -376,7 +376,7 @@ function criarLinkWhatsOrcamentoInterno_(telefone, pdf, nome, numero, data) {
   return 'https://wa.me/' + normalizarTelefoneOrcamentoInterno_(telefone) + '?text=' + encodeURIComponent(msg);
 }
 
-function listarOrcamentosInternosLocal_(params) {
+function listarOrcamentosInternosLocal_(params, somenteConsulta) {
   const estrutura = obterAbaOrcamentosInterna_();
   const sheet = estrutura.sheet;
   const cols = estrutura.cols;
@@ -392,7 +392,8 @@ function listarOrcamentosInternosLocal_(params) {
   if (lastRow < 2) return { sucesso: true, orcamentos: [], total: 0, offset: 0, limite: limite, ordenacao: ordenacao };
 
   const chaveCache = criarChaveCacheOrcamentoInterno_([
-    'LISTA_V2', lastRow, obterVersaoCacheOrcamentoInterno_(), offsetPedido, limite, ordenacao, busca, dataEvento
+    'LISTA_V3', lastRow, obterVersaoCacheOrcamentoInterno_(), offsetPedido, limite, ordenacao, busca, dataEvento,
+    somenteConsulta ? 'REVISAO' : 'OPERACIONAL'
   ]);
   const cache = CacheService.getScriptCache();
   try {
@@ -403,7 +404,8 @@ function listarOrcamentosInternosLocal_(params) {
   const values = sheet.getRange(2, 1, lastRow - 1, sheet.getLastColumn()).getDisplayValues();
   const itens = [];
   values.forEach(function (row, index) {
-    const item = montarItemOrcamentoInterno_(row, cols);
+    const completo = montarItemOrcamentoInterno_(row, cols);
+    const item = somenteConsulta ? resumirOrcamentoRevisao_(completo) : completo;
     item._linha = index + 2;
     if (!item.numeroOrcamento) return;
     if (dataEvento && normalizarDataVinculo_(item.dataEvento) !== dataEvento) return;
@@ -411,7 +413,7 @@ function listarOrcamentosInternosLocal_(params) {
       const texto = normalizarBuscaOrcamentoInterno_([
         item.numeroOrcamento, item.nome, item.telefone, item.dataEvento,
         item.local, item.propostas, item.observacoes
-      ].join(' '));
+      ].filter(Boolean).join(' '));
       if (texto.indexOf(busca) === -1) return;
     }
     itens.push(item);
@@ -448,7 +450,7 @@ function validarFiltroDataOrcamento_(valor) {
   return data;
 }
 
-function consultarContextoDataOrcamento_(valor, email) {
+function consultarContextoDataOrcamento_(valor, email, somenteConsulta) {
   const dataEvento = validarFiltroDataOrcamento_(valor);
   if (!dataEvento) throw new Error('ORCAMENTO_DATA_FILTRO_OBRIGATORIA');
   const limiteResumo = 5;
@@ -472,7 +474,7 @@ function consultarContextoDataOrcamento_(valor, email) {
   }
 
   try {
-    const lista = listarOrcamentosInternosLocal_({ dataEvento: dataEvento, limite: 60 });
+    const lista = listarOrcamentosInternosLocal_({ dataEvento: dataEvento, limite: 60 }, somenteConsulta);
     resultado.propostas = {
       total: lista.total,
       itens: lista.orcamentos.slice(0, limiteResumo).map(function (item) {
@@ -488,6 +490,18 @@ function consultarContextoDataOrcamento_(valor, email) {
   }
 
   return resultado;
+}
+
+function resumirOrcamentoRevisao_(item) {
+  return {
+    numeroOrcamento: item.numeroOrcamento,
+    nome: item.nome,
+    timestamp: item.timestamp,
+    dataEvento: item.dataEvento,
+    local: item.local,
+    propostas: item.propostas,
+    statusComercial: item.statusComercial
+  };
 }
 
 function montarItemOrcamentoInterno_(row, cols) {
