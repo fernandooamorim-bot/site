@@ -238,6 +238,12 @@
     #consultaDataResultados { display: grid; gap: 8px; }
     .consulta-data .btn { margin-top: 8px; }
 
+    .orcamento-revisao .form-grid > :not(.consulta-data-campo):not(.consulta-data),
+    .orcamento-revisao #statusMsg,
+    .orcamento-revisao .actions,
+    .orcamento-revisao #btnHistoryReconcile,
+    .orcamento-revisao .bnav-gravacao { display: none; }
+
     .field label {
       font-size: 12px;
       color: #334155;
@@ -912,7 +918,7 @@
             <label for="telefone">Telefone (WhatsApp)</label>
             <input id="telefone" type="text" inputmode="numeric" autocomplete="tel" maxlength="16" placeholder="Ex.: (85) 99999-9999">
           </div>
-          <div class="field">
+          <div class="field consulta-data-campo">
             <label for="dataEvento">Data do evento</label>
             <input id="dataEvento" type="date">
           </div>
@@ -1066,7 +1072,7 @@
       <i data-lucide="calendar-days"></i>
       <span>Agenda</span>
     </button>
-    <button class="bnav-item" onclick="window.location.href='cadastro-evento.html'">
+    <button class="bnav-item bnav-gravacao" onclick="window.location.href='cadastro-evento.html'">
       <i data-lucide="plus-circle"></i>
       <span>Novo</span>
     </button>
@@ -1116,6 +1122,8 @@
   </div>
 
   <script>
+    const orcamentoSomenteConsulta_ = Auth.somenteConsulta === true;
+    document.documentElement.classList.toggle('orcamento-revisao', orcamentoSomenteConsulta_);
     let __pageLeaving = false;
     let toastTimer_ = null;
     let historyPage_ = 1;
@@ -1529,13 +1537,14 @@
             </div>
             <div class="proposal-data">
               <div class="proposal-field"><span>Data do evento</span><strong>${escapeHtml_(item.dataEvento || '—')}</strong></div>
-              <div class="proposal-field"><span>Telefone</span><strong>${escapeHtml_(item.telefone || '—')}</strong></div>
+              ${orcamentoSomenteConsulta_ ? '' : `<div class="proposal-field"><span>Telefone</span><strong>${escapeHtml_(item.telefone || '—')}</strong></div>`}
               <div class="proposal-field wide"><span>Local</span><strong>${escapeHtml_(item.local || 'Não registrado')}</strong></div>
               <div class="proposal-field wide"><span>Propostas</span><strong>${escapeHtml_(item.propostas || '—')}</strong></div>
-              <div class="proposal-field wide"><span>Observações internas</span><strong>${escapeHtml_(obs || 'Sem observações')}</strong></div>
-              <div class="proposal-field wide"><span>Criado por</span><strong>${escapeHtml_(item.criadoPor || 'Não registrado')}</strong></div>
+              ${orcamentoSomenteConsulta_ ? '' : `
+                <div class="proposal-field wide"><span>Observações internas</span><strong>${escapeHtml_(obs || 'Sem observações')}</strong></div>
+                <div class="proposal-field wide"><span>Criado por</span><strong>${escapeHtml_(item.criadoPor || 'Não registrado')}</strong></div>`}
             </div>
-            <div class="proposal-values">${escapeHtml_(montarValoresOrcamento_(item))}</div>
+            ${orcamentoSomenteConsulta_ ? '' : `<div class="proposal-values">${escapeHtml_(montarValoresOrcamento_(item))}</div>
             <div class="proposal-actions">
               <button class="btn history-open-link" type="button" data-url="${pdf}" ${pdf ? '' : 'disabled'}>
                 <i data-lucide="file-text"></i> Abrir PDF
@@ -1548,7 +1557,7 @@
                   ? `<button class="btn" type="button" onclick="window.location.href='editar-evento.html?id=${encodeURIComponent(String(item.eventoVinculadoId || ''))}'"><i data-lucide="calendar-check"></i> Ver evento</button>`
                   : `<button class="btn history-link-event" type="button" data-numero="${numero}"><i data-lucide="link-2"></i> Vincular a evento</button>`
               ) : ''}
-            </div>
+            </div>`}
           </article>
         `;
       }).join('');
@@ -1896,7 +1905,7 @@
         }
       });
 
-      if (btnGerar) btnGerar.addEventListener('click', enviarOrcamento_);
+      if (btnGerar && !orcamentoSomenteConsulta_) btnGerar.addEventListener('click', enviarOrcamento_);
       if (btnLimpar) btnLimpar.addEventListener('click', limparFormulario_);
       if (btnOpenPdf) btnOpenPdf.addEventListener('click', function() {
         const box = document.getElementById('resultBox');
@@ -1990,7 +1999,7 @@
       if (reconcileModal) reconcileModal.addEventListener('click', function(ev) {
         if (ev.target === reconcileModal) fecharReconciliacaoHistorico_();
       });
-      if (btnHistoryReconcile) btnHistoryReconcile.addEventListener('click', abrirReconciliacaoHistorico_);
+      if (btnHistoryReconcile && !orcamentoSomenteConsulta_) btnHistoryReconcile.addEventListener('click', abrirReconciliacaoHistorico_);
       const acessoOk = inicializarAcessoOrcamento_();
       if (acessoOk) {
         atualizarConsultaDataOrcamento_ = OrcamentoConsultaData.iniciar({
@@ -2013,6 +2022,14 @@
             carregarHistorico_(1);
           }
         });
+        if (orcamentoSomenteConsulta_) {
+          document.querySelector('.global-header-title span').textContent = 'Consulta de propostas';
+          document.querySelector('.card-title').textContent = 'Consultar agenda e propostas';
+          historyCard.querySelector('.history-summary-copy strong').textContent = 'Histórico de propostas';
+          historySearch.placeholder = 'Buscar por cliente, número, local ou proposta';
+          if (window.lucide) window.lucide.createIcons();
+          return;
+        }
         const perfilAtual = normalizarPerfil(localStorage.getItem('auth_perfil') || '');
         if (btnHistoryReconcile) btnHistoryReconcile.hidden = perfilAtual !== 'proprietario';
         try {
