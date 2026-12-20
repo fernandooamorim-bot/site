@@ -1,0 +1,2515 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta name="robots" content="noindex, nofollow">
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no"/>
+  <meta name="theme-color" content="#0f1a2e"/>
+  <meta name="application-name" content="Agenda FA — Gestão de Eventos"/>
+  <meta name="apple-mobile-web-app-title" content="Agenda FA"/>
+  <meta name="apple-mobile-web-app-capable" content="yes"/>
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"/>
+  <meta name="mobile-web-app-capable" content="yes"/>
+  <meta name="msapplication-TileColor" content="#0f1a2e"/>
+  <link rel="manifest" href="site.webmanifest"/>
+  <link rel="icon" type="image/x-icon" href="img/favicon.ico"/>
+  <link rel="icon" type="image/png" sizes="16x16" href="img/favicon-16.png"/>
+  <link rel="icon" type="image/png" sizes="32x32" href="img/favicon-32.png"/>
+  <link rel="icon" type="image/png" sizes="48x48" href="img/favicon-48.png"/>
+  <link rel="icon" type="image/png" sizes="96x96" href="img/favicon-96x96.png"/>
+  <link rel="apple-touch-icon" sizes="180x180" href="img/apple-touch-icon.png"/>
+
+  <script src="https://accounts.google.com/gsi/client" async defer></script>
+  <script src="auth.js" defer></script>
+  <script src="notificacoes.js" defer></script>
+  <title>Agenda FA — FA Produções</title>
+
+  <!-- Lucide Icons -->
+  <script src="https://unpkg.com/lucide@latest/dist/umd/lucide.min.js" defer></script>
+
+  <!-- Google Fonts - Inter -->
+  <link rel="preconnect" href="https://fonts.googleapis.com"/>
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin/>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet"/>
+
+  <style>
+    /* ============================================
+       DESIGN SYSTEM — FA PRODUÇÕES
+       Estilo: Premium Híbrido
+       Paleta: Azul Profundo + Dourado
+       Ícones: Lucide (outline)
+       Mobile: Bottom Navigation
+       ============================================ */
+
+    :root {
+      /* Core Navy */
+      --navy-900: #0a1628;
+      --navy-800: #0f1a2e;
+      --navy-700: #142240;
+      --navy-600: #1e3a5f;
+      --navy-500: #264a7a;
+      --navy-400: #3a6098;
+
+      /* Gold Accent */
+      --gold-600: #b8903e;
+      --gold-500: #d4a853;
+      --gold-400: #e0bc6a;
+      --gold-300: #ebd08c;
+
+      /* Neutrals */
+      --gray-50: #f8f9fc;
+      --gray-100: #f1f3f8;
+      --gray-200: #e2e6ef;
+      --gray-300: #cdd3e0;
+      --gray-400: #9ca3b8;
+      --gray-500: #6b7490;
+      --gray-600: #4a5268;
+      --gray-700: #374151;
+      --gray-800: #1f2937;
+
+      /* Semantic */
+      --success: #10b981;
+      --warning: #f59e0b;
+      --danger: #ef4444;
+
+      /* Surfaces */
+      --bg-app: var(--gray-50);
+      --bg-card: #ffffff;
+      --bg-header: var(--navy-800);
+
+      /* Spacing */
+      --space-xs: 4px;
+      --space-sm: 8px;
+      --space-md: 16px;
+      --space-lg: 24px;
+      --space-xl: 32px;
+      --space-2xl: 48px;
+
+      /* Radius */
+      --radius-sm: 8px;
+      --radius-md: 12px;
+      --radius-lg: 16px;
+      --radius-xl: 20px;
+      --radius-full: 999px;
+
+      /* Shadows */
+      --shadow-sm: 0 1px 3px rgba(10,22,40,0.06);
+      --shadow-md: 0 4px 16px rgba(10,22,40,0.08);
+      --shadow-lg: 0 8px 32px rgba(10,22,40,0.12);
+      --shadow-xl: 0 16px 48px rgba(10,22,40,0.16);
+      --shadow-gold: 0 4px 24px rgba(212,168,83,0.18);
+
+      /* Typography */
+      --font: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+
+      /* Layout */
+      --header-height: 72px;
+      --bottom-nav-height: 68px;
+    }
+
+    /* ============================================
+       RESET
+       ============================================ */
+    *, *::before, *::after {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    html {
+      -webkit-font-smoothing: antialiased;
+      -moz-osx-font-smoothing: grayscale;
+      text-rendering: optimizeLegibility;
+    }
+
+    body {
+      font-family: var(--font);
+      background: var(--bg-app);
+      color: var(--gray-800);
+      min-height: 100vh;
+      min-height: 100dvh;
+      overflow-x: hidden;
+    }
+
+    /* ============================================
+       LOADING SCREEN (splash inicial)
+       ============================================ */
+    .splash-screen {
+      position: fixed;
+      inset: 0;
+      z-index: 9999;
+      background: var(--navy-800);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 20px;
+      transition: opacity 0.5s ease, visibility 0.5s ease;
+    }
+
+    .splash-screen.fade-out {
+      opacity: 0;
+      visibility: hidden;
+      pointer-events: none;
+    }
+
+    .splash-logo {
+      width: 64px;
+      height: 64px;
+      border-radius: var(--radius-lg);
+      background: linear-gradient(135deg, var(--gold-500), var(--gold-400));
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      animation: pulse-glow 2s ease-in-out infinite;
+    }
+
+    .splash-logo i {
+      color: var(--navy-900);
+      width: 28px;
+      height: 28px;
+    }
+
+    @keyframes pulse-glow {
+      0%, 100% { transform: scale(1); box-shadow: 0 0 0 0 rgba(212,168,83,0.3); }
+      50% { transform: scale(1.05); box-shadow: 0 0 0 16px rgba(212,168,83,0); }
+    }
+
+    .splash-brand {
+      color: #ffffff;
+      font-size: 20px;
+      font-weight: 700;
+      letter-spacing: -0.3px;
+    }
+
+    .splash-spinner {
+      width: 28px;
+      height: 28px;
+      border: 3px solid rgba(255,255,255,0.1);
+      border-top-color: var(--gold-500);
+      border-radius: 50%;
+      animation: spin 0.8s linear infinite;
+    }
+
+    @keyframes spin {
+      to { transform: rotate(360deg); }
+    }
+
+    .splash-text {
+      color: rgba(255,255,255,0.9);
+      font-size: 13px;
+      font-weight: 500;
+    }
+
+    /* ============================================
+       AUTH SCREEN (tela de login)
+       ============================================ */
+    .auth-screen {
+      position: fixed;
+      inset: 0;
+      z-index: 8000;
+      background: var(--navy-800);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: var(--space-lg);
+    }
+
+    .auth-screen.hidden {
+      display: none !important;
+    }
+
+    .auth-card {
+      background: var(--navy-700);
+      border: 1px solid rgba(255,255,255,0.08);
+      border-radius: var(--radius-xl);
+      padding: 48px 36px;
+      max-width: 420px;
+      width: 100%;
+      text-align: center;
+      box-shadow: var(--shadow-xl);
+    }
+
+    .auth-logo {
+      width: 72px;
+      height: 72px;
+      border-radius: var(--radius-lg);
+      background: linear-gradient(135deg, var(--gold-500), var(--gold-400));
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      margin: 0 auto 24px;
+    }
+
+    .auth-logo i {
+      color: var(--navy-900);
+      width: 32px;
+      height: 32px;
+    }
+
+    .auth-title {
+      color: #ffffff;
+      font-size: 22px;
+      font-weight: 700;
+      margin-bottom: 8px;
+    }
+
+    .auth-subtitle {
+      color: rgba(255,255,255,0.5);
+      font-size: 14px;
+      line-height: 1.5;
+      margin-bottom: 32px;
+    }
+
+    .auth-google-wrapper {
+      display: flex;
+      justify-content: center;
+      margin-bottom: 24px;
+    }
+
+    .auth-hint {
+      color: rgba(255,255,255,0.3);
+      font-size: 12px;
+    }
+
+    /* ============================================
+       AUTH LOADING (pós-popup Google)
+       ============================================ */
+    .auth-loading {
+      position: fixed;
+      inset: 0;
+      z-index: 9500;
+      background: var(--navy-800);
+      display: none;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 24px;
+      opacity: 0;
+      transition: opacity 0.35s ease;
+    }
+
+    .auth-loading.visible {
+      display: flex;
+      opacity: 1;
+    }
+
+    .auth-loading-icon {
+      width: 72px;
+      height: 72px;
+      border-radius: var(--radius-lg);
+      background: linear-gradient(135deg, var(--gold-500), var(--gold-400));
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      animation: pulse-glow 2s ease-in-out infinite;
+    }
+
+    .auth-loading-icon i {
+      color: var(--navy-900);
+      width: 32px;
+      height: 32px;
+    }
+
+    .auth-loading-content {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 16px;
+    }
+
+    .auth-loading-spinner {
+      width: 32px;
+      height: 32px;
+      border: 3px solid rgba(255,255,255,0.08);
+      border-top-color: var(--gold-500);
+      border-radius: 50%;
+      animation: spin 0.8s linear infinite;
+    }
+
+    .auth-loading-text {
+      color: rgba(255,255,255,0.9);
+      font-size: 15px;
+      font-weight: 500;
+      letter-spacing: -0.1px;
+    }
+
+    .auth-loading-sub {
+      color: rgba(255,255,255,0.25);
+      font-size: 12px;
+      font-weight: 500;
+    }
+
+    /* ============================================
+       APP SHELL (conteúdo principal)
+       ============================================ */
+    .app-shell {
+      display: flex;
+      flex-direction: column;
+      min-height: 100vh;
+      min-height: 100dvh;
+      opacity: 0;
+      transition: opacity 0.4s ease 0.1s;
+    }
+
+    .app-shell.visible {
+      opacity: 1;
+    }
+
+    .app-shell.hidden {
+      display: none !important;
+    }
+
+    /* ============================================
+       HEADER
+       ============================================ */
+    .app-header {
+      background: var(--bg-header);
+      min-height: calc(var(--header-height) + env(safe-area-inset-top));
+      padding: env(safe-area-inset-top) clamp(16px, 3vw, 32px) 0;
+      position: sticky;
+      top: 0;
+      z-index: 100;
+      border-bottom: 1px solid rgba(255,255,255,0.06);
+    }
+
+    .header-inner {
+      width: 100%;
+      max-width: 1200px;
+      min-height: var(--header-height);
+      margin: 0 auto;
+      display: flex;
+      align-items: center;
+    }
+
+    .header-brand {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .brand-icon {
+      width: 38px;
+      height: 38px;
+      border-radius: var(--radius-md);
+      background: linear-gradient(135deg, var(--gold-500), var(--gold-400));
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+
+    .brand-icon i {
+      color: var(--navy-900);
+      width: 20px;
+      height: 20px;
+    }
+
+    .brand-text {
+      display: flex;
+      flex-direction: column;
+    }
+
+    .brand-name {
+      color: #ffffff;
+      font-size: 15px;
+      font-weight: 700;
+      letter-spacing: -0.3px;
+      line-height: 1.2;
+    }
+
+    .brand-sub {
+      color: rgba(255,255,255,0.35);
+      font-size: 10px;
+      font-weight: 600;
+      letter-spacing: 0.5px;
+      text-transform: uppercase;
+    }
+
+    .header-spacer {
+      flex: 1;
+    }
+
+    .header-notifications {
+      min-width: 42px;
+      height: 42px;
+      margin-right: 8px;
+      padding: 0 12px;
+      border: 1px solid rgba(255,255,255,0.1);
+      border-radius: var(--radius-full);
+      background: rgba(255,255,255,0.06);
+      color: rgba(255,255,255,0.86);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      cursor: pointer;
+      transition: background .2s, border-color .2s, color .2s;
+    }
+    .header-notifications:hover {
+      background: rgba(255,255,255,0.11);
+      border-color: rgba(255,255,255,0.18);
+    }
+    .header-notifications i,
+    .header-notifications svg { width: 18px; height: 18px; }
+    .header-notifications-label {
+      font-size: 11px;
+      font-weight: 700;
+      white-space: nowrap;
+    }
+    .header-notifications-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: #94a3b8;
+      box-shadow: 0 0 0 3px rgba(148,163,184,.15);
+      flex: 0 0 auto;
+    }
+    .header-notifications[data-state="active"] .header-notifications-dot {
+      background: #22c55e;
+      box-shadow: 0 0 0 3px rgba(34,197,94,.16);
+    }
+    .header-notifications[data-state="attention"] .header-notifications-dot {
+      background: #f59e0b;
+      box-shadow: 0 0 0 3px rgba(245,158,11,.18);
+    }
+    .header-notifications[data-state="checking"] .header-notifications-dot {
+      background: #60a5fa;
+      animation: notificationDotPulse 1s ease-in-out infinite;
+    }
+    @keyframes notificationDotPulse {
+      50% { opacity: .35; transform: scale(.75); }
+    }
+
+    /* User Pill */
+    .header-user {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 5px 10px 5px 5px;
+      background: rgba(255,255,255,0.06);
+      border-radius: var(--radius-full);
+      border: 1px solid rgba(255,255,255,0.08);
+      cursor: pointer;
+      transition: background 0.2s, border-color 0.2s;
+      font-family: var(--font);
+    }
+
+    .header-user:hover,
+    .header-user[aria-expanded="true"] {
+      background: rgba(255,255,255,0.1);
+      border-color: rgba(255,255,255,0.16);
+    }
+
+    .user-avatar {
+      width: 30px;
+      height: 30px;
+      border-radius: 50%;
+      background: linear-gradient(135deg, var(--navy-600), var(--navy-500));
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--gold-400);
+      text-transform: uppercase;
+    }
+
+    .user-details {
+      display: flex;
+      flex-direction: column;
+      text-align: left;
+    }
+
+    .user-name-text {
+      color: #ffffff;
+      font-size: 12px;
+      font-weight: 600;
+      line-height: 1.2;
+      max-width: 120px;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .user-chevron {
+      width: 15px;
+      height: 15px;
+      color: rgba(255,255,255,0.62);
+      transition: transform 0.2s ease;
+    }
+
+    .header-user[aria-expanded="true"] .user-chevron {
+      transform: rotate(180deg);
+    }
+
+    .profile-menu-wrap {
+      position: relative;
+      margin-left: 2px;
+    }
+
+    .profile-menu {
+      position: absolute;
+      top: calc(100% + 10px);
+      right: 0;
+      width: 248px;
+      padding: 8px;
+      border: 1px solid var(--gray-200);
+      border-radius: var(--radius-lg);
+      background: #ffffff;
+      box-shadow: var(--shadow-lg);
+      opacity: 0;
+      visibility: hidden;
+      transform: translateY(-6px);
+      transition: opacity 0.18s ease, transform 0.18s ease, visibility 0.18s;
+      z-index: 120;
+    }
+
+    .profile-menu.open {
+      opacity: 1;
+      visibility: visible;
+      transform: translateY(0);
+    }
+
+    .profile-menu-head {
+      padding: 10px 11px 12px;
+      border-bottom: 1px solid var(--gray-100);
+      margin-bottom: 6px;
+    }
+
+    .profile-menu-name {
+      color: var(--gray-800);
+      font-size: 13px;
+      font-weight: 800;
+      line-height: 1.3;
+    }
+
+    .profile-menu-role {
+      color: var(--gold-600);
+      font-size: 11px;
+      font-weight: 700;
+      margin-top: 2px;
+    }
+
+    .profile-menu-action {
+      width: 100%;
+      min-height: 40px;
+      padding: 0 11px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      border: 0;
+      border-radius: 10px;
+      background: transparent;
+      color: var(--gray-600);
+      font-family: var(--font);
+      font-size: 12px;
+      font-weight: 700;
+      text-align: left;
+      cursor: pointer;
+      transition: background 0.18s, color 0.18s;
+    }
+
+    .profile-menu-action:hover {
+      background: var(--gray-100);
+      color: var(--navy-700);
+    }
+
+    .profile-menu-action.danger:hover {
+      background: rgba(239,68,68,0.08);
+      color: var(--danger);
+    }
+
+    .profile-menu-action i,
+    .profile-menu-action svg {
+      width: 16px;
+      height: 16px;
+    }
+
+    /* ============================================
+       MAIN CONTENT
+       ============================================ */
+    .app-content {
+      flex: 1;
+      padding: var(--space-lg);
+      padding-bottom: calc(var(--bottom-nav-height) + var(--space-xl));
+      max-width: 1200px;
+      margin: 0 auto;
+      width: 100%;
+    }
+
+    /* Page Header */
+    .page-hero {
+      display: flex;
+      align-items: flex-end;
+      justify-content: space-between;
+      gap: var(--space-lg);
+      margin-bottom: var(--space-lg);
+    }
+
+    .page-greeting {
+      font-size: 14px;
+      font-weight: 500;
+      color: var(--gray-500);
+      margin-bottom: 2px;
+    }
+
+    .page-title {
+      font-size: 24px;
+      font-weight: 800;
+      color: var(--gray-800);
+      letter-spacing: -0.5px;
+    }
+
+    /* ============================================
+       SECTION LABEL
+       ============================================ */
+    .section-label {
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--gray-400);
+      text-transform: uppercase;
+      letter-spacing: 1.2px;
+      margin-bottom: var(--space-md);
+    }
+
+    .home-preference-card {
+      display: inline-flex;
+      align-items: center;
+      gap: 12px;
+      background: rgba(255,255,255,0.88);
+      border: 1px solid var(--gray-200);
+      border-radius: var(--radius-lg);
+      padding: 8px;
+      box-shadow: var(--shadow-sm);
+      flex: 0 0 auto;
+      max-width: 100%;
+    }
+
+    .home-preference-copy {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      min-width: 0;
+      padding-left: 2px;
+    }
+
+    .home-preference-icon {
+      width: 26px;
+      height: 26px;
+      border-radius: var(--radius-sm);
+      background: var(--gray-100);
+      color: var(--gray-500);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+
+    .home-preference-icon i,
+    .home-preference-icon svg {
+      width: 14px;
+      height: 14px;
+    }
+
+    .home-preference-title {
+      color: var(--gray-700);
+      font-size: 12px;
+      font-weight: 800;
+      line-height: 1.2;
+      white-space: nowrap;
+    }
+
+    .home-preference-desc {
+      color: var(--gray-400);
+      font-size: 10px;
+      line-height: 1.25;
+      margin-top: 1px;
+      white-space: nowrap;
+    }
+
+    .home-preference-options {
+      display: inline-grid;
+      grid-template-columns: repeat(2, minmax(70px, 1fr));
+      padding: 3px;
+      border-radius: 12px;
+      background: var(--gray-100);
+      border: 1px solid var(--gray-300);
+      flex-shrink: 0;
+    }
+
+    .home-preference-option {
+      min-height: 34px;
+      padding: 0 10px;
+      border: 0;
+      border-radius: 9px;
+      background: transparent;
+      color: var(--gray-500);
+      font-family: var(--font);
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: background 0.18s, color 0.18s, box-shadow 0.18s;
+    }
+
+    .home-preference-option:hover {
+      color: var(--gray-700);
+    }
+
+    .home-preference-option.active {
+      background: #ffffff;
+      color: var(--gold-600);
+      box-shadow: 0 1px 4px rgba(10,22,40,0.12);
+    }
+
+    .offline-banner {
+      display: none;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      background: #fff7ed;
+      border: 1px solid #fed7aa;
+      color: #9a3412;
+      border-radius: var(--radius-md);
+      padding: 10px 12px;
+      margin-bottom: var(--space-md);
+      font-size: 12px;
+      font-weight: 600;
+    }
+
+    .offline-banner.show {
+      display: flex;
+    }
+
+    .offline-banner strong {
+      font-weight: 800;
+    }
+
+    .offline-banner .offline-agenda-btn {
+      border: 1px solid #fdba74;
+      background: #fff;
+      color: #9a3412;
+      border-radius: 999px;
+      padding: 6px 10px;
+      font-size: 11px;
+      font-weight: 700;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+
+    .notification-invite {
+      display: none;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+      padding: 14px 16px;
+      margin-bottom: var(--space-md);
+      border: 1px solid #bfdbfe;
+      border-radius: var(--radius-md);
+      background: linear-gradient(135deg,#eff6ff,#fff);
+      box-shadow: var(--shadow-sm);
+    }
+    .notification-invite.show{display:flex}
+    .notification-invite-copy{display:flex;gap:12px;align-items:flex-start}
+    .notification-invite-copy i{color:var(--navy-700);flex:0 0 auto}
+    .notification-invite-title{font-weight:800;font-size:13px;color:var(--navy-900)}
+    .notification-invite-desc{font-size:12px;color:var(--gray-600);margin-top:3px;line-height:1.45}
+    .notification-invite-actions{display:flex;gap:8px;flex-wrap:wrap}
+    .notification-invite button{border-radius:999px;padding:8px 12px;font-size:11px;font-weight:800;cursor:pointer;white-space:nowrap}
+    .notification-invite-primary{border:1px solid var(--navy-700);background:var(--navy-700);color:#fff}
+    .notification-invite-later{border:1px solid var(--gray-300);background:#fff;color:var(--gray-600)}
+    @media(max-width:650px){.notification-invite{align-items:stretch;flex-direction:column}.notification-invite-actions{padding-left:36px}}
+    @media(max-width:650px){
+      .header-notifications{width:40px;height:40px;min-width:40px;padding:0;margin-right:5px}
+      .header-notifications-label{display:none}
+      .header-notifications-dot{position:absolute;margin:0 0 22px 23px;width:7px;height:7px}
+    }
+
+    .offline-lock .nav-card.disabled-offline {
+      opacity: 0.52;
+      filter: grayscale(0.15);
+      cursor: not-allowed;
+      pointer-events: none;
+      transform: none !important;
+      box-shadow: var(--shadow-sm) !important;
+      border-color: var(--gray-300) !important;
+    }
+
+    /* ============================================
+       NAVIGATION GRID
+       ============================================ */
+    .nav-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+      gap: var(--space-md);
+    }
+
+    /* ============================================
+       NAV CARD
+       ============================================ */
+    .nav-card {
+      background: var(--bg-card);
+      border-radius: var(--radius-lg);
+      padding: var(--space-lg);
+      border: 1px solid var(--gray-200);
+      box-shadow: var(--shadow-sm);
+      cursor: pointer;
+      transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-md);
+      position: relative;
+      overflow: hidden;
+      -webkit-tap-highlight-color: transparent;
+      min-height: 184px;
+    }
+
+    .nav-card::before {
+      content: '';
+      position: absolute;
+      top: 0;
+      left: 0;
+      right: 0;
+      height: 3px;
+      background: linear-gradient(90deg, var(--gold-500), var(--gold-400));
+      opacity: 0;
+      transition: opacity 0.3s;
+    }
+
+    .nav-card:hover {
+      transform: translateY(-3px);
+      box-shadow: var(--shadow-lg);
+      border-color: var(--gold-500);
+    }
+
+    .nav-card:hover::before {
+      opacity: 1;
+    }
+
+    .nav-card:active {
+      transform: translateY(0);
+      box-shadow: var(--shadow-md);
+    }
+
+    .nav-card-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .nav-card-icon {
+      width: 48px;
+      height: 48px;
+      border-radius: var(--radius-md);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+
+    .nav-card-icon i {
+      width: 24px;
+      height: 24px;
+    }
+
+    .nav-card-icon.navy {
+      background: rgba(30,58,95,0.12);
+      color: var(--navy-500);
+    }
+
+    .nav-card-icon.gold {
+      background: rgba(212,168,83,0.15);
+      color: var(--gold-500);
+    }
+
+    .nav-card-icon.green {
+      background: rgba(16,185,129,0.12);
+      color: #059669;
+    }
+
+    .nav-card-icon.purple {
+      background: rgba(139,92,246,0.12);
+      color: #7c3aed;
+    }
+
+    .nav-card-arrow {
+      width: 32px;
+      height: 32px;
+      border-radius: var(--radius-sm);
+      background: var(--gray-50);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      opacity: 0;
+      transform: translateX(-4px);
+      transition: all 0.3s;
+    }
+
+    .nav-card-arrow i {
+      width: 16px;
+      height: 16px;
+      color: var(--gray-400);
+    }
+
+    .nav-card:hover .nav-card-arrow {
+      opacity: 1;
+      transform: translateX(0);
+    }
+
+    .nav-card-body {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .nav-card-title {
+      font-size: 16px;
+      font-weight: 700;
+      color: var(--gray-800);
+      letter-spacing: -0.2px;
+    }
+
+    .nav-card-desc {
+      font-size: 13px;
+      color: var(--gray-500);
+      line-height: 1.4;
+      display: -webkit-box;
+      -webkit-line-clamp: 2;
+      -webkit-box-orient: vertical;
+      overflow: hidden;
+    }
+
+    .nav-card-footer {
+      margin-top: auto;
+    }
+
+    /* Badges */
+    .access-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 4px 10px;
+      border-radius: var(--radius-full);
+      font-size: 11px;
+      font-weight: 600;
+    }
+
+    .access-badge i {
+      width: 12px;
+      height: 12px;
+    }
+
+    .access-badge.public {
+      background: rgba(16,185,129,0.1);
+      color: var(--success);
+    }
+
+    .access-badge.restricted {
+      background: rgba(212,168,83,0.1);
+      color: var(--gold-600);
+    }
+
+    .access-badge.owner {
+      background: rgba(30,58,95,0.08);
+      color: var(--navy-600);
+    }
+
+    /* ============================================
+       BOTTOM NAVIGATION (mobile)
+       ============================================ */
+    .bottom-nav {
+      position: fixed;
+      bottom: 0;
+      left: 0;
+      right: 0;
+      height: calc(var(--bottom-nav-height) + env(safe-area-inset-bottom) + 10px);
+      background: var(--navy-800);
+      border-top: 1px solid rgba(255,255,255,0.08);
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-evenly;
+      z-index: 100;
+      padding: 0 8px calc(env(safe-area-inset-bottom) + 16px);
+      border-radius: 0;
+    }
+
+    .bnav-item {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 4px;
+      padding: 2px 10px 8px;
+      min-height: 52px;
+      min-width: 62px;
+      border-radius: 14px;
+      cursor: pointer;
+      -webkit-tap-highlight-color: transparent;
+      text-decoration: none;
+      border: none;
+      background: none;
+      transition: all 0.2s;
+    }
+
+    .bnav-item i,
+    .bnav-item svg {
+      width: 21px;
+      height: 21px;
+      color: rgba(255,255,255,0.9);
+      stroke: currentColor;
+      fill: none;
+      transition: color 0.2s;
+    }
+
+    .bnav-item span {
+      font-family: var(--font);
+      font-size: 11px;
+      font-weight: 600;
+      color: rgba(255,255,255,0.9);
+      transition: color 0.2s;
+      line-height: 1;
+    }
+
+    .bnav-item.active i,
+    .bnav-item:hover i {
+      color: var(--gold-400);
+    }
+
+    .bnav-item.active span,
+    .bnav-item:hover span {
+      color: var(--gold-400);
+    }
+
+    .bnav-item.active {
+      background: rgba(212,168,83,0.08);
+    }
+
+    /* ============================================
+       HIDDEN (mantido do original)
+       ============================================ */
+    .hidden {
+      display: none !important;
+    }
+
+    /* ============================================
+       FOOTER
+       ============================================ */
+    .app-footer {
+      text-align: center;
+      padding: var(--space-xl) var(--space-md);
+      font-size: 12px;
+      color: var(--gray-400);
+    }
+
+    .app-footer strong {
+      color: var(--gray-500);
+      font-weight: 600;
+    }
+
+    /* ============================================
+       ANIMATIONS
+       ============================================ */
+    @keyframes fadeInUp {
+      from { opacity: 0; transform: translateY(16px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    .anim-in {
+      animation: fadeInUp 0.45s ease both;
+    }
+
+    .anim-d1 { animation-delay: 0.04s; }
+    .anim-d2 { animation-delay: 0.08s; }
+    .anim-d3 { animation-delay: 0.12s; }
+    .anim-d4 { animation-delay: 0.16s; }
+    .anim-d5 { animation-delay: 0.2s; }
+
+    /* ============================================
+       RESPONSIVE — Mobile (<= 767px)
+       2 cards por linha para reduzir rolagem
+       ============================================ */
+    @media (max-width: 767px) {
+      .nav-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 12px;
+      }
+
+      .nav-card {
+        min-height: 128px;
+        padding: 14px;
+        gap: 8px;
+      }
+
+      .page-hero {
+        align-items: flex-start;
+        flex-direction: column;
+        gap: 16px;
+      }
+
+      .home-preference-card {
+        width: auto;
+      }
+
+      .nav-card-icon {
+        width: 36px;
+        height: 36px;
+      }
+
+      .nav-card-icon i {
+        width: 18px;
+        height: 18px;
+      }
+
+      .nav-card-arrow {
+        display: none;
+      }
+
+      .nav-card-arrow i {
+        width: 14px;
+        height: 14px;
+      }
+
+      .nav-card-title {
+        font-size: 14px;
+        line-height: 1.25;
+      }
+
+      .nav-card-desc {
+        display: none;
+      }
+
+      .access-badge {
+        font-size: 10px;
+        padding: 2px 7px;
+        gap: 4px;
+      }
+
+      .access-badge i {
+        width: 11px;
+        height: 11px;
+      }
+    }
+
+    /* ============================================
+       RESPONSIVE — Desktop (>= 768px)
+       ============================================ */
+    @media (min-width: 768px) {
+      .bottom-nav {
+        display: none;
+      }
+
+      .app-content {
+        padding-bottom: var(--space-xl);
+      }
+
+      .nav-grid {
+        grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+      }
+
+      .page-title {
+        font-size: 28px;
+      }
+
+      .app-footer {
+        padding-bottom: var(--space-xl);
+      }
+    }
+
+    @media (min-width: 1100px) {
+      .nav-grid {
+        grid-template-columns: repeat(3, 1fr);
+      }
+
+      .app-content {
+        padding: var(--space-xl) var(--space-2xl);
+      }
+    }
+
+    /* ============================================
+       RESPONSIVE — Small Mobile (<= 430px)
+       ============================================ */
+    @media (max-width: 430px) {
+      .nav-grid {
+        grid-template-columns: 1fr;
+      }
+
+      .brand-text {
+        display: none;
+      }
+
+      .header-user {
+        padding-right: 7px;
+      }
+
+      .home-preference-card {
+        gap: 8px;
+      }
+
+      .home-preference-desc {
+        white-space: normal;
+      }
+
+      .home-preference-options {
+        grid-template-columns: repeat(2, minmax(62px, 1fr));
+      }
+    }
+
+    @media (max-width: 360px) {
+      .user-details {
+        display: none;
+      }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- ============================================
+       SPLASH SCREEN (loading inicial)
+       ============================================ -->
+  <div class="splash-screen" id="splashScreen">
+    <div class="splash-logo">
+      <i data-lucide="music"></i>
+    </div>
+    <div class="splash-brand">FA Produções</div>
+    <div class="splash-spinner"></div>
+    <div class="splash-text">Verificando acesso...</div>
+  </div>
+
+  <!-- ============================================
+       TELA DE LOGIN (id mantido: auth-screen)
+       ============================================ -->
+  <div class="auth-screen hidden" id="auth-screen">
+    <div class="auth-card">
+      <div class="auth-logo">
+        <i data-lucide="music"></i>
+      </div>
+      <h2 class="auth-title">Acesso ao Sistema</h2>
+      <p class="auth-subtitle">
+        Entre com sua conta Google autorizada para acessar o painel de gestão.
+      </p>
+      <div class="auth-google-wrapper">
+        <div id="google-btn"></div>
+      </div>
+      <p class="auth-hint">Apenas contas autorizadas têm acesso</p>
+    </div>
+  </div>
+
+  <!-- ============================================
+       AUTH LOADING (transição pós-login Google)
+       ============================================ -->
+  <div class="auth-loading" id="authLoading">
+    <div class="auth-loading-icon">
+      <i data-lucide="music"></i>
+    </div>
+    <div class="auth-loading-content">
+      <div class="auth-loading-spinner"></div>
+      <div class="auth-loading-text" id="authLoadingText">Autenticando...</div>
+      <div class="auth-loading-sub">FA Produções • Sistema</div>
+    </div>
+  </div>
+
+  <!-- ============================================
+       APP (id mantido: app)
+       ============================================ -->
+  <div class="app-shell hidden" id="app">
+
+    <!-- HEADER -->
+    <header class="app-header">
+      <div class="header-inner">
+        <div class="header-brand">
+          <div class="brand-icon">
+            <i data-lucide="music"></i>
+          </div>
+          <div class="brand-text">
+            <div class="brand-name">FA Produções</div>
+            <div class="brand-sub">Gestão & Shows</div>
+          </div>
+        </div>
+
+        <div class="header-spacer"></div>
+
+        <button class="header-notifications" id="headerNotifications" type="button"
+                data-state="checking" title="Verificando notificações" aria-label="Verificando notificações">
+          <i data-lucide="bell"></i>
+          <span class="header-notifications-label" id="headerNotificationsLabel">Verificando</span>
+          <span class="header-notifications-dot" aria-hidden="true"></span>
+        </button>
+
+        <div class="profile-menu-wrap">
+          <button class="header-user" id="userBox" type="button" aria-haspopup="menu"
+                  aria-expanded="false" aria-controls="profileMenu" onclick="alternarMenuPerfil(event)">
+            <span class="user-avatar" id="userAvatar">...</span>
+            <span class="user-details">
+              <span class="user-name-text" id="userNameText">Carregando...</span>
+            </span>
+            <i class="user-chevron" data-lucide="chevron-down" aria-hidden="true"></i>
+          </button>
+
+          <div class="profile-menu" id="profileMenu" role="menu" aria-hidden="true">
+            <div class="profile-menu-head">
+              <div class="profile-menu-name" id="profileMenuName">Carregando...</div>
+              <div class="profile-menu-role" id="userRoleText">--</div>
+            </div>
+            <button class="profile-menu-action" type="button" role="menuitem" onclick="abrir('configuracoes')">
+              <i data-lucide="settings"></i>
+              <span>Configurações</span>
+            </button>
+            <button class="profile-menu-action danger" type="button" role="menuitem" onclick="Auth.logout()">
+              <i data-lucide="log-out"></i>
+              <span>Sair do sistema</span>
+            </button>
+          </div>
+        </div>
+      </div>
+    </header>
+
+    <!-- MAIN CONTENT -->
+    <main class="app-content">
+
+      <!-- Page Header + preferência de tela inicial -->
+      <div class="page-hero anim-in">
+        <div class="page-header">
+          <div class="page-greeting" id="pageGreeting">Bem-vindo</div>
+          <h1 class="page-title">Painel Principal</h1>
+        </div>
+
+        <div class="home-preference-card" aria-label="Preferência de tela inicial">
+          <div class="home-preference-copy">
+            <span class="home-preference-icon" aria-hidden="true"><i data-lucide="panel-top"></i></span>
+            <div>
+              <div class="home-preference-title">Tela inicial</div>
+              <div class="home-preference-desc">Ao entrar, mostrar</div>
+            </div>
+          </div>
+          <div class="home-preference-options" role="group" aria-label="Ao entrar no sistema, mostrar">
+            <button class="home-preference-option" id="homePreferenceMenu" type="button"
+                    aria-pressed="true" onclick="alterarPreferenciaPaginaInicial(false)">Menu</button>
+            <button class="home-preference-option" id="homePreferenceAgenda" type="button"
+                    aria-pressed="false" onclick="alterarPreferenciaPaginaInicial(true)">Agenda</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="offline-banner anim-in" id="offlineBanner" aria-live="polite">
+        <span><strong>Modo offline:</strong> somente a Agenda (consulta) está disponível.</span>
+        <button class="offline-agenda-btn" type="button" onclick="abrir('agenda')">Abrir Agenda</button>
+      </div>
+
+      <div class="notification-invite anim-in" id="notificationInvite" aria-live="polite">
+        <div class="notification-invite-copy">
+          <i data-lucide="bell-ring"></i>
+          <div><div class="notification-invite-title">Receba lembretes importantes</div>
+          <div class="notification-invite-desc" id="notificationInviteDesc">Ative avisos de eventos e alterações neste aparelho. Você poderá escolher suas preferências depois.</div></div>
+        </div>
+        <div class="notification-invite-actions">
+          <button class="notification-invite-primary" id="notificationInviteActivate" type="button">Ativar notificações</button>
+          <button class="notification-invite-later" id="notificationInviteLater" type="button">Agora não</button>
+        </div>
+      </div>
+
+      <!-- Section Label -->
+      <div class="section-label anim-in anim-d1">Acesso rápido</div>
+
+      <!-- Navigation Grid -->
+      <div class="nav-grid">
+
+        <!-- Card: Agenda -->
+        <div class="nav-card anim-in anim-d2" id="cardAgenda" onclick="abrir('agenda')">
+          <div class="nav-card-top">
+            <div class="nav-card-icon navy">
+              <i data-lucide="calendar-days"></i>
+            </div>
+            <div class="nav-card-arrow">
+              <i data-lucide="arrow-right"></i>
+            </div>
+          </div>
+          <div class="nav-card-body">
+            <div class="nav-card-title">Agenda</div>
+            <div class="nav-card-desc">Visualize eventos, horários e compromissos da semana.</div>
+          </div>
+          <div class="nav-card-footer">
+            <span class="access-badge public">
+              <i data-lucide="globe"></i>
+              Acesso geral
+            </span>
+          </div>
+        </div>
+
+        <!-- Card: Novo Evento (id mantido: cardNovoEvento) -->
+        <div class="nav-card anim-in anim-d3" id="cardNovoEvento" onclick="abrir('novoEvento')">
+          <div class="nav-card-top">
+            <div class="nav-card-icon green">
+              <i data-lucide="plus-circle"></i>
+            </div>
+            <div class="nav-card-arrow">
+              <i data-lucide="arrow-right"></i>
+            </div>
+          </div>
+          <div class="nav-card-body">
+            <div class="nav-card-title">Novo Evento</div>
+            <div class="nav-card-desc">Cadastre um novo evento com todos os detalhes necessários.</div>
+          </div>
+          <div class="nav-card-footer">
+            <span class="access-badge restricted">
+              <i data-lucide="shield"></i>
+              Proprietário e Sócio
+            </span>
+          </div>
+        </div>
+
+        <!-- Card: Editar Evento (id mantido: cardEditarEvento) -->
+        <div class="nav-card anim-in anim-d3" id="cardEditarEvento" onclick="abrir('editarEvento')">
+          <div class="nav-card-top">
+            <div class="nav-card-icon purple">
+              <i data-lucide="pencil-line"></i>
+            </div>
+            <div class="nav-card-arrow">
+              <i data-lucide="arrow-right"></i>
+            </div>
+          </div>
+          <div class="nav-card-body">
+            <div class="nav-card-title">Editar Evento</div>
+            <div class="nav-card-desc">Altere dados, valores e informações de eventos existentes.</div>
+          </div>
+          <div class="nav-card-footer">
+            <span class="access-badge restricted">
+              <i data-lucide="shield"></i>
+              Proprietário e Administrador
+            </span>
+          </div>
+        </div>
+
+        <!-- Card: Central Financeira (id mantido: cardCentralFinanceira) -->
+        <div class="nav-card anim-in anim-d4" id="cardCentralFinanceira" onclick="abrir('centralFinanceira')">
+          <div class="nav-card-top">
+            <div class="nav-card-icon gold">
+              <i data-lucide="landmark"></i>
+            </div>
+            <div class="nav-card-arrow">
+              <i data-lucide="arrow-right"></i>
+            </div>
+          </div>
+          <div class="nav-card-body">
+            <div class="nav-card-title">Central Financeira</div>
+            <div class="nav-card-desc">Gestão financeira do evento (Administrador: lançamento de BV).</div>
+          </div>
+          <div class="nav-card-footer">
+            <span class="access-badge restricted">
+              <i data-lucide="shield"></i>
+              Proprietário e Administrador
+            </span>
+          </div>
+        </div>
+
+        <!-- Card: Painel Financeiro -->
+        <div class="nav-card anim-in anim-d5" id="cardPainelFinanceiro" onclick="abrir('painelFinanceiro')">
+          <div class="nav-card-top">
+            <div class="nav-card-icon navy">
+              <i data-lucide="bar-chart-3"></i>
+            </div>
+            <div class="nav-card-arrow">
+              <i data-lucide="arrow-right"></i>
+            </div>
+          </div>
+          <div class="nav-card-body">
+            <div class="nav-card-title">Painel Financeiro</div>
+            <div class="nav-card-desc">
+              Visão geral de pendências, status financeiros e alertas do sistema.
+            </div>
+          </div>
+          <div class="nav-card-footer">
+            <span class="access-badge restricted">
+              <i data-lucide="shield"></i>
+              Somente Proprietário
+            </span>
+          </div>
+        </div>
+
+        <!-- Card: Dashboard Executivo -->
+        <div class="nav-card anim-in anim-d5" id="cardDashboardGestao" onclick="abrir('dashboardGestao')">
+          <div class="nav-card-top">
+            <div class="nav-card-icon gold">
+              <i data-lucide="layout-dashboard"></i>
+            </div>
+            <div class="nav-card-arrow">
+              <i data-lucide="arrow-right"></i>
+            </div>
+          </div>
+          <div class="nav-card-body">
+            <div class="nav-card-title">Dashboard Executivo</div>
+            <div class="nav-card-desc">Visão premium de gestão com KPIs, riscos financeiros e ações rápidas.</div>
+          </div>
+          <div class="nav-card-footer">
+            <span class="access-badge restricted">
+              <i data-lucide="shield"></i>
+              Proprietário e Administrador
+            </span>
+          </div>
+        </div>
+
+        <!-- Card: Dashboard Executivo 2.0 (Beta) — rota isolada do dashboard atual -->
+        <div class="nav-card anim-in anim-d5" id="cardDashboardGestaoV2" onclick="abrir('dashboardGestaoV2')">
+          <div class="nav-card-top">
+            <div class="nav-card-icon navy">
+              <i data-lucide="chart-no-axes-combined"></i>
+            </div>
+            <div class="nav-card-arrow">
+              <i data-lucide="arrow-right"></i>
+            </div>
+          </div>
+          <div class="nav-card-body">
+            <div class="nav-card-title">Dashboard 2.0 <span style="display:inline-flex;vertical-align:middle;margin-left:5px;padding:2px 6px;border-radius:5px;background:#fff6df;color:#8d681f;font-size:8px;font-weight:800;letter-spacing:.08em">BETA</span></div>
+            <div class="nav-card-desc">Nova central executiva com previsibilidade de comissões, receita e riscos.</div>
+          </div>
+          <div class="nav-card-footer">
+            <span class="access-badge restricted">
+              <i data-lucide="shield"></i>
+              Somente Proprietário
+            </span>
+          </div>
+        </div>
+
+        <!-- Card: Configurações -->
+        <div class="nav-card anim-in anim-d5" id="cardConfiguracoes" onclick="abrir('configuracoes')">
+          <div class="nav-card-top">
+            <div class="nav-card-icon navy">
+              <i data-lucide="settings-2"></i>
+            </div>
+            <div class="nav-card-arrow">
+              <i data-lucide="arrow-right"></i>
+            </div>
+          </div>
+          <div class="nav-card-body">
+            <div class="nav-card-title">Configurações</div>
+            <div class="nav-card-desc">Cadastro e edição de contratantes, locais, cerimonialistas e parceiros.</div>
+          </div>
+          <div class="nav-card-footer">
+            <span class="access-badge restricted">
+              <i data-lucide="shield"></i>
+              Proprietário e Sócio-Administrador
+            </span>
+          </div>
+        </div>
+
+        <!-- Card: Agenda Semanal (WhatsApp) -->
+        <div class="nav-card anim-in anim-d5" id="cardGerarAgenda" onclick="abrir('gerarAgenda')">
+          <div class="nav-card-top">
+            <div class="nav-card-icon green">
+              <i data-lucide="message-square-share"></i>
+            </div>
+            <div class="nav-card-arrow">
+              <i data-lucide="arrow-right"></i>
+            </div>
+          </div>
+          <div class="nav-card-body">
+            <div class="nav-card-title">Gerador de Resumo Semanal</div>
+            <div class="nav-card-desc">Gere o resumo semanal para WhatsApp com revisão antes de copiar.</div>
+          </div>
+          <div class="nav-card-footer">
+            <span class="access-badge restricted">
+              <i data-lucide="shield"></i>
+              Proprietário e Administrador
+            </span>
+          </div>
+        </div>
+
+        <!-- Card: Gerador de Propostas PDF -->
+        <div class="nav-card anim-in anim-d5" id="cardOrcamento" onclick="abrir('orcamentoForm')">
+          <div class="nav-card-top">
+            <div class="nav-card-icon purple">
+              <i data-lucide="file-text"></i>
+            </div>
+            <div class="nav-card-arrow">
+              <i data-lucide="arrow-right"></i>
+            </div>
+          </div>
+          <div class="nav-card-body">
+            <div class="nav-card-title">Gerador de Propostas PDF</div>
+            <div class="nav-card-desc">Gere propostas em PDF personalizadas de forma rápida e integrada ao sistema.</div>
+          </div>
+          <div class="nav-card-footer">
+            <span class="access-badge restricted">
+              <i data-lucide="shield"></i>
+              Proprietário e Administrador
+            </span>
+          </div>
+        </div>
+
+        <!-- Card: Contratos -->
+        <div class="nav-card anim-in anim-d5 hidden" id="cardContratos" onclick="abrir('contratos')">
+          <div class="nav-card-top">
+            <div class="nav-card-icon purple">
+              <i data-lucide="file-signature"></i>
+            </div>
+            <div class="nav-card-arrow">
+              <i data-lucide="arrow-right"></i>
+            </div>
+          </div>
+          <div class="nav-card-body">
+            <div class="nav-card-title">Contratos</div>
+            <div class="nav-card-desc">Crie e acompanhe contratos vinculados aos eventos pela ZapSign.</div>
+          </div>
+          <div class="nav-card-footer">
+            <span class="access-badge restricted">
+              <i data-lucide="shield"></i>
+              Proprietário e Administrador
+            </span>
+          </div>
+        </div>
+
+        <!-- Card: Folha de Custos -->
+        <div class="nav-card anim-in anim-d5" id="cardFolhaCustos" onclick="abrir('folhaCustos')">
+          <div class="nav-card-top">
+            <div class="nav-card-icon navy">
+              <i data-lucide="calculator"></i>
+            </div>
+            <div class="nav-card-arrow">
+              <i data-lucide="arrow-right"></i>
+            </div>
+          </div>
+          <div class="nav-card-body">
+            <div class="nav-card-title">Folha de Custos</div>
+            <div class="nav-card-desc">Integração com utilitário externo para cálculo de custos e relatórios por período.</div>
+          </div>
+          <div class="nav-card-footer">
+            <span class="access-badge restricted">
+              <i data-lucide="shield"></i>
+              Proprietário e Produção
+            </span>
+          </div>
+        </div>
+
+        <!-- Card: Precificador de Show -->
+        <div class="nav-card anim-in anim-d5" id="cardPrecificadorShow" onclick="abrir('precificadorShow')">
+          <div class="nav-card-top">
+            <div class="nav-card-icon navy">
+              <i data-lucide="calculator"></i>
+            </div>
+            <div class="nav-card-arrow">
+              <i data-lucide="arrow-right"></i>
+            </div>
+          </div>
+          <div class="nav-card-body">
+            <div class="nav-card-title">Precificador de Show</div>
+            <div class="nav-card-desc">Calcule preço mínimo, margem de negociação e custos operacionais por evento.</div>
+          </div>
+          <div class="nav-card-footer">
+            <span class="access-badge restricted">
+              <i data-lucide="shield"></i>
+              Proprietário e Administrador
+            </span>
+          </div>
+        </div>
+
+      </div>
+    </main>
+
+    <!-- FOOTER -->
+    <footer class="app-footer">
+      <strong>FA Produções</strong> · Sistema Interno · v2.0
+    </footer>
+
+    <!-- BOTTOM NAVIGATION (Mobile) -->
+    <nav class="bottom-nav">
+      <button class="bnav-item active" onclick="abrir('home')">
+        <i data-lucide="layout-grid"></i>
+        <span>Início</span>
+      </button>
+      <button class="bnav-item" id="bnavAgenda" onclick="abrir('agenda')">
+        <i data-lucide="calendar-days"></i>
+        <span>Agenda</span>
+      </button>
+      <button class="bnav-item" id="bnavNovoEvento" onclick="abrir('novoEvento')">
+        <i data-lucide="plus-circle"></i>
+        <span>Novo</span>
+      </button>
+      <button class="bnav-item" id="bnavEditarEvento" onclick="abrir('editarEvento')">
+        <i data-lucide="pencil-line"></i>
+        <span>Editar</span>
+      </button>
+    </nav>
+
+  </div>
+
+  <!-- ============================================
+       JAVASCRIPT
+       ============================================ -->
+  <script>
+  /**
+   * ============================================
+   * AUTH LOADING — loading pós-popup Google
+   * ============================================
+   */
+  function showAuthLoading() {
+    var el = document.getElementById('authLoading');
+    if (el) {
+      el.style.display = 'flex';
+      // Force reflow para animar
+      el.offsetHeight;
+      el.classList.add('visible');
+    }
+    updateAuthLoadingText('Autenticando...');
+  }
+
+  function updateAuthLoadingText(text) {
+    var el = document.getElementById('authLoadingText');
+    if (el) el.textContent = text;
+  }
+
+  function hideAuthLoading() {
+    var el = document.getElementById('authLoading');
+    if (el) {
+      el.classList.remove('visible');
+      setTimeout(function() { el.style.display = 'none'; }, 350);
+    }
+  }
+
+  // Wrapper do Auth.handleCredential para exibir loading
+  function wrapAuthHandler() {
+    if (!window.Auth || !Auth.handleCredential) return;
+
+    var originalHandler = Auth.handleCredential;
+
+    Auth.handleCredential = async function(response) {
+      showAuthLoading();
+
+      try {
+        // Decodifica o token para mostrar o nome
+        if (response && response.credential) {
+          try {
+            var payload = JSON.parse(atob(response.credential.split('.')[1]));
+            if (payload.name) {
+              updateAuthLoadingText('Bem-vindo, ' + payload.name.split(' ')[0] + '!');
+            }
+          } catch(e) {}
+        }
+
+        // Pequeno delay para o texto ser visível
+        await new Promise(function(r) { setTimeout(r, 600); });
+        updateAuthLoadingText('Verificando permissões...');
+
+        await originalHandler.call(Auth, response);
+
+        updateAuthLoadingText('Preparando seu painel...');
+        await new Promise(function(r) { setTimeout(r, 400); });
+
+        hideAuthLoading();
+      } catch(err) {
+        hideAuthLoading();
+        throw err;
+      }
+    };
+  }
+
+  const OFFLINE_CONFIG_CACHE_KEY = 'agenda_offline_config_v1';
+  const HOME_PREFERENCE_STORAGE_KEY = 'pages_auth_pagina_inicial';
+  const IndexOfflineState = {
+    enabled: false,
+    showCard: true,
+    active: false,
+    initialized: false
+  };
+
+  function normalizarPaginaInicial_(valor) {
+    var s = String(valor || '')
+      .normalize('NFD')
+      .replace(/[\u0300-\u036f]/g, '')
+      .trim()
+      .toLowerCase();
+    return s === 'agenda' ? 'agenda' : 'menu';
+  }
+
+  function lerPreferenciaPaginaInicial_() {
+    return normalizarPaginaInicial_(localStorage.getItem(HOME_PREFERENCE_STORAGE_KEY) || 'menu');
+  }
+
+  function salvarPreferenciaPaginaInicialLocal_(paginaInicial) {
+    localStorage.setItem(HOME_PREFERENCE_STORAGE_KEY, normalizarPaginaInicial_(paginaInicial));
+  }
+
+  function acessoForcouMenu_() {
+    try {
+      var params = new URLSearchParams(window.location.search || '');
+      return (
+        params.get('menu') === '1' ||
+        params.get('home') === 'menu' ||
+        params.get('skipAutoHome') === '1'
+      );
+    } catch (_) {
+      return false;
+    }
+  }
+
+  function deveAbrirAgendaDireto_() {
+    return !acessoForcouMenu_() && lerPreferenciaPaginaInicial_() === 'agenda';
+  }
+
+  function redirecionarParaAgendaDireto_() {
+    window.location.replace('./agenda.html');
+  }
+
+  function atualizarControlePreferenciaPaginaInicial_() {
+    var menu = document.getElementById('homePreferenceMenu');
+    var agenda = document.getElementById('homePreferenceAgenda');
+    var prefereAgenda = lerPreferenciaPaginaInicial_() === 'agenda';
+    if (menu) {
+      menu.classList.toggle('active', !prefereAgenda);
+      menu.setAttribute('aria-pressed', String(!prefereAgenda));
+    }
+    if (agenda) {
+      agenda.classList.toggle('active', prefereAgenda);
+      agenda.setAttribute('aria-pressed', String(prefereAgenda));
+    }
+  }
+
+  async function alterarPreferenciaPaginaInicial(prefereAgenda) {
+    var preferencia = prefereAgenda ? 'agenda' : 'menu';
+    salvarPreferenciaPaginaInicialLocal_(preferencia);
+    atualizarControlePreferenciaPaginaInicial_();
+
+    try {
+      await Auth.apiCall('atualizarPreferenciaPaginaInicial', {
+        paginaInicial: preferencia
+      });
+    } catch (err) {
+      console.warn('Preferência salva localmente, mas ainda não sincronizada na planilha:', err);
+    }
+  }
+
+  function definirMenuPerfilAberto_(aberto) {
+    var trigger = document.getElementById('userBox');
+    var menu = document.getElementById('profileMenu');
+    if (!trigger || !menu) return;
+    trigger.setAttribute('aria-expanded', String(!!aberto));
+    menu.setAttribute('aria-hidden', String(!aberto));
+    menu.classList.toggle('open', !!aberto);
+  }
+
+  function alternarMenuPerfil(event) {
+    if (event) event.stopPropagation();
+    var trigger = document.getElementById('userBox');
+    var estaAberto = trigger && trigger.getAttribute('aria-expanded') === 'true';
+    definirMenuPerfilAberto_(!estaAberto);
+  }
+
+  document.addEventListener('click', function(event) {
+    var wrap = document.querySelector('.profile-menu-wrap');
+    if (wrap && !wrap.contains(event.target)) definirMenuPerfilAberto_(false);
+  });
+
+  document.addEventListener('keydown', function(event) {
+    if (event.key === 'Escape') {
+      definirMenuPerfilAberto_(false);
+      var trigger = document.getElementById('userBox');
+      if (trigger) trigger.focus();
+    }
+  });
+
+  function boolConfig_(v, fallback) {
+    if (v === undefined || v === null || String(v).trim() === '') return !!fallback;
+    const s = String(v).trim().toLowerCase();
+    return s === 'true' || s === '1' || s === 'sim' || s === 'yes' || s === 'on';
+  }
+
+  function salvarConfigOfflineLocal_(cfg) {
+    try {
+      const existenteRaw = localStorage.getItem(OFFLINE_CONFIG_CACHE_KEY);
+      const existente = existenteRaw ? JSON.parse(existenteRaw) : {};
+      localStorage.setItem(OFFLINE_CONFIG_CACHE_KEY, JSON.stringify({
+        ...(existente && typeof existente === 'object' ? existente : {}),
+        ts: Date.now(),
+        enabled: !!cfg.enabled,
+        showCard: !!cfg.showCard
+      }));
+    } catch (_) {}
+  }
+
+  function lerConfigOfflineLocal_() {
+    try {
+      const raw = localStorage.getItem(OFFLINE_CONFIG_CACHE_KEY);
+      if (!raw) return null;
+      const parsed = JSON.parse(raw);
+      if (!parsed || typeof parsed !== 'object') return null;
+      return {
+        enabled: !!parsed.enabled,
+        showCard: parsed.showCard !== false
+      };
+    } catch (_) {
+      return null;
+    }
+  }
+
+  let contratosAtivoIndex_ = false;
+  let contratosPerfilPermitidoIndex_ = false;
+
+  function atualizarVisibilidadeContratosIndex_() {
+    const card = document.getElementById('cardContratos');
+    if (!card) return;
+    card.classList.toggle('hidden', !(contratosAtivoIndex_ && contratosPerfilPermitidoIndex_));
+  }
+
+  async function carregarConfigOfflineIndex_() {
+    let cfgApi = null;
+    try {
+      const resp = await Auth.apiCall('carregarConfiguracoes');
+      if (resp && typeof resp === 'object') cfgApi = resp;
+    } catch (_) {
+      cfgApi = null;
+    }
+
+    if (cfgApi) {
+      contratosAtivoIndex_ = boolConfig_(cfgApi.CONTRATOS_ATIVO, false);
+      atualizarVisibilidadeContratosIndex_();
+      IndexOfflineState.enabled = boolConfig_(cfgApi.AGENDA_OFFLINE_ATIVO, false);
+      IndexOfflineState.showCard = boolConfig_(cfgApi.AGENDA_OFFLINE_INDEX_CARD, true);
+      salvarConfigOfflineLocal_({
+        enabled: IndexOfflineState.enabled,
+        showCard: IndexOfflineState.showCard
+      });
+      return;
+    }
+
+    const cacheLocal = lerConfigOfflineLocal_();
+    if (cacheLocal) {
+      IndexOfflineState.enabled = !!cacheLocal.enabled;
+      IndexOfflineState.showCard = cacheLocal.showCard !== false;
+    }
+  }
+
+  async function registrarServiceWorkerAgenda_() {
+    if (!('serviceWorker' in navigator)) return;
+    try {
+      const notificacoesAtivas = !!(localStorage.getItem('fcm_identificador_super_agenda') || localStorage.getItem('fcm_token_super_agenda'));
+      if (IndexOfflineState.enabled || notificacoesAtivas) {
+        await navigator.serviceWorker.register('./sw-agenda.js', { scope: './' });
+      }
+    } catch (e) {
+      console.warn('SW offline agenda indisponível:', e);
+    }
+  }
+
+  function aplicarVisualOfflineIndex_() {
+    const offlineAgora = IndexOfflineState.enabled && !navigator.onLine;
+    IndexOfflineState.active = offlineAgora;
+
+    const banner = document.getElementById('offlineBanner');
+    if (banner) {
+      const show = offlineAgora && IndexOfflineState.showCard;
+      banner.classList.toggle('show', !!show);
+    }
+
+    const app = document.getElementById('app');
+    if (app) app.classList.toggle('offline-lock', !!offlineAgora);
+
+    const cards = document.querySelectorAll('.nav-card');
+    cards.forEach(function(card) {
+      const isAgenda = card.id === 'cardAgenda' || (card.getAttribute('onclick') || '').indexOf("abrir('agenda')") >= 0;
+      card.classList.toggle('disabled-offline', offlineAgora && !isAgenda);
+    });
+
+    const bnav = document.querySelectorAll('.bnav-item');
+    bnav.forEach(function(btn) {
+      const isAgenda = btn.id === 'bnavAgenda' || (btn.getAttribute('onclick') || '').indexOf("abrir('agenda')") >= 0;
+      btn.disabled = !!(offlineAgora && !isAgenda);
+      btn.style.opacity = (offlineAgora && !isAgenda) ? '0.45' : '';
+    });
+  }
+
+  async function inicializarOfflineIndex_() {
+    if (IndexOfflineState.initialized) {
+      aplicarVisualOfflineIndex_();
+      return;
+    }
+    await carregarConfigOfflineIndex_();
+    await registrarServiceWorkerAgenda_();
+    aplicarVisualOfflineIndex_();
+    window.addEventListener('online', aplicarVisualOfflineIndex_);
+    window.addEventListener('offline', aplicarVisualOfflineIndex_);
+    IndexOfflineState.initialized = true;
+  }
+
+  /**
+   * ============================================
+   * BOOT — EXATAMENTE a mesma lógica do original
+   * ============================================
+   */
+  async function boot() {
+    const email = localStorage.getItem('pages_auth_email');
+    const nome = localStorage.getItem('pages_auth_nome');
+    const perfil = localStorage.getItem('pages_auth_perfil');
+    const session = localStorage.getItem('pages_auth_session');
+
+    if (email && perfil && session) {
+      if (deveAbrirAgendaDireto_()) {
+        redirecionarParaAgendaDireto_();
+        return;
+      }
+
+      // Instantâneo: abre painel primeiro e valida sessão em segundo plano.
+      onLoginSuccess({ email, nome, perfil, paginaInicial: lerPreferenciaPaginaInicial_() });
+      aplicarPermissoes({ email, nome, perfil });
+      validarSessaoIndexEmSegundoPlano_();
+      inicializarOfflineIndex_();
+      return;
+    }
+
+    // Sem sessão → mostra login
+    hideSplash();
+    showAuthScreen();
+    wrapAuthHandler();
+    Auth.initGoogle();
+  }
+
+  async function validarSessaoIndexEmSegundoPlano_() {
+    try {
+      const auth = await Auth.apiCall('verificarUsuario');
+      if (!auth || !auth.ok || !auth.user) throw new Error('NOT_AUTH');
+      if (auth.user.paginaInicial || auth.user.pagina_inicial) {
+        salvarPreferenciaPaginaInicialLocal_(auth.user.paginaInicial || auth.user.pagina_inicial);
+        atualizarControlePreferenciaPaginaInicial_();
+      }
+      aplicarPermissoes({
+        email: auth.user.email,
+        nome: auth.user.nome,
+        perfil: auth.user.perfil
+      });
+    } catch (err) {
+      // Só derruba sessão em erro real de autenticação.
+      if (err && (err.name === 'AuthSessionError' || /sess[aã]o|usu[aá]rio inativo|n[aã]o encontrado/i.test(String(err.message || '')))) {
+        if (window.Auth && typeof Auth.forceLogout === 'function') {
+          Auth.forceLogout('Sua sessão foi encerrada. Faça login novamente.');
+        } else {
+          localStorage.removeItem('pages_auth_email');
+          localStorage.removeItem('pages_auth_nome');
+          localStorage.removeItem('pages_auth_perfil');
+          localStorage.removeItem('pages_auth_pagina_inicial');
+          localStorage.removeItem('pages_auth_session');
+          window.location.href = 'index.html';
+        }
+        return;
+      }
+      console.warn('Validação de sessão em segundo plano indisponível:', err);
+    }
+  }
+
+  /**
+   * ============================================
+   * LOGIN SUCCESS — mesma lógica + novo layout
+   * ============================================
+   */
+  function onLoginSuccess(user) {
+    var paginaInicial = normalizarPaginaInicial_(user.paginaInicial || user.pagina_inicial || localStorage.getItem(HOME_PREFERENCE_STORAGE_KEY));
+    salvarPreferenciaPaginaInicialLocal_(paginaInicial);
+
+    if (deveAbrirAgendaDireto_()) {
+      redirecionarParaAgendaDireto_();
+      return;
+    }
+
+    document.getElementById('auth-screen').classList.add('hidden');
+    document.getElementById('app').classList.remove('hidden');
+    atualizarControlePreferenciaPaginaInicial_();
+
+    // Atualiza userBox (mantém compatibilidade com auth.js)
+    var box = document.getElementById('userBox');
+    if (box) {
+      // Preenche os sub-elementos do novo layout
+      var avatarEl = document.getElementById('userAvatar');
+      var nameEl = document.getElementById('userNameText');
+      var roleEl = document.getElementById('userRoleText');
+      var menuNameEl = document.getElementById('profileMenuName');
+
+      var nome = user.nome || localStorage.getItem('pages_auth_nome') || user.email;
+      var perfil = user.perfil || localStorage.getItem('pages_auth_perfil') || '';
+
+      if (avatarEl) {
+        var parts = nome.split(' ');
+        var initials = parts.length >= 2
+          ? (parts[0][0] + parts[parts.length - 1][0])
+          : nome.substring(0, 2);
+        avatarEl.textContent = initials.toUpperCase();
+      }
+
+      if (nameEl) nameEl.textContent = nome.split(' ')[0] || nome;
+      if (menuNameEl) menuNameEl.textContent = nome;
+      if (roleEl) roleEl.textContent = mapPerfilDisplay(perfil);
+    }
+
+    // Saudação dinâmica
+    var greetingEl = document.getElementById('pageGreeting');
+    if (greetingEl) {
+      var hour = new Date().getHours();
+      var greeting = 'Boa noite';
+      if (hour >= 5 && hour < 12) greeting = 'Bom dia';
+      else if (hour >= 12 && hour < 18) greeting = 'Boa tarde';
+      var firstName = (user.nome || localStorage.getItem('pages_auth_nome') || '').split(' ')[0];
+      greetingEl.textContent = greeting + (firstName ? ', ' + firstName : '');
+    }
+
+    // Reveal
+    hideSplash();
+    setTimeout(function() {
+      document.getElementById('app').classList.add('visible');
+    }, 50);
+
+    // Warmup de navegação da Agenda para reduzir sensação de carregamento no clique do card.
+    prefetchAgendaPage();
+    inicializarOfflineIndex_();
+    iniciarConviteNotificacoes_();
+  }
+
+  const NOTIFICACAO_CONVITE_DECIDIDO_KEY = 'notificacoes_convite_decidido_v1';
+
+  function estadoVisualNotificacoes_(estado) {
+    const btn = document.getElementById('headerNotifications');
+    const label = document.getElementById('headerNotificationsLabel');
+    if (!btn || !label) return;
+    let visual = 'inactive';
+    let texto = 'Ativar avisos';
+    let titulo = 'Notificações desativadas neste aparelho. Toque para ativar.';
+    if (!('Notification' in window) || !('serviceWorker' in navigator)) {
+      visual = 'attention'; texto = 'Indisponível';
+      titulo = 'Este navegador não oferece suporte a notificações.';
+    } else if (Notification.permission === 'denied') {
+      visual = 'attention'; texto = 'Avisos bloqueados';
+      titulo = 'Notificações bloqueadas. Toque para ver como reativar.';
+    } else if (estado && estado.ativo) {
+      visual = 'active'; texto = 'Avisos ativos';
+      titulo = estado.confirmado
+        ? 'Notificações ativas neste aparelho. Toque para gerenciar.'
+        : 'Notificações ativas neste aparelho. Confirmando sincronização.';
+    } else if (estado && estado.sincronizando) {
+      visual = 'checking'; texto = 'Verificando';
+      titulo = 'Verificando notificações neste aparelho.';
+    }
+    btn.dataset.state = visual;
+    btn.title = titulo;
+    btn.setAttribute('aria-label', titulo);
+    label.textContent = texto;
+  }
+
+  function marcarDecisaoConviteNotificacoes_() {
+    localStorage.setItem(NOTIFICACAO_CONVITE_DECIDIDO_KEY, '1');
+    document.getElementById('notificationInvite')?.classList.remove('show');
+  }
+
+  async function iniciarConviteNotificacoes_() {
+    const box = document.getElementById('notificationInvite');
+    if (window.Auth?.somenteConsulta) {
+      document.getElementById('headerNotifications')?.setAttribute('hidden', '');
+      box?.classList.remove('show');
+      return;
+    }
+    if (!box || !window.NotificacoesFA) return;
+    const local = NotificacoesFA.estadoLocal();
+    estadoVisualNotificacoes_(
+      local.ativo || local.desativado ? local : Object.assign({}, local, { sincronizando:true })
+    );
+    if (local.ativo || local.desativado) marcarDecisaoConviteNotificacoes_();
+    const ios = /iPad|iPhone|iPod/.test(navigator.userAgent || '');
+    const instalado = window.matchMedia?.('(display-mode: standalone)').matches || window.navigator.standalone === true;
+    const conviteDecidido = localStorage.getItem(NOTIFICACAO_CONVITE_DECIDIDO_KEY) === '1';
+    if (ios && !instalado && !conviteDecidido) {
+      estadoVisualNotificacoes_(local);
+      const desc = document.getElementById('notificationInviteDesc');
+      const btn = document.getElementById('notificationInviteActivate');
+      if (desc) desc.textContent = 'Para receber avisos no iPhone, adicione a Agenda FA à Tela de Início pelo botão Compartilhar do Safari.';
+      if (btn) { btn.textContent = 'Como instalar'; btn.dataset.modo = 'instalar'; }
+      box.classList.add('show');
+      if (window.lucide) lucide.createIcons();
+      return;
+    }
+    if (!('Notification' in window) || !('serviceWorker' in navigator)) {
+      estadoVisualNotificacoes_(null);
+      return;
+    }
+    try {
+      const status = await NotificacoesFA.sincronizar({
+        eventosDia:true, eventoCriadoEditado:true, folhaCustos:true
+      });
+      const reconciliado = NotificacoesFA.estadoLocal();
+      estadoVisualNotificacoes_(reconciliado);
+      if (reconciliado.ativo) {
+        marcarDecisaoConviteNotificacoes_();
+        return;
+      }
+      if (!status || !status.disponivel || conviteDecidido || reconciliado.desativado) return;
+      const desc = document.getElementById('notificationInviteDesc');
+      if (Notification.permission === 'denied' && desc) {
+        desc.textContent = 'As notificações estão bloqueadas neste navegador. Abra Configurações para consultar como reativar.';
+        document.getElementById('notificationInviteActivate').textContent = 'Abrir configurações';
+      }
+      box.classList.add('show');
+      if (window.lucide) lucide.createIcons();
+    } catch (_) {
+      estadoVisualNotificacoes_(NotificacoesFA.estadoLocal());
+    }
+  }
+
+  async function ativarPeloConviteNotificacoes_() {
+    const btn = document.getElementById('notificationInviteActivate');
+    const box = document.getElementById('notificationInvite');
+    if (btn.dataset.modo === 'instalar') {
+      alert('No Safari, toque no botão Compartilhar e escolha “Adicionar à Tela de Início”. Depois abra Agenda FA pelo novo ícone e toque em Ativar notificações.');
+      return;
+    }
+    if (Notification.permission === 'denied') {
+      window.location.href = 'configuracoes.html#cardNotificacoes';
+      return;
+    }
+    const texto = btn.textContent;
+    btn.disabled = true; btn.textContent = 'Ativando...';
+    try {
+      await NotificacoesFA.ativar({ eventosDia:true, eventoCriadoEditado:true, folhaCustos:true });
+      marcarDecisaoConviteNotificacoes_();
+      estadoVisualNotificacoes_(NotificacoesFA.estadoLocal());
+    } catch (erro) {
+      const desc = document.getElementById('notificationInviteDesc');
+      if (desc) desc.textContent = 'Não foi possível ativar: ' + String(erro?.message || erro);
+    } finally {
+      btn.disabled = false; btn.textContent = texto;
+    }
+  }
+
+  function adiarConviteNotificacoes_() {
+    marcarDecisaoConviteNotificacoes_();
+  }
+
+  async function acionarControleNotificacoes_() {
+    if (window.Auth?.somenteConsulta) return;
+    if (!window.NotificacoesFA) return;
+    const estado = NotificacoesFA.estadoLocal();
+    const ios = /iPad|iPhone|iPod/.test(navigator.userAgent || '');
+    const instalado = window.matchMedia?.('(display-mode: standalone)').matches || window.navigator.standalone === true;
+    if (estado.ativo) {
+      window.location.href = 'configuracoes.html#cardNotificacoes';
+      return;
+    }
+    if (ios && !instalado) {
+      alert('No Safari, toque no botão Compartilhar e escolha “Adicionar à Tela de Início”. Depois abra Agenda FA pelo novo ícone e toque no sino para ativar.');
+      return;
+    }
+    if (!('Notification' in window) || Notification.permission === 'denied') {
+      window.location.href = 'configuracoes.html#cardNotificacoes';
+      return;
+    }
+    const btn = document.getElementById('headerNotifications');
+    if (btn) btn.disabled = true;
+    estadoVisualNotificacoes_({ sincronizando:true });
+    try {
+      await NotificacoesFA.ativar({ eventosDia:true, eventoCriadoEditado:true, folhaCustos:true });
+      marcarDecisaoConviteNotificacoes_();
+      estadoVisualNotificacoes_(NotificacoesFA.estadoLocal());
+    } catch (erro) {
+      estadoVisualNotificacoes_(NotificacoesFA.estadoLocal());
+      alert('Não foi possível ativar as notificações: ' + String(erro?.message || erro));
+    } finally {
+      if (btn) btn.disabled = false;
+    }
+  }
+
+  document.getElementById('notificationInviteActivate')?.addEventListener('click', ativarPeloConviteNotificacoes_);
+  document.getElementById('notificationInviteLater')?.addEventListener('click', adiarConviteNotificacoes_);
+  document.getElementById('headerNotifications')?.addEventListener('click', acionarControleNotificacoes_);
+
+  /**
+   * ============================================
+   * PERMISSÕES — mesma lógica exata
+   * ============================================
+   */
+  function aplicarPermissoes(user) {
+    var perfilNorm = normalizarPerfil(user.perfil);
+    var perfilRestritoAgenda = (perfilNorm === 'musico' || perfilNorm === 'producao');
+    var perfilSocioAdmin = isPerfilSocioOuAdmin(user.perfil);
+    contratosPerfilPermitidoIndex_ = !perfilRestritoAgenda;
+    atualizarVisibilidadeContratosIndex_();
+
+    if (perfilRestritoAgenda) {
+    ocultar('cardNovoEvento');
+    ocultar('cardEditarEvento');
+    ocultar('cardCentralFinanceira');
+    ocultar('cardPainelFinanceiro');
+    ocultar('cardDashboardGestao');
+    ocultar('cardDashboardGestaoV2');
+    ocultar('cardGerarAgenda');
+    ocultar('cardOrcamento');
+    ocultar('cardContratos');
+    ocultar('cardPrecificadorShow');
+    ocultar('cardConfiguracoes');
+    
+
+    ocultar('bnavNovoEvento');
+    ocultar('bnavEditarEvento');
+    }
+
+    // Sócio/Admin não acessa mais Painel Financeiro.
+    if (perfilSocioAdmin) {
+      ocultar('cardPainelFinanceiro');
+    }
+
+    // O Dashboard 2.0 Beta reúne projeções financeiras estratégicas e é
+    // deliberadamente exclusivo do proprietário; a API repete essa validação.
+    if (perfilNorm !== 'proprietario') {
+      ocultar('cardDashboardGestaoV2');
+    }
+
+    // Card de Folha de Custos é para Proprietário e Produção.
+    const podeFolhaCustos = (perfilNorm === 'proprietario') || (perfilNorm === 'producao');
+    if (!podeFolhaCustos) {
+      ocultar('cardFolhaCustos');
+    }
+
+    // A calculadora é comercial: Sócio consulta, sem acesso ao financeiro do evento.
+    const podePrecificador = (perfilNorm === 'proprietario') || isPerfilSocioOuAdmin(user.perfil);
+    if (!podePrecificador) {
+      ocultar('cardPrecificadorShow');
+    }
+
+    // Card de Configurações é para Proprietário e Sócio/Admin.
+    const podeConfiguracoes = (perfilNorm === 'proprietario') || isPerfilSocioOuAdmin(user.perfil);
+    if (!podeConfiguracoes) {
+      ocultar('cardConfiguracoes');
+    }
+
+    // Administrador mantém acesso à Central Financeira com regras internas da tela.
+  }
+
+  function normalizarPerfil(perfil) {
+    return String(perfil || '')
+      .normalize('NFD')
+      .replace(/[\u0300-\u036f]/g, '')
+      .trim()
+      .toLowerCase();
+  }
+
+  function isPerfilSocioOuAdmin(perfil) {
+    const p = normalizarPerfil(perfil);
+    return p === 'socio' || p === 'administrador' || p === 'admin';
+  }
+
+  function mapPerfilDisplay(perfil) {
+    return isPerfilSocioOuAdmin(perfil) ? 'Administrador' : (perfil || '');
+  }
+
+  function ocultar(id) {
+    var el = document.getElementById(id);
+    if (el) el.classList.add('hidden');
+  }
+
+  function prefetchAgendaPage() {
+    try {
+      if (document.getElementById('prefetch-agenda-link')) return;
+      var link = document.createElement('link');
+      link.id = 'prefetch-agenda-link';
+      link.rel = 'prefetch';
+      link.href = './agenda.html';
+      link.as = 'document';
+      document.head.appendChild(link);
+    } catch (_) {}
+  }
+
+  function aplicarFallbackLucide_() {
+    var mapa = {
+      'calendar-days': '📅',
+      'layout-grid': '▦',
+      'plus-circle': '+',
+      'pencil-line': '✎',
+      'arrow-right': '›',
+      'shield': '⛨',
+      'log-out': '↪',
+      'music': '♪'
+    };
+    document.querySelectorAll('[data-lucide]').forEach(function(el) {
+      if ((el.textContent || '').trim()) return;
+      var nome = String(el.getAttribute('data-lucide') || '').trim();
+      el.textContent = mapa[nome] || '•';
+      el.style.fontStyle = 'normal';
+      el.style.fontSize = '14px';
+      el.style.lineHeight = '1';
+      el.style.display = 'inline-flex';
+      el.style.alignItems = 'center';
+      el.style.justifyContent = 'center';
+    });
+  }
+
+  function renderizarIconesSeguro_() {
+    if (window.lucide && typeof lucide.createIcons === 'function') {
+      lucide.createIcons();
+      return;
+    }
+    aplicarFallbackLucide_();
+  }
+
+  /**
+   * ============================================
+   * NAVEGAÇÃO — mesmas rotas exatas
+   * ============================================
+   */
+  function abrir(pagina) {
+    if (IndexOfflineState.active && pagina !== 'agenda' && pagina !== 'home') {
+      try {
+        const banner = document.getElementById('offlineBanner');
+        if (banner) banner.classList.add('show');
+      } catch (_) {}
+      return;
+    }
+
+    var rotas = {
+      agenda: './agenda.html',
+      novoEvento: './cadastro-evento.html',
+      editarEvento: './editar-evento.html',
+      centralFinanceira: './central-financeira.html',
+      painelFinanceiro: './painel-financeiro.html',
+      dashboardGestao: './dashboard-gestao.html',
+      dashboardGestaoV2: './dashboard-v2.html',
+      configuracoes: './configuracoes.html',
+      gerarAgenda: './GerarAgenda.html',
+      orcamentoForm: './form-orcamento.html',
+      contratos: './contratos.html',
+      folhaCustos: './folha-custos.html',
+      precificadorShow: './precificador-show.html'
+    };
+
+    var destino = rotas[pagina];
+    if (!destino) {
+      // home ou rota não mapeada → ignora sem alert
+      if (pagina !== 'home') {
+        console.warn('Rota não encontrada:', pagina);
+      }
+      return;
+    }
+
+    window.location.assign(destino);
+  }
+
+  /**
+   * ============================================
+   * SPLASH / AUTH helpers
+   * ============================================
+   */
+  function hideSplash() {
+    var splash = document.getElementById('splashScreen');
+    if (splash) {
+      splash.classList.add('fade-out');
+      setTimeout(function() { splash.style.display = 'none'; }, 500);
+    }
+  }
+
+  function showAuthScreen() {
+    var screen = document.getElementById('auth-screen');
+    if (screen) screen.classList.remove('hidden');
+  }
+
+  /**
+   * ============================================
+   * INIT LUCIDE + BOOT
+   * ============================================
+   */
+  window.addEventListener('load', function() {
+    renderizarIconesSeguro_();
+    boot();
+  });
+  </script>
+
+</body>
+</html>

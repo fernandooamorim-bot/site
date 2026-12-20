@@ -1,0 +1,1745 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta name="robots" content="noindex, nofollow">
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <meta name="theme-color" content="#0f1a2e"/>
+  <meta name="application-name" content="Agenda FA — Gestão de Eventos"/>
+  <meta name="apple-mobile-web-app-title" content="Agenda FA"/>
+  <meta name="apple-mobile-web-app-capable" content="yes"/>
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"/>
+  <meta name="mobile-web-app-capable" content="yes"/>
+  <meta name="msapplication-TileColor" content="#0f1a2e"/>
+  <link rel="manifest" href="site.webmanifest"/>
+  <link rel="icon" type="image/x-icon" href="img/favicon.ico"/>
+  <link rel="icon" type="image/png" sizes="16x16" href="img/favicon-16.png"/>
+  <link rel="icon" type="image/png" sizes="32x32" href="img/favicon-32.png"/>
+  <link rel="icon" type="image/png" sizes="48x48" href="img/favicon-48.png"/>
+  <link rel="icon" type="image/png" sizes="96x96" href="img/favicon-96x96.png"/>
+  <link rel="apple-touch-icon" sizes="180x180" href="img/apple-touch-icon.png"/>
+  <title>Painel Financeiro • FA Produções</title>
+
+  <script src="auth.js"></script>
+  <script src="status-formatters.js"></script>
+
+  <!-- Lucide Icons -->
+  <script src="https://unpkg.com/lucide@latest/dist/umd/lucide.min.js" defer></script>
+  <!-- Google Fonts - Inter -->
+  <link rel="preconnect" href="https://fonts.googleapis.com"/>
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin/>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet"/>
+
+  <style>
+    /* ============================================
+       GLOBAL NAV — FA PRODUÇÕES Design System
+       ============================================ */
+    :root {
+      --nav-navy-900: #0a1628;
+      --nav-navy-800: #0f1a2e;
+      --nav-navy-700: #142240;
+      --nav-navy-600: #1e3a5f;
+      --nav-gold-500: #d4a853;
+      --nav-gold-400: #e0bc6a;
+      --nav-font: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      --nav-height: 68px;
+      --nav-radius-md: 12px;
+      --nav-radius-sm: 8px;
+      --nav-radius-full: 999px;
+    }
+
+    .global-header {
+      background: var(--nav-navy-800);
+      color: white;
+      padding: 0 20px;
+      height: 56px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      border-bottom: 1px solid rgba(255,255,255,0.06);
+      position: sticky;
+      top: 0;
+      z-index: 200;
+      font-family: var(--nav-font);
+    }
+
+    .global-header-brand {
+      display: flex; align-items: center; gap: 10px;
+      cursor: pointer; -webkit-tap-highlight-color: transparent;
+      text-decoration: none; transition: opacity 0.2s;
+    }
+    .global-header-brand:hover { opacity: 0.85; }
+
+    .global-header-back {
+      width: 32px; height: 32px; border-radius: var(--nav-radius-sm);
+      background: rgba(255,255,255,0.08); display: flex;
+      align-items: center; justify-content: center; flex-shrink: 0;
+      transition: background 0.2s;
+    }
+    .global-header-brand:hover .global-header-back { background: rgba(212,168,83,0.15); }
+    .global-header-back i { color: var(--nav-gold-400); width: 18px; height: 18px; }
+
+    .global-header-title {
+      font-size: 15px; font-weight: 700; letter-spacing: -0.3px;
+      display: flex; align-items: center; gap: 8px;
+    }
+    .global-header-title i { width: 20px; height: 20px; color: var(--nav-gold-400); }
+
+    .global-header-user {
+      display: flex; align-items: center; gap: 8px;
+      padding: 4px 12px 4px 4px; background: rgba(255,255,255,0.06);
+      border-radius: var(--nav-radius-full); border: 1px solid rgba(255,255,255,0.08);
+      font-family: var(--nav-font);
+    }
+
+    .global-header-avatar {
+      width: 28px; height: 28px; border-radius: 50%;
+      background: linear-gradient(135deg, var(--nav-navy-600), rgba(58,96,152,0.8));
+      display: flex; align-items: center; justify-content: center;
+      font-size: 11px; font-weight: 700; color: var(--nav-gold-400); text-transform: uppercase;
+    }
+
+    .global-header-name {
+      color: rgba(255,255,255,0.7); font-size: 12px; font-weight: 600;
+      max-width: 100px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+    }
+
+    .global-header-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .global-header-logout {
+      width: 32px;
+      height: 32px;
+      border-radius: var(--nav-radius-sm);
+      border: 1px solid rgba(255,255,255,0.12);
+      background: rgba(255,255,255,0.08);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+
+    .global-header-logout i,
+    .global-header-logout svg {
+      width: 17px;
+      height: 17px;
+      color: rgba(255,255,255,0.8);
+    }
+
+    .global-header-logout:hover {
+      background: rgba(239,68,68,0.2);
+      border-color: rgba(239,68,68,0.35);
+    }
+
+    .bottom-nav {
+      position: fixed; bottom: 0; left: 0; right: 0;
+      height: calc(var(--nav-height) + env(safe-area-inset-bottom) + 10px); background: var(--nav-navy-800);
+      border-top: 1px solid rgba(255,255,255,0.08);
+      display: flex; align-items: flex-start; justify-content: space-evenly;
+      z-index: 200; padding: 0 8px calc(env(safe-area-inset-bottom) + 16px);
+      border-radius: 0;
+      font-family: var(--nav-font);
+    }
+
+    .bnav-item {
+      display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px;
+      padding: 2px 10px 8px; min-height: 52px; min-width: 62px; border-radius: 14px;
+      cursor: pointer; -webkit-tap-highlight-color: transparent;
+      text-decoration: none; border: none; background: none; transition: all 0.2s;
+    }
+    .bnav-item i, .bnav-item svg { width: 22px; height: 22px; color: rgba(255,255,255,0.9); stroke: currentColor; fill: none; transition: color 0.2s; }
+    .bnav-item span { font-family: var(--nav-font); font-size: 11px; font-weight: 600; color: rgba(255,255,255,0.9); transition: color 0.2s; line-height: 1; }
+    .bnav-item.active i, .bnav-item:hover i { color: var(--nav-gold-400); }
+    .bnav-item.active span, .bnav-item:hover span { color: var(--nav-gold-400); }
+    .bnav-item.active { background: rgba(212,168,83,0.08); }
+
+    @media (min-width: 768px) { .bottom-nav { display: none; } body { padding-bottom: 0 !important; } }
+    @media (max-width: 767px) { body { padding-bottom: calc(var(--nav-height) + env(safe-area-inset-bottom) + 12px) !important; } }
+  </style>
+
+  <style>
+    /* ============================================
+       DESIGN SYSTEM — FA PRODUÇÕES (painel-financeiro)
+       ============================================ */
+    :root {
+      --navy-900: #0a1628;
+      --navy-800: #0f1a2e;
+      --navy-700: #142240;
+      --navy-600: #1e3a5f;
+      --navy-500: #264a7a;
+      --navy-400: #3a6098;
+      --gold-600: #b8903e;
+      --gold-500: #d4a853;
+      --gold-400: #e0bc6a;
+      --gold-300: #ebd08c;
+      --gray-50: #f8f9fc;
+      --gray-100: #f1f3f8;
+      --gray-200: #e2e6ef;
+      --gray-300: #cdd3e0;
+      --gray-400: #9ca3b8;
+      --gray-500: #6b7490;
+      --gray-600: #4a5268;
+      --gray-700: #374151;
+      --gray-800: #1f2937;
+      --gray-900: #111827;
+      --font: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      --radius-sm: 8px;
+      --radius-md: 12px;
+      --radius-lg: 16px;
+      --shadow-sm: 0 1px 3px rgba(10,22,40,0.06);
+      --shadow-md: 0 4px 16px rgba(10,22,40,0.08);
+      --shadow-lg: 0 8px 32px rgba(10,22,40,0.14);
+
+      /* Semantic aliases used by JS-generated classes */
+      --primary: #1e3a5f;
+      --secondary: #264a7a;
+      --success: #10b981;
+      --warning: #f59e0b;
+      --danger: #ef4444;
+      --gray: #e2e6ef;
+      --dark: #1f2937;
+    }
+
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    body {
+      font-family: var(--font);
+      background: var(--gray-50);
+      color: var(--gray-800);
+      overflow-x: hidden;
+      -webkit-font-smoothing: antialiased;
+      -moz-osx-font-smoothing: grayscale;
+    }
+
+    /* ============================================
+       OLD HEADER (hidden, global-header replaces it)
+       ============================================ */
+    body > header {
+      display: none;
+    }
+
+    /* ============================================
+       MAIN CONTENT AREA
+       ============================================ */
+    .filtros-shell,
+    .modo-visual,
+    .lista {
+      max-width: 1100px;
+      margin-left: auto;
+      margin-right: auto;
+      padding-left: 20px;
+      padding-right: 20px;
+    }
+
+    @media (min-width: 768px) {
+      .filtros-shell, .modo-visual, .lista {
+        padding-left: 32px;
+        padding-right: 32px;
+      }
+    }
+
+    /* ============================================
+       FILTROS (filter buttons)
+       ============================================ */
+    .filtros-shell {
+      margin-top: 24px;
+      margin-bottom: 10px;
+      display: grid;
+      gap: 8px;
+    }
+
+    .filtros-label {
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.35px;
+      text-transform: uppercase;
+      color: var(--gray-500);
+      margin-top: 2px;
+    }
+
+    .filtros-extra {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) 220px;
+      gap: 8px;
+      align-items: center;
+    }
+
+    .filtros-extra .input-busca {
+      width: 100%;
+      border: 1px solid var(--gray-200);
+      border-radius: 10px;
+      padding: 9px 12px;
+      font-size: 13px;
+      color: var(--gray-700);
+      background: #fff;
+      outline: none;
+    }
+
+    .filtros-extra .input-busca:focus {
+      border-color: var(--navy-400);
+      box-shadow: 0 0 0 3px rgba(30,58,95,0.12);
+    }
+
+    .filtros-extra .select-ordenacao {
+      border: 1px solid var(--gray-200);
+      border-radius: 10px;
+      padding: 9px 12px;
+      font-size: 13px;
+      color: var(--gray-700);
+      background: #fff;
+      width: 100%;
+    }
+
+    .filtros {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin: 0;
+    }
+
+    .filtros-secundarios {
+      display: none;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin-top: 2px;
+      margin-bottom: 2px;
+      padding: 10px;
+      border: 1px solid var(--gray-200);
+      border-radius: 12px;
+      background: linear-gradient(180deg, #fbfcff 0%, #f5f7fb 100%);
+    }
+
+    .filtros-secundarios.is-open {
+      display: flex;
+    }
+
+    .filtro-secundario-toggle {
+      padding-left: 12px;
+      padding-right: 12px;
+    }
+
+    .filtro-secundario-toggle i,
+    .filtro-secundario-toggle svg {
+      margin-right: 0;
+      margin-left: 6px;
+      vertical-align: -2px;
+    }
+
+    .modo-visual {
+      display: flex;
+      gap: 8px;
+      margin-bottom: 20px;
+      flex-wrap: wrap;
+    }
+
+    /* ============================================
+       LISTA CONTAINER
+       ============================================ */
+    .lista {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      padding-bottom: 32px;
+    }
+
+    /* ============================================
+       CARDS (detailed view)
+       ============================================ */
+    .card {
+      background: linear-gradient(180deg, #ffffff 0%, #fcfdff 100%);
+      border-radius: var(--radius-md);
+      padding: 16px;
+      box-shadow: var(--shadow-sm);
+      border: 1px solid var(--gray-200);
+      border-left: 4px solid var(--gray-300);
+      display: grid;
+      gap: 12px;
+    }
+
+    .card.ok { border-left-color: var(--success); }
+    .card.alerta { border-left-color: var(--warning); }
+    .card.erro { border-left-color: var(--danger); }
+
+    .card-head {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 14px;
+    }
+
+    .card-title-wrap {
+      min-width: 0;
+    }
+
+    .titulo {
+      font-weight: 800;
+      color: var(--gray-900);
+      font-size: 27px;
+      letter-spacing: -0.35px;
+      line-height: 1.2;
+    }
+
+    .data {
+      font-size: 12px;
+      color: var(--gray-500);
+      margin-top: 4px;
+      font-weight: 600;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .data i,
+    .data svg {
+      width: 12px;
+      height: 12px;
+      color: var(--gray-400);
+    }
+
+    .valor {
+      font-weight: 800;
+      font-size: 27px;
+      color: var(--navy-700);
+      white-space: nowrap;
+      letter-spacing: -0.2px;
+    }
+
+    .kpis {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 8px;
+    }
+
+    .kpi {
+      border: 1px solid var(--gray-200);
+      border-radius: 10px;
+      padding: 8px 10px;
+      background: #fff;
+      min-height: 58px;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      gap: 3px;
+    }
+
+    .kpi span {
+      font-size: 11px;
+      color: var(--gray-500);
+      font-weight: 700;
+      letter-spacing: 0.15px;
+      text-transform: uppercase;
+    }
+
+    .kpi strong {
+      font-size: 15px;
+      color: var(--gray-900);
+      letter-spacing: -0.15px;
+    }
+
+    .card-meta {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 8px;
+    }
+
+    .meta-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      font-size: 13px;
+      color: var(--gray-600);
+      background: rgba(148, 163, 184, 0.08);
+      border-radius: 8px;
+      padding: 7px 10px;
+    }
+
+    .meta-item strong {
+      color: var(--gray-800);
+      font-weight: 700;
+    }
+
+    .status {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      width: fit-content;
+      padding: 6px 10px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 800;
+      letter-spacing: 0.2px;
+      text-transform: uppercase;
+      border: 1px solid transparent;
+      background: var(--gray-100);
+    }
+
+    .status.ok { color: #047857; border-color: #a7f3d0; background: #ecfdf5; }
+    .status.alerta { color: #b45309; border-color: #fde68a; background: #fffbeb; }
+    .status.erro { color: #b91c1c; border-color: #fecaca; background: #fef2f2; }
+    .status i,
+    .status svg {
+      width: 12px;
+      height: 12px;
+      margin-right: 0;
+    }
+
+    .alertas {
+      font-size: 12px;
+      color: #92400e;
+      font-weight: 600;
+      line-height: 1.5;
+      padding: 8px 10px;
+      background: rgba(245,158,11,0.06);
+      border: 1px solid #fde68a;
+      border-radius: 8px;
+    }
+
+    .acoes {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
+      gap: 8px;
+    }
+
+    /* ============================================
+       COMISSAO BOX (inside cards)
+       ============================================ */
+    .comissao-box {
+      padding: 12px;
+      border-radius: var(--radius-sm);
+      background: linear-gradient(180deg, #f8fbff 0%, #f4f7fb 100%);
+      border: 1px solid var(--gray-200);
+      font-size: 13px;
+      display: grid;
+      gap: 10px;
+    }
+
+    .comissao-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .comissao-title {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-weight: 800;
+      color: var(--gray-800);
+    }
+
+    .comissao-title i,
+    .comissao-title svg {
+      width: 14px;
+      height: 14px;
+      color: var(--navy-500);
+    }
+
+    .comissao-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 8px;
+    }
+
+    .comissao-item {
+      text-align: left;
+      background: #fff;
+      border: 1px solid var(--gray-200);
+      border-radius: 8px;
+      padding: 8px;
+      min-height: 58px;
+    }
+
+    .comissao-item span {
+      display: block;
+      font-size: 11px;
+      color: var(--gray-500);
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.15px;
+    }
+
+    .comissao-item strong {
+      font-size: 14px;
+      color: var(--gray-900);
+      letter-spacing: -0.15px;
+    }
+
+    .comissao-status {
+      font-weight: 800;
+      font-size: 12px;
+      border-radius: 999px;
+      border: 1px solid transparent;
+      padding: 6px 10px;
+      width: fit-content;
+      background: #fff;
+    }
+
+    .comissao-status.OK,
+    .comissao-status.QUITADO { color: #047857; border-color: #a7f3d0; background: #ecfdf5; }
+    .comissao-status.PARCIAL,
+    .comissao-status.PENDENTE,
+    .comissao-status.AGUARDANDO { color: #b45309; border-color: #fde68a; background: #fffbeb; }
+    .comissao-status.ERRO { color: #b91c1c; border-color: #fecaca; background: #fef2f2; }
+
+    /* ============================================
+       BUTTONS
+       ============================================ */
+    .btn {
+      border: none;
+      border-radius: var(--radius-sm);
+      padding: 9px 14px;
+      font-size: 13px;
+      font-weight: 600;
+      font-family: var(--font);
+      cursor: pointer;
+      transition: all 0.2s;
+      letter-spacing: -0.1px;
+    }
+
+    .btn i,
+    .btn svg {
+      width: 13px;
+      height: 13px;
+      vertical-align: -2px;
+      margin-right: 6px;
+    }
+
+    .btn.primary {
+      background: linear-gradient(135deg, var(--navy-600), var(--navy-700));
+      color: white;
+    }
+
+    .btn.warning {
+      background: var(--warning);
+      color: white;
+    }
+
+    .btn.success {
+      background: var(--success);
+      color: white;
+    }
+
+    .btn.secondary {
+      background: var(--gray-100);
+      color: var(--gray-600);
+      border: 1px solid var(--gray-200);
+    }
+
+    .btn.filter-active {
+      border-color: var(--navy-500);
+      box-shadow: inset 0 0 0 1px rgba(30,58,95,0.15);
+      color: var(--navy-700);
+      font-weight: 700;
+    }
+
+    .btn:hover {
+      opacity: 0.9;
+      transform: translateY(-1px);
+    }
+
+    @media (max-width: 767px) {
+      .filtros-shell {
+        margin-top: 20px;
+      }
+
+      .filtros-extra {
+        width: 100%;
+        grid-template-columns: 1fr;
+      }
+
+      .filtros-extra .input-busca,
+      .filtros-extra .select-ordenacao {
+        min-width: 0;
+        width: 100%;
+      }
+
+      .filtros {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 10px;
+      }
+
+      .filtros .btn {
+        width: 100%;
+        min-height: 44px;
+        padding: 10px 10px;
+        font-size: 12px;
+        line-height: 1.2;
+      }
+
+      .filtros .btn[data-filtro="PENDENCIA_RECEBIMENTO"] {
+        grid-column: 1 / -1;
+      }
+
+      .filtros-secundarios {
+        display: none;
+      }
+
+      .filtros-secundarios.is-open {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+
+      .modo-visual {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 10px;
+      }
+
+      .modo-visual .btn {
+        width: 100%;
+      }
+
+      .card {
+        padding: 14px;
+      }
+
+      .card-head {
+        flex-direction: column;
+        align-items: flex-start;
+      }
+
+      .valor {
+        font-size: 23px;
+      }
+
+      .kpis,
+      .card-meta {
+        grid-template-columns: 1fr;
+      }
+
+      .comissao-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+    }
+
+    /* ============================================
+       LOADING
+       ============================================ */
+    .loading {
+      text-align: center;
+      padding: 48px 20px;
+      color: var(--gray-400);
+      font-weight: 600;
+      font-size: 14px;
+    }
+
+    /* ============================================
+       ESPELHO TABLE (mirror view)
+       ============================================ */
+    .espelho-container {
+      overflow-x: auto;
+      width: 100%;
+      max-width: 100vw;
+      padding-bottom: 8px;
+      -webkit-overflow-scrolling: touch;
+    }
+
+    .espelho-table {
+      width: 100%;
+      min-width: 1100px;
+      border-collapse: collapse;
+      background: white;
+      border-radius: var(--radius-md);
+      overflow: hidden;
+      border: 1px solid var(--gray-200);
+      box-shadow: var(--shadow-sm);
+    }
+
+    .espelho-table th,
+    .espelho-table td {
+      white-space: nowrap;
+    }
+
+    .espelho-header,
+    .espelho-row {
+      display: grid;
+      grid-template-columns: 100px 1.5fr 1.2fr 120px 120px 120px 140px 100px;
+      padding: 11px 14px;
+    }
+
+    .espelho-header {
+      background: var(--navy-600);
+      color: white;
+      font-weight: 700;
+      font-size: 12px;
+      letter-spacing: 0.2px;
+      text-transform: uppercase;
+    }
+
+    .espelho-row {
+      border-top: 1px solid var(--gray-200);
+      font-size: 13px;
+      color: var(--gray-700);
+      transition: background 0.15s;
+    }
+
+    .espelho-row:hover {
+      background: var(--gray-50);
+    }
+
+    .espelho-row.ok { background: rgba(16,185,129,0.04); }
+    .espelho-row.ok:hover { background: rgba(16,185,129,0.08); }
+    .espelho-row.alerta { background: rgba(245,158,11,0.04); }
+    .espelho-row.alerta:hover { background: rgba(245,158,11,0.08); }
+    .espelho-row.erro { background: rgba(239,68,68,0.04); }
+    .espelho-row.erro:hover { background: rgba(239,68,68,0.08); }
+  </style>
+  <link rel="stylesheet" href="header-profile.css?v=20260728c"/>
+  <script src="header-profile.js?v=20260728c" defer></script>
+</head>
+
+<body>
+  <!-- Global Header -->
+  <div class="global-header">
+    <a class="global-header-brand" onclick="window.location.href='index.html?menu=1'" title="Voltar ao Início">
+      <div class="global-header-back">
+        <i data-lucide="arrow-left"></i>
+      </div>
+      <div class="global-header-title">
+        <i data-lucide="bar-chart-3"></i>
+        <span>Painel Financeiro</span>
+      </div>
+    </a>
+    <div class="global-header-actions">
+      <div class="global-header-user">
+        <div class="global-header-avatar" id="ghAvatar">--</div>
+        <div class="global-header-name" id="ghName"></div>
+      </div>
+      <button class="global-header-logout" onclick="Auth.logout()" title="Sair">
+        <i data-lucide="log-out"></i>
+      </button>
+    </div>
+  </div>
+
+<header>
+  <h1>📊 Painel Financeiro</h1>
+  <p>Visão consolidada • Pendências • Alertas automáticos</p>
+</header>
+
+<div class="filtros-shell">
+  <div class="filtros-label">Filtros principais</div>
+  <div class="filtros">
+    <button id="filtro-TODOS" data-filtro="TODOS" class="btn secondary" onclick="aplicarFiltro('TODOS')">Todos <span class="muted" id="filtro-count-TODOS"></span></button>
+    <button id="filtro-CRITICOS" data-filtro="CRITICOS" class="btn warning" onclick="aplicarFiltro('CRITICOS')">🚨 Críticos <span class="muted" id="filtro-count-CRITICOS"></span></button>
+    <button id="filtro-PENDENCIA_RECEBIMENTO" data-filtro="PENDENCIA_RECEBIMENTO" class="btn warning" onclick="aplicarFiltro('PENDENCIA_RECEBIMENTO')">💰 Pendência de recebimento <span class="muted" id="filtro-count-PENDENCIA_RECEBIMENTO"></span></button>
+    <button id="filtro-SEM_RECEBIMENTO" data-filtro="SEM_RECEBIMENTO" class="btn warning" onclick="aplicarFiltro('SEM_RECEBIMENTO')">🔴 Sem recebimento <span class="muted" id="filtro-count-SEM_RECEBIMENTO"></span></button>
+    <button id="filtro-RECEBIMENTO_PARCIAL" data-filtro="RECEBIMENTO_PARCIAL" class="btn warning" onclick="aplicarFiltro('RECEBIMENTO_PARCIAL')">🟠 Recebimento parcial <span class="muted" id="filtro-count-RECEBIMENTO_PARCIAL"></span></button>
+    <button id="filtro-OK" data-filtro="OK" class="btn success" onclick="aplicarFiltro('OK')">✅ Sem pendências <span class="muted" id="filtro-count-OK"></span></button>
+    <button id="btnMaisFiltros" class="btn secondary filtro-secundario-toggle" onclick="alternarMaisFiltros()">
+      Mais filtros <i data-lucide="chevron-down"></i>
+    </button>
+  </div>
+  <div class="filtros-label">Refino</div>
+  <div class="filtros-extra">
+    <input id="filtroBusca" class="input-busca" type="search" placeholder="Buscar por evento, cliente ou ID..." aria-label="Buscar no painel financeiro">
+    <select id="ordenacaoLista" class="select-ordenacao" aria-label="Ordenação da lista">
+      <option value="PRIORIDADE">Ordenar: Prioridade</option>
+      <option value="DATA_ASC">Data: mais antiga</option>
+      <option value="DATA_DESC">Data: mais recente</option>
+      <option value="VALOR_DESC">Valor: maior primeiro</option>
+    </select>
+  </div>
+  <div id="filtrosSecundarios" class="filtros-secundarios">
+    <button id="filtro-COM_DIVERGENCIA" data-filtro="COM_DIVERGENCIA" class="btn warning" onclick="aplicarFiltro('COM_DIVERGENCIA')">🧩 Divergências <span class="muted" id="filtro-count-COM_DIVERGENCIA"></span></button>
+    <button id="filtro-AVISO_RECEBIDO_MAIOR" data-filtro="AVISO_RECEBIDO_MAIOR" class="btn secondary" onclick="aplicarFiltro('AVISO_RECEBIDO_MAIOR')">ℹ️ Recebido maior <span class="muted" id="filtro-count-AVISO_RECEBIDO_MAIOR"></span></button>
+    <button id="filtro-QUITADO_BV_PENDENTE" data-filtro="QUITADO_BV_PENDENTE" class="btn warning" onclick="aplicarFiltro('QUITADO_BV_PENDENTE')">💥 Quitado + BV pendente <span class="muted" id="filtro-count-QUITADO_BV_PENDENTE"></span></button>
+    <button id="filtro-COMISSAO_PENDENTE" data-filtro="COMISSAO_PENDENTE" class="btn warning" onclick="aplicarFiltro('COMISSAO_PENDENTE')">💼 Comissão pendente <span class="muted" id="filtro-count-COMISSAO_PENDENTE"></span></button>
+    <button id="filtro-COMISSAO_PROBLEMA" data-filtro="COMISSAO_PROBLEMA" class="btn warning" onclick="aplicarFiltro('COMISSAO_PROBLEMA')">🚨 Problema de comissão <span class="muted" id="filtro-count-COMISSAO_PROBLEMA"></span></button>
+    <button id="filtro-LEGADO" data-filtro="LEGADO" class="btn secondary" onclick="aplicarFiltro('LEGADO')">📦 Legado <span class="muted" id="filtro-count-LEGADO"></span></button>
+  </div>
+</div>
+<div class="modo-visual">
+  <button id="btnModoDetalhado" class="btn secondary" onclick="setModoVisual('CARDS')">🧾 Detalhado</button>
+  <button id="btnModoEspelho" class="btn secondary" onclick="setModoVisual('ESPELHO')">🔳 Espelho Financeiro</button>
+</div>
+
+<div id="lista" class="lista">
+  <div class="loading">Carregando saúde financeira dos eventos...</div>
+</div>
+
+<script>
+  let EVENTOS_CACHE = [];
+  let FILTRO_ATUAL = 'TODOS';
+  let MODO_VISUAL = 'CARDS';
+  let listaFiltradaAtual = null;
+  let MOSTRAR_TODOS_FILTROS_MOBILE = false;
+  let PERFIL_ATUAL_NORM = '';
+  let BUSCA_TEXTO = '';
+  let ORDENACAO_ATUAL = 'PRIORIDADE';
+  const FILTROS_SECUNDARIOS = new Set([
+    'COM_DIVERGENCIA',
+    'AVISO_RECEBIDO_MAIOR',
+    'QUITADO_BV_PENDENTE',
+    'COMISSAO_PENDENTE',
+    'COMISSAO_PROBLEMA',
+    'LEGADO'
+  ]);
+
+  function normalizarPerfil_(perfil) {
+    return String(perfil || '')
+      .normalize('NFD')
+      .replace(/[\u0300-\u036f]/g, '')
+      .replace(/\s+/g, ' ')
+      .trim()
+      .toLowerCase();
+  }
+
+  function ehSocioAdmin_() {
+    return PERFIL_ATUAL_NORM === 'socio' || PERFIL_ATUAL_NORM === 'administrador' || PERFIL_ATUAL_NORM === 'admin';
+  }
+  function ehProprietario_() {
+    return PERFIL_ATUAL_NORM === 'proprietario';
+  }
+
+  async function detectarPerfilAtual_() {
+    try {
+      const auth = await Auth.apiCall('verificarUsuario');
+      const perfil = String(auth?.user?.perfil || localStorage.getItem('pages_auth_perfil') || '');
+      PERFIL_ATUAL_NORM = normalizarPerfil_(perfil);
+      return;
+    } catch (_) {}
+    PERFIL_ATUAL_NORM = normalizarPerfil_(localStorage.getItem('pages_auth_perfil') || '');
+  }
+
+  const ALERTAS_LABEL = {
+    EVENTO_OCORREU_SEM_RECEBIMENTO: 'Evento já ocorreu e não teve recebimento',
+    EVENTO_OCORREU_RECEBIMENTO_PARCIAL: 'Evento ocorreu com recebimento parcial',
+    INCONSISTENCIA_RECEBIDO_MAIOR_QUE_CONTRATO: 'Recebido maior que o valor do contrato',
+    BV_PENDENTE: 'BV ainda não foi pago',
+    FOLHA_NAO_REGISTRADA: 'Folha de custos não registrada',
+    EVENTO_CANCELADO_COM_RECEBIMENTO: 'Evento cancelado com recebimento',
+    COMISSAO_PENDENTE: 'Comissão do vendedor pendente ou parcial',
+    COMISSAO_INCONSISTENTE: 'Inconsistência grave na comissão do vendedor',
+    COMISSAO_NAO_PAGA_APOS_QUITACAO: 'Evento quitado, mas comissão ainda não foi paga',
+    COMISSAO_PAGA_MAIOR_QUE_ESPERADO: 'Comissão paga maior que o valor esperado',
+    COMISSAO_GERADA_MAIOR_QUE_ESPERADO: 'Comissão gerada maior que o valor esperado',
+    EVENTO_QUITADO_COM_BV_PENDENTE: 'Evento quitado com BV pendente',
+    EVENTO_QUITADO_COM_NF_PENDENTE: 'Evento quitado com NF pendente',
+    DUPLICIDADE_BV_PROCESSADO: 'Duplicidade de BV processado',
+    DUPLICIDADE_NF_PROCESSADO: 'Duplicidade de NF processada',
+    DUPLICIDADE_FOLHA_PROCESSADA: 'Duplicidade de folha processada'
+  };
+
+  const DIVERGENCIAS_LABEL = {
+    STATUS_BV_ESPELHO_DIVERGENTE: 'Status de BV divergente no espelho',
+    STATUS_NF_ESPELHO_DIVERGENTE: 'Status de NF divergente no espelho',
+    FOLHA_CUSTO_ESPELHO_DIVERGENTE: 'Valor da folha divergente no espelho'
+  };
+
+  function humanizarCodigoTecnico(codigo) {
+    return String(codigo || '')
+      .replace(/_/g, ' ')
+      .toLowerCase()
+      .replace(/(^|\s)\S/g, c => c.toUpperCase());
+  }
+
+  function labelAlerta(codigo) {
+    return ALERTAS_LABEL[codigo] || humanizarCodigoTecnico(codigo);
+  }
+
+  function labelDivergencia(codigo) {
+    return DIVERGENCIAS_LABEL[codigo] || humanizarCodigoTecnico(codigo);
+  }
+
+  function alertaEhInformativo(codigo) {
+    return String(codigo || '').trim() === 'INCONSISTENCIA_RECEBIDO_MAIOR_QUE_CONTRATO';
+  }
+
+  function normalizarStatusEventoFinanceiro(evento) {
+    if (!evento || typeof evento !== 'object') return '';
+    const candidatos = [evento.statusEvento, evento.statusAgenda, evento.situacao, evento.status];
+    for (let i = 0; i < candidatos.length; i++) {
+      const valor = String(candidatos[i] || '').trim();
+      if (valor) return valor.toUpperCase();
+    }
+    return '';
+  }
+
+  function eventoCanceladoSemImpactoFinanceiro(evento) {
+    if (!evento || typeof evento !== 'object') return false;
+    const statusNorm = normalizarStatusEventoFinanceiro(evento);
+    const alertas = Array.isArray(evento.alertas) ? evento.alertas : [];
+    const isCancelado = statusNorm.includes('CANCEL') || alertas.includes('EVENTO_CANCELADO_COM_RECEBIMENTO');
+    if (!isCancelado) return false;
+
+    const recebido = Number(evento.totalRecebido || 0);
+    const comissaoPaga = Number(evento?.comissao?.valores?.pago || 0);
+    const bvStatus = String(evento?.bv?.status || evento?.custos?.bv?.status || '').toUpperCase();
+    const nfStatus = String(evento?.nf?.status || evento?.custos?.nf?.status || '').toUpperCase();
+    const temDivergencias = Array.isArray(evento.divergencias) && evento.divergencias.length > 0;
+    const temMovFinanceiro = recebido > 0 || comissaoPaga > 0 || bvStatus === 'PROCESSADO' || nfStatus === 'PROCESSADO';
+    const temAlertaCritico = alertas.some(a => a === 'EVENTO_CANCELADO_COM_RECEBIMENTO' || String(a || '').indexOf('DUPLICIDADE_') === 0);
+    return !temMovFinanceiro && !temDivergencias && !temAlertaCritico;
+  }
+
+  function obterAlertasFinanceiros(evento) {
+    const alertas = Array.isArray(evento?.alertas) ? evento.alertas : [];
+    const statusNorm = normalizarStatusEventoFinanceiro(evento);
+    const isCancelado = statusNorm.includes('CANCEL') || alertas.includes('EVENTO_CANCELADO_COM_RECEBIMENTO');
+    if (!isCancelado) return alertas;
+    return alertas.filter(a => !['FOLHA_NAO_REGISTRADA', 'BV_PENDENTE', 'EVENTO_QUITADO_COM_BV_PENDENTE', 'EVENTO_QUITADO_COM_NF_PENDENTE'].includes(String(a || '')));
+  }
+
+  function parseDataParaOrdem(valor) {
+    if (!valor) return Number.MAX_SAFE_INTEGER;
+    if (valor instanceof Date && !isNaN(valor.getTime())) return valor.getTime();
+    const s = String(valor).trim();
+    if (/^\d{2}\/\d{2}\/\d{4}$/.test(s)) {
+      const [d, m, a] = s.split('/').map(Number);
+      return new Date(a, m - 1, d).getTime();
+    }
+    const dt = new Date(s);
+    return isNaN(dt.getTime()) ? Number.MAX_SAFE_INTEGER : dt.getTime();
+  }
+
+  function prioridadeEventoFinanceiro(evento) {
+    if (eventoCanceladoSemImpactoFinanceiro(evento)) return 3;
+    const alertas = obterAlertasFinanceiros(evento);
+    const divergencias = Array.isArray(evento?.divergencias) ? evento.divergencias : [];
+    const alertasCriticos = alertas.filter(a => !alertaEhInformativo(a));
+    if (divergencias.length > 0 || alertasCriticos.length > 0) return 0;
+    if (alertas.length > 0) return 1;
+    return 2;
+  }
+
+  function ordenarListaFinanceira(listaBase) {
+    const lista = Array.isArray(listaBase) ? [...listaBase] : [];
+    lista.sort((a, b) => {
+      const pa = prioridadeEventoFinanceiro(a);
+      const pb = prioridadeEventoFinanceiro(b);
+      if (pa !== pb) return pa - pb;
+      return parseDataParaOrdem(a?.dataEvento) - parseDataParaOrdem(b?.dataEvento);
+    });
+    return lista;
+  }
+
+  function alternarMaisFiltros() {
+    MOSTRAR_TODOS_FILTROS_MOBILE = !MOSTRAR_TODOS_FILTROS_MOBILE;
+    atualizarBotaoMaisFiltros();
+  }
+
+  function atualizarBotaoMaisFiltros() {
+    const btn = document.getElementById('btnMaisFiltros');
+    const secundarios = document.getElementById('filtrosSecundarios');
+    if (!btn || !secundarios) return;
+
+    secundarios.classList.toggle('is-open', !!MOSTRAR_TODOS_FILTROS_MOBILE);
+    btn.innerHTML = MOSTRAR_TODOS_FILTROS_MOBILE
+      ? 'Menos filtros <i data-lucide="chevron-up"></i>'
+      : 'Mais filtros <i data-lucide="chevron-down"></i>';
+
+    if (window.lucide) window.lucide.createIcons();
+  }
+
+  function atualizarEstadoFiltrosAtivos() {
+    const filtros = [
+      'TODOS',
+      'CRITICOS',
+      'COM_DIVERGENCIA',
+      'AVISO_RECEBIDO_MAIOR',
+      'SEM_RECEBIMENTO',
+      'RECEBIMENTO_PARCIAL',
+      'PENDENCIA_RECEBIMENTO',
+      'QUITADO_BV_PENDENTE',
+      'COMISSAO_PENDENTE',
+      'COMISSAO_PROBLEMA',
+      'LEGADO',
+      'OK'
+    ];
+    filtros.forEach(tipo => {
+      const btn = document.getElementById('filtro-' + tipo);
+      if (!btn) return;
+      btn.classList.toggle('filter-active', FILTRO_ATUAL === tipo);
+    });
+  }
+
+  function normalizarBuscaTexto(valor) {
+    return String(valor || '')
+      .normalize('NFD')
+      .replace(/[\u0300-\u036f]/g, '')
+      .toLowerCase()
+      .trim();
+  }
+
+  function aplicarBuscaLista(listaBase) {
+    const termo = normalizarBuscaTexto(BUSCA_TEXTO);
+    if (!termo) return Array.isArray(listaBase) ? [...listaBase] : [];
+    const lista = Array.isArray(listaBase) ? listaBase : [];
+    return lista.filter(evento => {
+      const id = evento?.idEvento || evento?.id || '';
+      const nome = evento?.nomeEvento || '';
+      const contratante = evento?.nomeContratante || evento?.cliente || evento?.contratante || '';
+      const tipo = evento?.tipoEvento || '';
+      const texto = normalizarBuscaTexto(`${id} ${nome} ${contratante} ${tipo}`);
+      return texto.includes(termo);
+    });
+  }
+
+  function aplicarOrdenacaoLista(listaBase) {
+    const lista = Array.isArray(listaBase) ? [...listaBase] : [];
+    if (ORDENACAO_ATUAL === 'DATA_ASC') {
+      return lista.sort((a, b) => parseDataParaOrdem(a?.dataEvento) - parseDataParaOrdem(b?.dataEvento));
+    }
+    if (ORDENACAO_ATUAL === 'DATA_DESC') {
+      return lista.sort((a, b) => parseDataParaOrdem(b?.dataEvento) - parseDataParaOrdem(a?.dataEvento));
+    }
+    if (ORDENACAO_ATUAL === 'VALOR_DESC') {
+      return lista.sort((a, b) => Number(b?.valorContrato || 0) - Number(a?.valorContrato || 0));
+    }
+    return ordenarListaFinanceira(lista);
+  }
+
+  function temSomenteAlertaInformativo(evento) {
+    const alertas = obterAlertasFinanceiros(evento);
+    const divergencias = Array.isArray(evento?.divergencias) ? evento.divergencias : [];
+    if (divergencias.length > 0) return false;
+    if (alertas.length === 0) return false;
+    return alertas.every(alertaEhInformativo);
+  }
+
+  function escaparHtml(valor) {
+    return String(valor || '')
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;')
+      .replace(/'/g, '&#39;');
+  }
+
+  function extrairTipoEvento(nomeEvento, tipoEvento) {
+    const tipo = String(tipoEvento || '').trim();
+    if (tipo) return tipo;
+    const txt = String(nomeEvento || '');
+    const pos = txt.indexOf(' - ');
+    return pos > 0 ? txt.slice(0, pos) : txt || 'Evento';
+  }
+
+  function setModoVisual(modo) {
+    MODO_VISUAL = (modo === 'ESPELHO') ? 'ESPELHO' : 'CARDS';
+    atualizarBotoesModoVisual();
+    renderAtual();
+  }
+
+  function atualizarBotoesModoVisual() {
+    const btnDetalhado = document.getElementById('btnModoDetalhado');
+    const btnEspelho = document.getElementById('btnModoEspelho');
+    if (btnDetalhado) btnDetalhado.classList.toggle('primary', MODO_VISUAL === 'CARDS');
+    if (btnDetalhado) btnDetalhado.classList.toggle('secondary', MODO_VISUAL !== 'CARDS');
+    if (btnEspelho) btnEspelho.classList.toggle('primary', MODO_VISUAL === 'ESPELHO');
+    if (btnEspelho) btnEspelho.classList.toggle('secondary', MODO_VISUAL !== 'ESPELHO');
+  }
+
+  async function carregarPainel() {
+    try {
+      const resp = await Auth.apiCall('listarEventosFinanceiros');
+
+      if (!resp) {
+        document.getElementById('lista').innerHTML =
+          '<div class="loading">Erro ao carregar painel financeiro.</div>';
+        return;
+      }
+
+      const eventos = Array.isArray(resp) ? resp : (resp.eventos || []);
+      renderizarEventos(eventos);
+    } catch (err) {
+      console.error('Erro ao carregar painel financeiro:', err);
+      document.getElementById('lista').innerHTML =
+        '<div class="loading">Sessão expirada ou erro ao carregar dados.</div>';
+    }
+  }
+
+  function renderizarEventos(eventos) {
+    EVENTOS_CACHE = eventos;
+    atualizarBotoesModoVisual();
+    atualizarContadoresFiltros();
+    aplicarFiltro(FILTRO_ATUAL, false);
+    return;
+  }
+
+  function filtrarListaPorTipo(listaBase, tipo) {
+    let lista = Array.isArray(listaBase) ? [...listaBase] : [];
+    lista = lista.filter(e => !eventoCanceladoSemImpactoFinanceiro(e));
+
+    if (tipo === 'COMISSAO_PENDENTE') {
+      lista = lista.filter(e =>
+        e.comissao &&
+        e.comissao.existe === true &&
+        e.comissao.status === 'PENDENTE'
+      );
+    }
+
+    if (tipo === 'COMISSAO_PROBLEMA') {
+      lista = lista.filter(e =>
+        e.comissao &&
+        e.comissao.existe === true &&
+        e.comissao.status === 'ERRO'
+      );
+    }
+
+    if (tipo === 'SEM_RECEBIMENTO') {
+      lista = lista.filter(e =>
+        obterAlertasFinanceiros(e).includes('EVENTO_OCORREU_SEM_RECEBIMENTO')
+      );
+    }
+
+    if (tipo === 'RECEBIMENTO_PARCIAL') {
+      lista = lista.filter(e =>
+        obterAlertasFinanceiros(e).includes('EVENTO_OCORREU_RECEBIMENTO_PARCIAL')
+      );
+    }
+
+    if (tipo === 'PENDENCIA_RECEBIMENTO') {
+      lista = lista.filter(e =>
+        (
+          obterAlertasFinanceiros(e).includes('EVENTO_OCORREU_SEM_RECEBIMENTO') ||
+          obterAlertasFinanceiros(e).includes('EVENTO_OCORREU_RECEBIMENTO_PARCIAL')
+        )
+      );
+    }
+
+    if (tipo === 'CRITICOS') {
+      lista = lista.filter(e =>
+        (
+          obterAlertasFinanceiros(e).includes('EVENTO_CANCELADO_COM_RECEBIMENTO') ||
+          obterAlertasFinanceiros(e).includes('EVENTO_QUITADO_COM_BV_PENDENTE') ||
+          obterAlertasFinanceiros(e).includes('EVENTO_QUITADO_COM_NF_PENDENTE') ||
+          obterAlertasFinanceiros(e).includes('DUPLICIDADE_BV_PROCESSADO') ||
+          obterAlertasFinanceiros(e).includes('DUPLICIDADE_NF_PROCESSADO') ||
+          obterAlertasFinanceiros(e).includes('DUPLICIDADE_FOLHA_PROCESSADA')
+        ) ||
+        (Array.isArray(e.divergencias) && e.divergencias.length > 0)
+      );
+    }
+
+    if (tipo === 'AVISO_RECEBIDO_MAIOR') {
+      lista = lista.filter(e =>
+        obterAlertasFinanceiros(e).includes('INCONSISTENCIA_RECEBIDO_MAIOR_QUE_CONTRATO')
+      );
+    }
+
+    if (tipo === 'COM_DIVERGENCIA') {
+      lista = lista.filter(e => Array.isArray(e.divergencias) && e.divergencias.length > 0);
+    }
+
+    if (tipo === 'QUITADO_BV_PENDENTE') {
+      lista = lista.filter(e =>
+        obterAlertasFinanceiros(e).includes('EVENTO_QUITADO_COM_BV_PENDENTE')
+      );
+    }
+
+    if (tipo === 'LEGADO') {
+      lista = lista.filter(e => !!(e.metadados && e.metadados.legado));
+    }
+
+    if (tipo === 'OK') {
+      lista = lista.filter(e =>
+        e.status === 'ok' &&
+        (!Array.isArray(e.divergencias) || e.divergencias.length === 0) &&
+        (!e.comissao || e.comissao.status === 'OK' || e.comissao.status === 'QUITADO' || e.comissao.status === 'NA')
+      );
+    }
+
+    if (tipo === 'TODOS') {
+      return ordenarListaFinanceira(listaBase);
+    }
+
+    return ordenarListaFinanceira(lista);
+  }
+
+  function atualizarContadoresFiltros() {
+    const filtros = [
+      'TODOS',
+      'CRITICOS',
+      'COM_DIVERGENCIA',
+      'AVISO_RECEBIDO_MAIOR',
+      'SEM_RECEBIMENTO',
+      'RECEBIMENTO_PARCIAL',
+      'PENDENCIA_RECEBIMENTO',
+      'QUITADO_BV_PENDENTE',
+      'COMISSAO_PENDENTE',
+      'COMISSAO_PROBLEMA',
+      'LEGADO',
+      'OK'
+    ];
+
+    filtros.forEach(tipo => {
+      const count = filtrarListaPorTipo(EVENTOS_CACHE, tipo).length;
+      const countEl = document.getElementById('filtro-count-' + tipo);
+      const btnEl = document.getElementById('filtro-' + tipo);
+      if (countEl) countEl.textContent = `(${count})`;
+      if (btnEl && tipo !== 'TODOS') {
+        const shouldDisable = count === 0 && FILTRO_ATUAL !== tipo;
+        btnEl.disabled = shouldDisable;
+        btnEl.style.opacity = shouldDisable ? '0.55' : '1';
+        btnEl.style.cursor = shouldDisable ? 'not-allowed' : 'pointer';
+      }
+    });
+    atualizarBotaoMaisFiltros();
+    atualizarEstadoFiltrosAtivos();
+  }
+
+  function aplicarFiltro(tipo, recarregar = true) {
+    FILTRO_ATUAL = tipo;
+    if (FILTROS_SECUNDARIOS.has(tipo)) {
+      MOSTRAR_TODOS_FILTROS_MOBILE = true;
+    }
+    const listaTipo = filtrarListaPorTipo(EVENTOS_CACHE, tipo);
+    const listaBusca = aplicarBuscaLista(listaTipo);
+    const lista = aplicarOrdenacaoLista(listaBusca);
+
+    listaFiltradaAtual = lista;
+    atualizarContadoresFiltros();
+
+    renderAtual();
+  }
+
+  function renderAtual(listaOverride) {
+    const lista = listaOverride || listaFiltradaAtual || EVENTOS_CACHE;
+    if (MODO_VISUAL === 'ESPELHO') {
+      renderEspelho(lista);
+    } else {
+      renderCards(lista);
+    }
+  }
+
+  function renderEspelho(lista) {
+    const container = document.getElementById('lista');
+    container.innerHTML = '';
+
+    if (!lista.length) {
+      container.innerHTML = '<div class="loading">Nenhum evento para este filtro.</div>';
+      return;
+    }
+
+    const table = document.createElement('div');
+    table.className = 'espelho-table';
+
+    // Header
+    const header = document.createElement('div');
+    header.className = 'espelho-header';
+    header.innerHTML = `
+      <div>Data</div>
+      <div>Evento</div>
+      <div>Contratante</div>
+      <div>Valor</div>
+      <div>Recebido</div>
+      <div>Pendente</div>
+      <div>Comissão</div>
+      <div>Status</div>
+    `;
+    table.appendChild(header);
+
+    lista.forEach(evento => {
+      let statusSeguro = evento.status;
+
+      if (temSomenteAlertaInformativo(evento)) {
+        statusSeguro = 'ok';
+      }
+
+      if (evento.comissao?.status === 'ERRO') {
+        statusSeguro = 'erro';
+      } else if (
+        evento.comissao?.status === 'PENDENTE' &&
+        statusSeguro !== 'erro'
+      ) {
+        statusSeguro = 'alerta';
+      }
+
+      if (!['ok', 'alerta', 'erro'].includes(statusSeguro)) {
+        statusSeguro = 'ok';
+      }
+
+      const row = document.createElement('div');
+      row.className = `espelho-row ${statusSeguro}`;
+
+      let comissaoText = 'N/A';
+      if (evento.comissao && evento.comissao.existe) {
+        switch (evento.comissao.status) {
+          case 'AGUARDANDO':
+            comissaoText = 'Aguardando';
+            break;
+          case 'PARCIAL':
+          case 'PENDENTE':
+            comissaoText = '⚠️ Pendente';
+            break;
+          case 'OK':
+          case 'QUITADO':
+            comissaoText = 'Quitada';
+            break;
+          case 'ERRO':
+            comissaoText = 'Erro';
+            break;
+          default:
+            comissaoText = 'N/A';
+        }
+      }
+
+      row.innerHTML = `
+        <div>${formatarData(evento.dataEvento)}</div>
+        <div>${escaparHtml(evento.nomeEvento)}</div>
+        <div>${escaparHtml(evento.nomeContratante || '')}</div>
+        <div>R$ ${formatarValor(evento.valorContrato)}</div>
+        <div>R$ ${formatarValor(evento.totalRecebido)}</div>
+        <div>R$ ${formatarValor(evento.valorPendente)}</div>
+        <div>${comissaoText}</div>
+        <div>${statusSeguro.toUpperCase()}</div>
+      `;
+
+      table.appendChild(row);
+    });
+
+    container.appendChild(table);
+    if (window.lucide) window.lucide.createIcons();
+  }
+
+  function renderCards(lista) {
+    const container = document.getElementById('lista');
+    container.innerHTML = '';
+
+    if (!lista.length) {
+      container.innerHTML = '<div class="loading">Nenhum evento para este filtro.</div>';
+      return;
+    }
+
+    lista.forEach(ev => container.appendChild(criarCard(ev)));
+    if (window.lucide) window.lucide.createIcons();
+  }
+
+  function criarCard(evento) {
+    let statusSeguro = evento.status;
+
+    if (temSomenteAlertaInformativo(evento)) {
+      statusSeguro = 'ok';
+    }
+
+    if (evento.comissao?.status === 'ERRO') {
+      statusSeguro = 'erro';
+    } else if (
+      evento.comissao?.status === 'PENDENTE' &&
+      statusSeguro !== 'erro'
+    ) {
+      statusSeguro = 'alerta';
+    }
+
+    if (!['ok', 'alerta', 'erro'].includes(statusSeguro)) {
+      statusSeguro = 'ok';
+    }
+
+    const card = document.createElement('div');
+    card.className = `card ${statusSeguro}`;
+
+    // Criar arrays separados para alertas por categoria
+    const alertasFinanceiros = [];
+    const alertasComissao = [];
+    const alertasCustos = [];
+    const divergencias = [];
+
+    const alertasEvento = obterAlertasFinanceiros(evento);
+    alertasEvento.forEach(a => {
+      const texto = labelAlerta(a);
+      if ([
+        'EVENTO_OCORREU_SEM_RECEBIMENTO',
+        'EVENTO_OCORREU_RECEBIMENTO_PARCIAL',
+        'EVENTO_CANCELADO_COM_RECEBIMENTO'
+      ].includes(a)) {
+        alertasFinanceiros.push(texto);
+      } else if (a === 'INCONSISTENCIA_RECEBIDO_MAIOR_QUE_CONTRATO') {
+        alertasFinanceiros.push('ℹ️ ' + texto);
+      } else if ([
+        'COMISSAO_PENDENTE',
+        'COMISSAO_INCONSISTENTE',
+        'COMISSAO_NAO_PAGA_APOS_QUITACAO',
+        'COMISSAO_PAGA_MAIOR_QUE_ESPERADO',
+        'COMISSAO_GERADA_MAIOR_QUE_ESPERADO'
+      ].includes(a)) {
+        // Exibir alertas de comissão apenas se status não for AGUARDANDO ou PARCIAL
+        if (evento.comissao?.status !== 'AGUARDANDO' && evento.comissao?.status !== 'PARCIAL') {
+          alertasComissao.push(texto);
+        }
+      } else if ([
+        'BV_PENDENTE',
+        'FOLHA_NAO_REGISTRADA',
+        'EVENTO_QUITADO_COM_BV_PENDENTE',
+        'EVENTO_QUITADO_COM_NF_PENDENTE',
+        'DUPLICIDADE_BV_PROCESSADO',
+        'DUPLICIDADE_NF_PROCESSADO',
+        'DUPLICIDADE_FOLHA_PROCESSADA'
+      ].includes(a)) {
+        alertasCustos.push(texto);
+      }
+    });
+
+    (evento.divergencias || []).forEach(d => {
+      divergencias.push(labelDivergencia(d));
+    });
+
+    const contratante = String(evento.nomeContratante || 'Sem contratante');
+    const nomeEventoExibicao = String(evento.nomeEvento || contratante || 'Evento');
+    const tipoEvento = extrairTipoEvento(evento.nomeEvento, evento.tipoEvento);
+    const idEvento = String(evento.idEvento || '');
+    const contratanteSeguro = escaparHtml(contratante);
+    const nomeEventoSeguro = escaparHtml(nomeEventoExibicao);
+    const tipoEventoSeguro = escaparHtml(tipoEvento);
+    const idEventoSeguro = escaparHtml(idEvento);
+    const podeExecutarRecebimento = !ehSocioAdmin_();
+    const podeExecutarSaidaFolha = !ehSocioAdmin_();
+    const podeExecutarReconciliacao = !ehSocioAdmin_();
+
+    card.innerHTML = `
+      <div class="card-head">
+        <div class="card-title-wrap">
+          <div class="titulo">${formatarData(evento.dataEvento)} - ${nomeEventoSeguro}</div>
+          <div class="data"><i data-lucide="hash"></i> ${idEventoSeguro} • ${tipoEventoSeguro} • ${contratanteSeguro}</div>
+        </div>
+        <div class="valor">R$ ${formatarValor(evento.valorContrato)}</div>
+      </div>
+
+      <div class="kpis">
+        <div class="kpi">
+          <span>Recebido</span>
+          <strong>R$ ${formatarValor(evento.totalRecebido)}</strong>
+        </div>
+        <div class="kpi">
+          <span>Saldo a Receber</span>
+          <strong>R$ ${formatarValor(evento.valorPendente)}</strong>
+        </div>
+      </div>
+
+      ${evento.comissao && evento.comissao.existe ? `
+        <div class="comissao-box">
+          <div class="comissao-header">
+            <div class="comissao-title"><i data-lucide="badge-dollar-sign"></i> Comissão do Vendedor</div>
+          </div>
+
+          <div class="comissao-grid">
+            <div class="comissao-item">
+              <span>Esperado</span>
+              <strong>R$ ${formatarValor(evento.comissao.valores.esperado)}</strong>
+            </div>
+            <div class="comissao-item">
+              <span>Gerado</span>
+              <strong>R$ ${formatarValor(evento.comissao.valores.gerado)}</strong>
+            </div>
+            <div class="comissao-item">
+              <span>Pago</span>
+              <strong>R$ ${formatarValor(evento.comissao.valores.pago)}</strong>
+            </div>
+            <div class="comissao-item">
+              <span>Pendente</span>
+              <strong>R$ ${formatarValor(evento.comissao.valores.pendente)}</strong>
+            </div>
+          </div>
+
+          <div class="comissao-status ${evento.comissao.status}">
+            ${(() => {
+              switch (evento.comissao.status) {
+                case 'NA': return 'Comissão: Não aplicável';
+                case 'AGUARDANDO': return 'Comissão aguardando recebimentos';
+                case 'PARCIAL': return 'Comissão parcialmente gerada';
+                case 'PENDENTE': return 'Comissão pendente de pagamento';
+                case 'OK':
+                case 'QUITADO': return 'Comissão quitada';
+                case 'ERRO': return 'Problema grave na comissão';
+                default: return 'Status de comissão desconhecido';
+              }
+            })()}
+          </div>
+        </div>
+      ` : ''}
+
+      <div class="card-meta">
+        <div class="meta-item">
+          <span>BV</span>
+          <strong>${escaparHtml(evento.bv?.status || 'N/A')}</strong>
+        </div>
+        <div class="meta-item">
+          <span>Nota Fiscal</span>
+          <strong>${escaparHtml(evento.nf?.status || 'N/A')}</strong>
+        </div>
+      </div>
+
+      <div class="status ${statusSeguro}">
+        <i data-lucide="shield-alert"></i> Status: ${statusSeguro.toUpperCase()}
+      </div>
+
+      ${alertasFinanceiros.length ? `<div class="alertas"><strong>💰 Financeiro:</strong> ${alertasFinanceiros.join(' • ')}</div>` : ''}
+      ${alertasComissao.length ? `<div class="alertas"><strong>💼 Comissão:</strong> ${alertasComissao.join(' • ')}</div>` : ''}
+      ${alertasCustos.length ? `<div class="alertas"><strong>🧾 Custos:</strong> ${alertasCustos.join(' • ')}</div>` : ''}
+      ${divergencias.length ? `<div class="alertas"><strong>🧩 Divergências:</strong> ${divergencias.join(' • ')}</div>` : ''}
+      ${evento?.metadados?.legado ? `<div class="alertas"><strong>📦 Origem:</strong> Legado</div>` : ''}
+
+      <div class="acoes">
+        <button class="btn secondary" onclick="irEditar('${idEvento}')"><i data-lucide="pencil"></i>Editar</button>
+        ${(podeExecutarRecebimento && evento.acoes?.podeReceber) ? `<button class="btn success" onclick="irReceber('${idEvento}')"><i data-lucide="wallet"></i>Receber</button>` : ''}
+        ${evento.acoes?.podePagarBV ? `<button class="btn warning" onclick="irPagarBV('${idEvento}')"><i data-lucide="hand-coins"></i>Pagar BV</button>` : ''}
+        ${(podeExecutarSaidaFolha && evento.acoes?.podeRegistrarFolha) ? `<button class="btn secondary" onclick="irCustos('${idEvento}')"><i data-lucide="receipt-text"></i>Registrar Custos</button>` : ''}
+        ${(podeExecutarReconciliacao && divergencias.length) ? `<button class="btn warning" onclick="reconciliarEvento('${idEvento}')"><i data-lucide="shield-check"></i>Reconciliar</button>` : ''}
+      </div>
+    `;
+
+    return card;
+  }
+
+  function formatarValor(v) {
+    return Number(v || 0).toFixed(2).replace('.', ',');
+  }
+
+  function formatarData(d) {
+    if (!d) return '';
+
+    // Caso já seja Date
+    if (d instanceof Date && !isNaN(d.getTime())) {
+      return d.toLocaleDateString('pt-BR');
+    }
+
+    // Caso venha como string DD/MM/YYYY
+    if (typeof d === 'string' && d.includes('/')) {
+      const partes = d.split('/');
+      if (partes.length === 3) {
+        const dia = Number(partes[0]);
+        const mes = Number(partes[1]) - 1;
+        const ano = Number(partes[2]);
+        const data = new Date(ano, mes, dia);
+        if (!isNaN(data.getTime())) {
+          return data.toLocaleDateString('pt-BR');
+        }
+      }
+      return d; // fallback seguro
+    }
+
+    // Caso ISO ou timestamp
+    const data = new Date(d);
+    if (isNaN(data.getTime())) return '';
+
+    return data.toLocaleDateString('pt-BR');
+  }
+
+  function irReceber(id) {
+    if (ehSocioAdmin_()) {
+      alert('Ação permitida apenas para Proprietário.');
+      return;
+    }
+    window.location.href = 'central-financeira.html?mode=recebimento&idEvento=' + encodeURIComponent(id || '');
+  }
+
+  function irPagarBV(id) {
+    window.location.href = 'central-financeira.html?mode=obrigacao&acao=bv&idEvento=' + encodeURIComponent(id || '');
+  }
+
+  function irCustos(id) {
+    if (ehSocioAdmin_()) {
+      alert('Ação permitida apenas para Proprietário.');
+      return;
+    }
+    window.location.href = 'central-financeira.html?mode=obrigacao&acao=folha&idEvento=' + encodeURIComponent(id || '');
+  }
+
+  function irEditar(id) {
+    window.location.href = 'editar-evento.html?id=' + encodeURIComponent(id || '');
+  }
+
+  async function reconciliarEvento(id) {
+    if (ehSocioAdmin_()) {
+      alert('Ação permitida apenas para Proprietário.');
+      return;
+    }
+    if (!id) return;
+    if (!confirm('Reconciliar espelho financeiro deste evento?')) return;
+    try {
+      const resp = await Auth.apiCall('reconciliarResumoFinanceiroEvento', { idEvento: id });
+      if (!resp || resp.sucesso !== true) {
+        alert(resp?.mensagem || 'Falha ao reconciliar evento');
+        return;
+      }
+      alert('Evento reconciliado com sucesso.');
+      await carregarPainel();
+      aplicarFiltro(FILTRO_ATUAL, false);
+    } catch (err) {
+      console.error('Erro ao reconciliar evento:', err);
+      alert('Erro ao reconciliar evento.');
+    }
+  }
+
+  
+
+window.addEventListener('load', async () => {
+  console.log('🚀 painel-financeiro.html iniciado (frontend externo)');
+  await detectarPerfilAtual_();
+  if (!ehProprietario_()) {
+    alert('Acesso ao Painel Financeiro permitido apenas para Proprietário.');
+    window.location.href = 'index.html?menu=1';
+    return;
+  }
+  const buscaEl = document.getElementById('filtroBusca');
+  if (buscaEl) {
+    buscaEl.addEventListener('input', () => {
+      BUSCA_TEXTO = buscaEl.value || '';
+      aplicarFiltro(FILTRO_ATUAL, false);
+    });
+  }
+  const ordenacaoEl = document.getElementById('ordenacaoLista');
+  if (ordenacaoEl) {
+    ordenacaoEl.addEventListener('change', () => {
+      ORDENACAO_ATUAL = ordenacaoEl.value || 'PRIORIDADE';
+      aplicarFiltro(FILTRO_ATUAL, false);
+    });
+  }
+  atualizarBotaoMaisFiltros();
+  carregarPainel();
+  window.addEventListener('resize', () => atualizarContadoresFiltros());
+});
+</script>
+
+  <!-- Bottom Navigation — Padrão Global -->
+  <nav class="bottom-nav">
+    <button class="bnav-item" onclick="window.location.href='index.html?menu=1'">
+      <i data-lucide="layout-grid"></i>
+      <span>Início</span>
+    </button>
+    <button class="bnav-item" onclick="window.location.href='agenda.html'">
+      <i data-lucide="calendar-days"></i>
+      <span>Agenda</span>
+    </button>
+    <button class="bnav-item" onclick="window.location.href='cadastro-evento.html'">
+      <i data-lucide="plus-circle"></i>
+      <span>Novo</span>
+    </button>
+    <button class="bnav-item" onclick="window.location.href='editar-evento.html'">
+      <i data-lucide="pencil-line"></i>
+      <span>Editar</span>
+    </button>
+    <button class="bnav-item" onclick="window.location.href='central-financeira.html'">
+      <i data-lucide="dollar-sign"></i>
+      <span>Financeiro</span>
+    </button>
+  </nav>
+
+  <script>
+  // Inicializa Lucide icons e header do usuário
+  document.addEventListener('DOMContentLoaded', function() {
+    if (window.lucide) lucide.createIcons();
+    var nome = localStorage.getItem('pages_auth_nome') || '';
+    var avatarEl = document.getElementById('ghAvatar');
+    var nameEl = document.getElementById('ghName');
+    if (avatarEl && nome) {
+      var parts = nome.split(' ');
+      avatarEl.textContent = parts.length >= 2
+        ? (parts[0][0] + parts[parts.length-1][0]).toUpperCase()
+        : nome.substring(0,2).toUpperCase();
+    }
+    if (nameEl) nameEl.textContent = nome.split(' ')[0];
+  });
+  </script>
+</body>
+</html>

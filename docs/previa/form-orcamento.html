@@ -1,0 +1,1960 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta name="robots" content="noindex, nofollow">
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <meta name="theme-color" content="#0f1a2e"/>
+  <meta name="application-name" content="Agenda FA — Gestão de Eventos"/>
+  <meta name="apple-mobile-web-app-title" content="Agenda FA"/>
+  <meta name="apple-mobile-web-app-capable" content="yes"/>
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"/>
+  <meta name="mobile-web-app-capable" content="yes"/>
+  <meta name="msapplication-TileColor" content="#0f1a2e"/>
+  <link rel="manifest" href="site.webmanifest"/>
+  <link rel="icon" type="image/x-icon" href="img/favicon.ico"/>
+  <link rel="icon" type="image/png" sizes="16x16" href="img/favicon-16.png"/>
+  <link rel="icon" type="image/png" sizes="32x32" href="img/favicon-32.png"/>
+  <link rel="icon" type="image/png" sizes="48x48" href="img/favicon-48.png"/>
+  <link rel="icon" type="image/png" sizes="96x96" href="img/favicon-96x96.png"/>
+  <link rel="apple-touch-icon" sizes="180x180" href="img/apple-touch-icon.png"/>
+  <title>Gerador de Propostas PDF</title>
+
+  <script src="auth.js"></script>
+  <script src="https://unpkg.com/lucide@latest/dist/umd/lucide.min.js" defer></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com"/>
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin/>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet"/>
+
+  <style>
+    :root {
+      --navy-800: #0f1a2e;
+      --navy-600: #1e3a5f;
+      --gold-400: #e0bc6a;
+      --gray-50: #f8f9fc;
+      --gray-100: #eef2f8;
+      --gray-200: #d9e0ed;
+      --gray-700: #374151;
+      --font: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      --nav-height: 68px;
+    }
+
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: var(--font);
+      background: var(--gray-50);
+      color: #111827;
+      padding-bottom: 0;
+    }
+
+    .global-header {
+      position: sticky;
+      top: 0;
+      z-index: 100;
+      background: var(--navy-800);
+      color: #fff;
+      padding: 12px 16px;
+      border-bottom: 1px solid rgba(255,255,255,0.06);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      min-height: var(--nav-height);
+    }
+
+    .global-header-brand {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      text-decoration: none;
+      color: inherit;
+      cursor: pointer;
+    }
+
+    .global-header-back {
+      width: 32px;
+      height: 32px;
+      border-radius: 8px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      background: rgba(212,168,83,0.10);
+    }
+
+    .global-header-back i { width: 18px; height: 18px; color: var(--gold-400); }
+
+    .global-header-title {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 19px;
+      font-weight: 700;
+      letter-spacing: -0.01em;
+      color: #ffffff;
+    }
+
+    .global-header-title i { width: 20px; height: 20px; color: var(--gold-400); }
+
+    .global-header-actions {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .global-header-user {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 4px 8px 4px 4px;
+      border-radius: 999px;
+      border: 1px solid rgba(255,255,255,0.08);
+      background: rgba(255,255,255,0.06);
+    }
+
+    .global-header-avatar {
+      width: 26px;
+      height: 26px;
+      border-radius: 50%;
+      background: linear-gradient(135deg, var(--navy-600), rgba(58,96,152,0.8));
+      color: var(--gold-400);
+      font-size: 11px;
+      font-weight: 700;
+      text-transform: uppercase;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .global-header-name {
+      font-size: 12px;
+      font-weight: 600;
+      color: rgba(255,255,255,0.92);
+      max-width: 110px;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .global-header-logout {
+      width: 34px;
+      height: 34px;
+      border: 1px solid rgba(255,255,255,0.10);
+      border-radius: 8px;
+      background: rgba(255,255,255,0.06);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+    }
+
+    .global-header-logout i,
+    .global-header-logout svg {
+      width: 18px;
+      height: 18px;
+      color: rgba(255,255,255,0.95);
+      stroke: currentColor;
+    }
+
+    .page {
+      padding: 14px;
+      max-width: 1280px;
+      margin: 0 auto;
+      min-height: calc(100vh - var(--nav-height));
+    }
+
+    .card {
+      background: #fff;
+      border: 1px solid var(--gray-200);
+      border-radius: 14px;
+      box-shadow: 0 6px 18px rgba(10,22,40,0.08);
+      overflow: hidden;
+    }
+
+    .card-head {
+      padding: 12px 14px;
+      border-bottom: 1px solid var(--gray-100);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .card-title {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      font-weight: 800;
+      color: #0f172a;
+      font-size: 14px;
+    }
+
+    .card-title i { width: 16px; height: 16px; color: #1e3a5f; }
+
+    .card-body {
+      padding: 14px;
+      display: grid;
+      gap: 12px;
+    }
+
+    .status {
+      border-radius: 10px;
+      padding: 10px 12px;
+      font-size: 13px;
+      font-weight: 600;
+      display: none;
+    }
+
+    .status.show { display: block; }
+    .status.info { background: #eff6ff; color: #1e3a8a; border: 1px solid #bfdbfe; }
+    .status.ok { background: #ecfdf5; color: #065f46; border: 1px solid #a7f3d0; }
+    .status.err { background: #fef2f2; color: #991b1b; border: 1px solid #fecaca; }
+
+    .form-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 10px;
+    }
+
+    .field {
+      display: grid;
+      gap: 6px;
+    }
+
+    .field.span-2 { grid-column: span 2; }
+
+    .field label {
+      font-size: 12px;
+      color: #334155;
+      font-weight: 700;
+    }
+
+    .field-counter {
+      margin-top: -2px;
+      color: #94a3b8;
+      font-size: 10px;
+      line-height: 1;
+      text-align: right;
+    }
+
+    .field input,
+    .field textarea {
+      width: 100%;
+      border: 1px solid #d6deea;
+      border-radius: 10px;
+      background: #fff;
+      padding: 10px 11px;
+      font-size: 14px;
+      outline: none;
+      transition: border-color 0.2s ease, box-shadow 0.2s ease;
+    }
+
+    .field input:focus,
+    .field textarea:focus {
+      border-color: #1e3a5f;
+      box-shadow: 0 0 0 3px rgba(30,58,95,0.12);
+    }
+
+    .field input:disabled,
+    .opt-line input[type="text"]:disabled {
+      background: #f1f5f9;
+      color: #94a3b8;
+      cursor: not-allowed;
+    }
+
+    .field textarea {
+      min-height: 86px;
+      resize: vertical;
+    }
+
+    .options {
+      border: 1px solid #d6deea;
+      border-radius: 10px;
+      background: #fbfcff;
+      padding: 10px 11px;
+      display: grid;
+      gap: 8px;
+    }
+
+    .opt-line {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .opt-line input[type="checkbox"] {
+      width: 16px;
+      height: 16px;
+      margin: 0;
+      accent-color: #1e3a5f;
+    }
+
+    .opt-line span {
+      font-size: 13px;
+      font-weight: 700;
+      color: #111827;
+      min-width: 80px;
+    }
+
+    .opt-line input[type="text"] {
+      width: 170px;
+      padding: 7px 9px;
+      font-size: 13px;
+      border-radius: 8px;
+      border: 1px solid #d6deea;
+      background: #fff;
+    }
+
+    .actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .btn {
+      border: 1px solid var(--gray-200);
+      background: #fff;
+      color: #0f172a;
+      border-radius: 10px;
+      padding: 9px 12px;
+      font-size: 13px;
+      font-weight: 700;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      text-decoration: none;
+    }
+
+    .btn.primary {
+      background: #1e3a5f;
+      color: #fff;
+      border-color: #1e3a5f;
+    }
+
+    .btn.copy-ok {
+      background: #ecfdf5;
+      border-color: #a7f3d0;
+      color: #065f46;
+    }
+
+    .btn[disabled] {
+      opacity: 0.6;
+      cursor: wait;
+    }
+
+    .result-box {
+      border: 1px solid #d6deea;
+      border-radius: 10px;
+      background: #f8fafc;
+      padding: 10px;
+      display: none;
+      gap: 8px;
+    }
+
+    .result-box.show {
+      display: grid;
+    }
+
+    .result-row {
+      display: flex;
+      gap: 8px;
+      align-items: center;
+      flex-wrap: wrap;
+      font-size: 13px;
+    }
+
+    .result-row strong {
+      color: #0f172a;
+      min-width: 140px;
+    }
+
+    .result-cta {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .result-cta .btn {
+      padding: 7px 11px;
+      font-size: 12px;
+      border-radius: 8px;
+      font-weight: 700;
+    }
+
+    .result-cta .btn i,
+    .result-cta .btn svg {
+      width: 14px;
+      height: 14px;
+      color: currentColor;
+      stroke: currentColor;
+    }
+
+    .history-card {
+      margin-top: 14px;
+    }
+
+    .history-card.auth-pending > summary {
+      opacity: 0.65;
+      cursor: wait;
+    }
+
+    .history-card > summary {
+      list-style: none;
+      cursor: pointer;
+      padding: 15px 16px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      user-select: none;
+    }
+
+    .history-card > summary::-webkit-details-marker { display: none; }
+
+    .history-summary-main {
+      display: flex;
+      align-items: center;
+      gap: 11px;
+      min-width: 0;
+    }
+
+    .history-summary-icon {
+      width: 36px;
+      height: 36px;
+      border-radius: 10px;
+      background: #eef4fb;
+      color: var(--navy-600);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex: 0 0 auto;
+    }
+
+    .history-summary-icon i { width: 18px; height: 18px; }
+
+    .history-summary-copy {
+      display: grid;
+      gap: 2px;
+    }
+
+    .history-summary-copy strong {
+      color: #0f172a;
+      font-size: 14px;
+    }
+
+    .history-summary-copy span {
+      color: #64748b;
+      font-size: 12px;
+      font-weight: 500;
+    }
+
+    .history-chevron {
+      color: #64748b;
+      transition: transform 0.2s ease;
+      flex: 0 0 auto;
+    }
+
+    .history-chevron i { width: 18px; height: 18px; }
+    .history-card[open] .history-chevron { transform: rotate(180deg); }
+
+    .history-body {
+      border-top: 1px solid var(--gray-100);
+      padding: 14px;
+      display: grid;
+      gap: 12px;
+    }
+
+    .history-toolbar {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) 190px auto;
+      gap: 8px;
+    }
+
+    .history-search-wrap {
+      position: relative;
+    }
+
+    .history-search-wrap i {
+      position: absolute;
+      left: 11px;
+      top: 50%;
+      transform: translateY(-50%);
+      width: 16px;
+      height: 16px;
+      color: #64748b;
+      pointer-events: none;
+    }
+
+    .history-search {
+      width: 100%;
+      border: 1px solid #d6deea;
+      border-radius: 10px;
+      padding: 10px 11px 10px 36px;
+      font: inherit;
+      font-size: 13px;
+      outline: none;
+    }
+
+    .history-search:focus {
+      border-color: #1e3a5f;
+      box-shadow: 0 0 0 3px rgba(30,58,95,0.12);
+    }
+
+    .history-sort {
+      width: 100%;
+      border: 1px solid #d6deea;
+      border-radius: 10px;
+      padding: 10px 11px;
+      background: #fff;
+      color: #334155;
+      font: inherit;
+      font-size: 13px;
+      outline: none;
+    }
+
+    .history-sort:focus {
+      border-color: #1e3a5f;
+      box-shadow: 0 0 0 3px rgba(30,58,95,0.12);
+    }
+
+    .history-state {
+      border: 1px dashed #cbd5e1;
+      border-radius: 12px;
+      padding: 24px 16px;
+      text-align: center;
+      color: #64748b;
+      font-size: 13px;
+      background: #f8fafc;
+    }
+
+    .history-list {
+      display: grid;
+      gap: 10px;
+    }
+
+    .proposal-item {
+      border: 1px solid #dbe3ef;
+      border-radius: 12px;
+      padding: 13px;
+      display: grid;
+      gap: 11px;
+      background: #fff;
+    }
+
+    .proposal-head {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .proposal-title {
+      display: grid;
+      gap: 3px;
+      min-width: 0;
+    }
+
+    .proposal-title strong {
+      color: #0f172a;
+      font-size: 14px;
+      overflow-wrap: anywhere;
+    }
+
+    .proposal-title span {
+      color: #64748b;
+      font-size: 12px;
+    }
+
+    .proposal-number {
+      border-radius: 999px;
+      padding: 5px 9px;
+      background: #eef4fb;
+      color: #1e3a5f;
+      font-size: 11px;
+      font-weight: 800;
+      white-space: nowrap;
+    }
+
+    .proposal-data {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 9px;
+    }
+
+    .proposal-field {
+      display: grid;
+      gap: 3px;
+      min-width: 0;
+    }
+
+    .proposal-field span {
+      color: #64748b;
+      font-size: 10px;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+    }
+
+    .proposal-field strong {
+      color: #1e293b;
+      font-size: 12px;
+      font-weight: 600;
+      overflow-wrap: anywhere;
+    }
+
+    .proposal-field.wide { grid-column: span 2; }
+
+    .proposal-values {
+      padding: 9px 10px;
+      background: #f8fafc;
+      border-radius: 9px;
+      color: #334155;
+      font-size: 12px;
+      line-height: 1.55;
+    }
+
+    .proposal-actions {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      flex-wrap: wrap;
+    }
+
+    .proposal-actions .btn {
+      padding: 7px 10px;
+      font-size: 11px;
+    }
+
+    .proposal-status {
+      border-radius: 999px;
+      padding: 5px 9px;
+      font-size: 10px;
+      font-weight: 900;
+      letter-spacing: .04em;
+    }
+    .proposal-status.open { background:#fff7ed;color:#9a3412; }
+    .proposal-status.closed { background:#ecfdf5;color:#047857; }
+    .proposal-status.cancelled { background:#fef2f2;color:#b91c1c; }
+    .proposal-status.review { background:#fffbeb;color:#b45309; }
+    .link-event-modal {
+      position: fixed; inset: 0; z-index: 10020; display: none;
+      align-items: center; justify-content: center; padding: 18px;
+      background: rgba(15,23,42,.58); backdrop-filter: blur(3px);
+    }
+    .link-event-modal.show { display: flex; }
+    .link-event-dialog {
+      width: min(560px,100%); max-height: 82vh; overflow: auto;
+      background:#fff;border-radius:18px;padding:18px;border:1px solid #dbe5f2;
+      box-shadow:0 24px 70px rgba(15,23,42,.35);display:grid;gap:13px;
+    }
+    .link-event-head{display:flex;justify-content:space-between;gap:12px;align-items:flex-start}
+    .link-event-head h3{margin:0;color:#172033}
+    .link-event-list{display:grid;gap:10px}
+    .link-event-item{border:1px solid #dbe5f2;border-radius:13px;padding:12px;display:grid;gap:8px}
+    .link-event-meta{font-size:12px;color:#64748b;line-height:1.5}
+
+    .history-pagination {
+      display: none;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding-top: 2px;
+    }
+
+    .history-pagination.show { display: flex; }
+
+    .history-page-info {
+      color: #64748b;
+      font-size: 12px;
+      font-weight: 600;
+      text-align: center;
+    }
+
+    .mini-toast {
+      position: fixed;
+      right: 16px;
+      bottom: 16px;
+      z-index: 10010;
+      background: #0f172a;
+      color: #fff;
+      border: 1px solid rgba(255,255,255,0.15);
+      border-radius: 10px;
+      padding: 10px 12px;
+      font-size: 12px;
+      font-weight: 600;
+      box-shadow: 0 10px 24px rgba(10,22,40,0.3);
+      opacity: 0;
+      transform: translateY(6px);
+      pointer-events: none;
+      transition: opacity 0.2s ease, transform 0.2s ease;
+    }
+
+    .mini-toast.show {
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    .proc-overlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(10,22,40,0.55);
+      backdrop-filter: blur(2px);
+      z-index: 9999;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 18px;
+    }
+
+    .proc-overlay.show { display: flex; }
+
+    .proc-card {
+      width: min(420px, 100%);
+      background: #ffffff;
+      border-radius: 14px;
+      box-shadow: 0 14px 48px rgba(10,22,40,0.35);
+      border: 1px solid #d9e0ed;
+      padding: 18px;
+      display: grid;
+      gap: 8px;
+      text-align: center;
+    }
+
+    .proc-spinner {
+      width: 28px;
+      height: 28px;
+      border: 3px solid #dbe7fb;
+      border-top-color: #1e3a5f;
+      border-radius: 50%;
+      margin: 0 auto;
+      animation: spin 0.9s linear infinite;
+    }
+
+    .proc-title {
+      font-size: 15px;
+      font-weight: 800;
+      color: #0f172a;
+    }
+
+    .proc-sub {
+      font-size: 13px;
+      color: #334155;
+      min-height: 20px;
+    }
+
+    @keyframes spin {
+      from { transform: rotate(0deg); }
+      to { transform: rotate(360deg); }
+    }
+
+    .bottom-nav {
+      position: fixed;
+      bottom: 0;
+      left: 0;
+      right: 0;
+      height: calc(var(--nav-height) + env(safe-area-inset-bottom) + 10px);
+      background: var(--navy-800);
+      border-top: 1px solid rgba(255,255,255,0.08);
+      z-index: 200;
+      display: none;
+      align-items: flex-start;
+      justify-content: space-evenly;
+      padding: 0 8px calc(env(safe-area-inset-bottom) + 16px);
+      border-radius: 0;
+    }
+
+    .bnav-item {
+      border: 0;
+      background: transparent;
+      color: rgba(255,255,255,0.9);
+      display: inline-flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 4px;
+      padding: 2px 10px 8px;
+      min-height: 54px;
+      min-width: 62px;
+      border-radius: 14px;
+      font-size: 11px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .bnav-item i {
+      width: 20px;
+      height: 20px;
+      color: currentColor;
+      stroke: currentColor;
+      fill: none;
+    }
+
+    .bnav-item.active {
+      color: var(--gold-400);
+      background: rgba(212,168,83,0.08);
+    }
+
+    @media (max-width: 767px) {
+      body { padding-bottom: calc(var(--nav-height) + env(safe-area-inset-bottom) + 12px); }
+      .bottom-nav { display: flex; }
+      .page {
+        padding: 10px;
+        min-height: auto;
+      }
+      .global-header-title span {
+        max-width: 145px;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+      }
+      .form-grid { grid-template-columns: 1fr; }
+      .field.span-2 { grid-column: span 1; }
+      .result-row strong { min-width: auto; }
+      .result-cta {
+        width: 100%;
+        display: grid;
+        grid-template-columns: 1fr;
+      }
+      .result-cta .btn {
+        justify-content: center;
+      }
+      .mini-toast {
+        left: 12px;
+        right: 12px;
+        bottom: calc(var(--nav-height) + env(safe-area-inset-bottom) + 14px);
+        text-align: center;
+      }
+      .opt-line input[type="text"] { width: 100%; }
+      .history-toolbar { grid-template-columns: 1fr; }
+      .history-toolbar .btn { justify-content: center; }
+      .proposal-data { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .proposal-field.wide { grid-column: span 2; }
+      .proposal-actions {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+      }
+      .proposal-actions .btn { justify-content: center; }
+      .history-pagination {
+        display: none;
+        grid-template-columns: 1fr;
+      }
+      .history-pagination.show { display: grid; }
+      .history-page-info { order: -1; }
+      .history-pagination .btn { justify-content: center; }
+    }
+  </style>
+  <link rel="stylesheet" href="header-profile.css?v=20260728c"/>
+  <script src="header-profile.js?v=20260728c" defer></script>
+</head>
+<body>
+  <div class="global-header">
+    <a class="global-header-brand" onclick="window.location.href='index.html?menu=1'" title="Voltar ao Início">
+      <div class="global-header-back">
+        <i data-lucide="arrow-left"></i>
+      </div>
+      <div class="global-header-title">
+        <i data-lucide="file-text"></i>
+        <span>Gerador de Propostas PDF</span>
+      </div>
+    </a>
+
+    <div class="global-header-actions">
+      <div class="global-header-user">
+        <div class="global-header-avatar" id="ghAvatar">--</div>
+        <div class="global-header-name" id="ghName"></div>
+      </div>
+      <button class="global-header-logout" onclick="Auth.logout()" title="Sair">
+        <i data-lucide="log-out"></i>
+      </button>
+    </div>
+  </div>
+
+  <main class="page">
+    <section class="card">
+      <div class="card-head">
+        <div class="card-title">
+          <i data-lucide="file-text"></i>
+          Gerador automático de propostas em PDF personalizado
+        </div>
+      </div>
+      <div class="card-body">
+        <div class="status show info" id="statusMsg">Preencha os dados e clique em "Gerar orçamento".</div>
+
+        <div class="form-grid">
+          <div class="field">
+            <label for="nome">Nome do contratante</label>
+            <input id="nome" type="text" placeholder="Ex.: Maria Fernanda">
+          </div>
+          <div class="field">
+            <label for="telefone">Telefone (WhatsApp)</label>
+            <input id="telefone" type="text" inputmode="numeric" autocomplete="tel" maxlength="16" placeholder="Ex.: (85) 99999-9999">
+          </div>
+          <div class="field">
+            <label for="dataEvento">Data do evento</label>
+            <input id="dataEvento" type="date">
+          </div>
+          <div class="field">
+            <label for="local">Local *</label>
+            <input id="local" type="text" autocomplete="organization" required maxlength="60" aria-describedby="localCounter" placeholder="Ex.: Espaço Jardins">
+            <span class="field-counter" id="localCounter" aria-live="polite">60 caracteres restantes</span>
+          </div>
+          <div class="field span-2">
+            <label>Propostas e valores</label>
+            <div class="options">
+              <div class="opt-line">
+                <input id="propPocket" type="checkbox">
+                <span>Pocket</span>
+                <input id="valorPocket" type="text" inputmode="decimal" disabled placeholder="Selecione a proposta">
+              </div>
+              <div class="opt-line">
+                <input id="propGold" type="checkbox">
+                <span>Gold</span>
+                <input id="valorGold" type="text" inputmode="decimal" disabled placeholder="Selecione a proposta">
+              </div>
+              <div class="opt-line">
+                <input id="propPremium" type="checkbox">
+                <span>Premium</span>
+                <input id="valorPremium" type="text" inputmode="decimal" disabled placeholder="Selecione a proposta">
+              </div>
+              <div class="opt-line">
+                <input id="propDebut" type="checkbox">
+                <span>Debut</span>
+                <input id="valorDebut" type="text" inputmode="decimal" disabled placeholder="Selecione a proposta">
+              </div>
+            </div>
+          </div>
+          <div class="field span-2">
+            <label for="observacoes">Observações (opcional)</label>
+            <textarea id="observacoes" placeholder="Detalhes adicionais para contexto interno."></textarea>
+          </div>
+        </div>
+
+        <div class="actions">
+          <button class="btn primary" id="btnGerar">
+            <i data-lucide="sparkles"></i>
+            Gerar orçamento
+          </button>
+          <button class="btn" id="btnLimpar">
+            <i data-lucide="eraser"></i>
+            Limpar
+          </button>
+        </div>
+
+        <div class="result-box" id="resultBox">
+          <div class="result-row"><strong>Número:</strong><span id="resNumero">-</span></div>
+          <div class="result-row">
+            <strong>PDF:</strong>
+            <div class="result-cta">
+              <button class="btn" id="btnOpenPdf" type="button">
+                <i data-lucide="external-link"></i>
+                Abrir PDF
+              </button>
+              <button class="btn" id="btnCopyPdf" type="button">
+                <i data-lucide="copy"></i>
+                Copiar link PDF
+              </button>
+            </div>
+          </div>
+          <div class="result-row">
+            <strong>WhatsApp:</strong>
+            <div class="result-cta">
+              <button class="btn primary" id="btnOpenWhats" type="button">
+                <i data-lucide="message-circle"></i>
+                Abrir no WhatsApp
+              </button>
+              <button class="btn" id="btnCopyWhats" type="button">
+                <i data-lucide="copy"></i>
+                Copiar link WhatsApp
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <details class="card history-card auth-pending" id="historyCard">
+      <summary>
+        <span class="history-summary-main">
+          <span class="history-summary-icon"><i data-lucide="history"></i></span>
+          <span class="history-summary-copy">
+            <strong>Propostas enviadas</strong>
+            <span>Consulte e recupere dados de orçamentos anteriores</span>
+          </span>
+        </span>
+        <span class="history-chevron"><i data-lucide="chevron-down"></i></span>
+      </summary>
+      <div class="history-body">
+        <div class="history-toolbar">
+          <div class="history-search-wrap">
+            <i data-lucide="search"></i>
+            <input class="history-search" id="historySearch" type="search"
+              placeholder="Buscar por cliente, número, telefone, local ou proposta">
+          </div>
+          <select class="history-sort" id="historySort" aria-label="Ordenar propostas">
+            <option value="recentes">Mais recentes</option>
+            <option value="antigas">Mais antigas</option>
+            <option value="nome_az">Contratante A–Z</option>
+            <option value="nome_za">Contratante Z–A</option>
+          </select>
+          <button class="btn" id="btnHistoryRefresh" type="button">
+            <i data-lucide="refresh-cw"></i>
+            Atualizar
+          </button>
+          <button class="btn" id="btnHistoryReconcile" type="button" hidden>
+            <i data-lucide="shield-check"></i>
+            Verificar vínculos
+          </button>
+        </div>
+        <div class="history-state" id="historyState">Abra esta seção para carregar as propostas.</div>
+        <div class="history-list" id="historyList"></div>
+        <div class="history-pagination" id="historyPagination">
+          <button class="btn" id="btnHistoryPrev" type="button">
+            <i data-lucide="chevron-left"></i> Anterior
+          </button>
+          <span class="history-page-info" id="historyPageInfo"></span>
+          <button class="btn" id="btnHistoryNext" type="button">
+            Próxima <i data-lucide="chevron-right"></i>
+          </button>
+        </div>
+      </div>
+    </details>
+  </main>
+
+  <nav class="bottom-nav">
+    <button class="bnav-item" onclick="window.location.href='index.html?menu=1'">
+      <i data-lucide="layout-grid"></i>
+      <span>Início</span>
+    </button>
+    <button class="bnav-item" onclick="window.location.href='agenda.html'">
+      <i data-lucide="calendar-days"></i>
+      <span>Agenda</span>
+    </button>
+    <button class="bnav-item" onclick="window.location.href='cadastro-evento.html'">
+      <i data-lucide="plus-circle"></i>
+      <span>Novo</span>
+    </button>
+    <button class="bnav-item" onclick="window.location.href='central-financeira.html'">
+      <i data-lucide="landmark"></i>
+      <span>Financeiro</span>
+    </button>
+    <button class="bnav-item active">
+      <i data-lucide="file-text"></i>
+      <span>Propostas</span>
+    </button>
+  </nav>
+
+  <div class="proc-overlay" id="procOverlay" aria-hidden="true">
+    <div class="proc-card">
+      <div class="proc-spinner"></div>
+      <div class="proc-title">Processando orçamento</div>
+      <div class="proc-sub" id="procSub">Aguarde alguns instantes...</div>
+    </div>
+  </div>
+  <div class="mini-toast" id="miniToast" aria-live="polite"></div>
+  <div class="link-event-modal" id="linkEventModal" aria-hidden="true">
+    <div class="link-event-dialog">
+      <div class="link-event-head">
+        <div>
+          <h3>Vincular proposta a evento</h3>
+          <div class="link-event-meta" id="linkEventSubtitle">Confira os dados antes de confirmar.</div>
+        </div>
+        <button class="btn" id="btnCloseLinkEvent" type="button">Fechar</button>
+      </div>
+      <div class="history-state" id="linkEventState">Buscando eventos compatíveis...</div>
+      <div class="link-event-list" id="linkEventList"></div>
+    </div>
+  </div>
+  <div class="link-event-modal" id="reconcileModal" aria-hidden="true">
+    <div class="link-event-dialog">
+      <div class="link-event-head">
+        <div>
+          <h3>Integridade dos vínculos</h3>
+          <div class="link-event-meta">Diagnóstico somente leitura. Nenhum evento ou proposta será alterado.</div>
+        </div>
+        <button class="btn" id="btnCloseReconcile" type="button">Fechar</button>
+      </div>
+      <div class="history-state" id="reconcileState">Preparando verificação...</div>
+      <div class="link-event-list" id="reconcileList"></div>
+    </div>
+  </div>
+
+  <script>
+    let __pageLeaving = false;
+    let toastTimer_ = null;
+    let historyPage_ = 1;
+    let historyTotalPages_ = 0;
+    const HISTORY_PAGE_SIZE_ = 20;
+    const HISTORY_BATCH_SIZE_ = 60;
+    let historyBatchStart_ = -1;
+    let historyBatchItems_ = [];
+    let historyBatchKey_ = '';
+    let historyTotal_ = 0;
+    let historyBatchCache_ = Object.create(null);
+    let pageAuthenticated_ = false;
+    let propostaEventoVinculoAtivoHistorico_ = false;
+    let propostaVinculoModalAtual_ = '';
+
+    function marcarSaindo_() {
+      __pageLeaving = true;
+    }
+
+    window.addEventListener('pagehide', marcarSaindo_);
+    window.addEventListener('beforeunload', marcarSaindo_);
+    document.addEventListener('visibilitychange', () => {
+      if (document.visibilityState === 'hidden') marcarSaindo_();
+    });
+    document.addEventListener('click', (ev) => {
+      const alvo = ev.target && ev.target.closest
+        ? ev.target.closest('a[href],button[onclick*="location.href"]')
+        : null;
+      if (alvo) marcarSaindo_();
+    }, true);
+
+    let processingInterval_ = null;
+
+    function normalizarPerfil(perfil) {
+      return String(perfil || '')
+        .normalize('NFD')
+        .replace(/[\u0300-\u036f]/g, '')
+        .trim()
+        .toLowerCase();
+    }
+
+    function isPerfilLiberado(perfil) {
+      const p = normalizarPerfil(perfil);
+      return p === 'proprietario' || p === 'administrador' || p === 'admin' || p === 'socio';
+    }
+
+    function preencherHeaderLocal_() {
+      const nome = String(localStorage.getItem('pages_auth_nome') || '').trim();
+      if (!nome) return;
+      const partes = nome.split(' ').filter(Boolean);
+      const first = partes[0] || nome;
+      const iniciais = partes.length >= 2
+        ? (partes[0][0] + partes[partes.length - 1][0]).toUpperCase()
+        : (nome.slice(0, 2).toUpperCase() || 'US');
+      const avatar = document.getElementById('ghAvatar');
+      const ghName = document.getElementById('ghName');
+      if (avatar) avatar.textContent = iniciais;
+      if (ghName) ghName.textContent = first;
+    }
+
+    function inicializarAcessoOrcamento_() {
+      const session = String(localStorage.getItem('pages_auth_session') || '').trim();
+      const perfil = String(localStorage.getItem('pages_auth_perfil') || '').trim();
+      if (!session || !perfil) {
+        Auth.forceLogout('Sessão inválida. Faça login novamente.');
+        return false;
+      }
+      if (!isPerfilLiberado(perfil)) {
+        alert('Você não tem permissão para acessar esta área.');
+        window.location.href = 'index.html?menu=1';
+        return false;
+      }
+      pageAuthenticated_ = true;
+      const historyCard = document.getElementById('historyCard');
+      if (historyCard) historyCard.classList.remove('auth-pending');
+      return true;
+    }
+
+    function setStatus_(msg, tipo) {
+      const el = document.getElementById('statusMsg');
+      if (!el) return;
+      el.textContent = String(msg || '');
+      el.className = 'status show ' + (tipo || 'info');
+    }
+
+    function normalizarNumero_(raw) {
+      const str = String(raw || '').trim();
+      if (!str) return '';
+      const somente = str
+        .replace(/\s+/g, '')
+        .replace(/[Rr]\$/g, '')
+        .replace(/[^0-9.,]/g, '')
+        .replace(/\./g, '')
+        .replace(',', '.');
+      if (!somente) return '';
+      const n = Number(somente);
+      return isNaN(n) ? '' : String(n);
+    }
+
+    function apenasDigitos_(v) {
+      return String(v || '').replace(/\D/g, '');
+    }
+
+    function formatarTelefoneMascara_(v) {
+      const d = apenasDigitos_(v).slice(0, 11);
+      if (d.length <= 2) return d ? `(${d}` : '';
+      if (d.length <= 6) return `(${d.slice(0,2)}) ${d.slice(2)}`;
+      if (d.length <= 10) return `(${d.slice(0,2)}) ${d.slice(2,6)}-${d.slice(6)}`;
+      return `(${d.slice(0,2)}) ${d.slice(2,7)}-${d.slice(7)}`;
+    }
+
+    function formatarValorVisual_(v) {
+      const limpo = String(v || '')
+        .replace(/[^\d.,]/g, '')
+        .replace(/\./g, '')
+        .replace(',', '.');
+      if (!limpo) return '';
+      const n = Number(limpo);
+      if (isNaN(n)) return '';
+      return n.toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+    }
+
+    function coletarPayload_() {
+      const propostas = [];
+      if (document.getElementById('propPocket').checked) propostas.push('pocket');
+      if (document.getElementById('propGold').checked) propostas.push('gold');
+      if (document.getElementById('propPremium').checked) propostas.push('premium');
+      if (document.getElementById('propDebut').checked) propostas.push('debut');
+
+      return {
+        nome: document.getElementById('nome').value.trim(),
+        telefone: document.getElementById('telefone').value.trim(),
+        dataEvento: document.getElementById('dataEvento').value,
+        local: document.getElementById('local').value.trim(),
+        propostas: propostas.join(','),
+        valorPocket: propostas.indexOf('pocket') !== -1 ? normalizarNumero_(document.getElementById('valorPocket').value) : '',
+        valorGold: propostas.indexOf('gold') !== -1 ? normalizarNumero_(document.getElementById('valorGold').value) : '',
+        valorPremium: propostas.indexOf('premium') !== -1 ? normalizarNumero_(document.getElementById('valorPremium').value) : '',
+        valorDebut: propostas.indexOf('debut') !== -1 ? normalizarNumero_(document.getElementById('valorDebut').value) : '',
+        observacoes: document.getElementById('observacoes').value.trim()
+      };
+    }
+
+    function validarPayload_(p) {
+      if (!p.nome) return 'Informe o nome do contratante.';
+      if (!p.telefone) return 'Informe o telefone.';
+      if (apenasDigitos_(p.telefone).length < 10) return 'Telefone inválido.';
+      if (!p.dataEvento) return 'Informe a data do evento.';
+      if (!p.local) return 'Informe o local do evento.';
+      if (p.local.length > 60) return 'O local deve ter no máximo 60 caracteres.';
+      if (!p.propostas) return 'Selecione ao menos uma proposta.';
+      return '';
+    }
+
+    function atualizarContadorLocal_() {
+      const campo = document.getElementById('local');
+      const contador = document.getElementById('localCounter');
+      if (!campo || !contador) return;
+      const restantes = Math.max(0, 60 - String(campo.value || '').length);
+      contador.textContent = restantes + (restantes === 1 ? ' caractere restante' : ' caracteres restantes');
+    }
+
+    function setProcessing_(on, etapa) {
+      const overlay = document.getElementById('procOverlay');
+      const sub = document.getElementById('procSub');
+      const btnGerar = document.getElementById('btnGerar');
+      const btnLimpar = document.getElementById('btnLimpar');
+      if (sub && etapa) sub.textContent = etapa;
+      if (overlay) overlay.classList.toggle('show', !!on);
+      if (btnGerar) btnGerar.disabled = !!on;
+      if (btnLimpar) btnLimpar.disabled = !!on;
+      if (!on && processingInterval_) {
+        clearInterval(processingInterval_);
+        processingInterval_ = null;
+      }
+    }
+
+    function iniciarFasesProcessing_() {
+      const sub = document.getElementById('procSub');
+      if (!sub) return;
+      const fases = [
+        'Validando dados do orçamento...',
+        'Processando proposta e valores...',
+        'Gerando PDF no Drive...',
+        'Montando link do WhatsApp...',
+        'Finalizando envio...'
+      ];
+      let idx = 0;
+      sub.textContent = fases[0];
+      if (processingInterval_) clearInterval(processingInterval_);
+      processingInterval_ = setInterval(function() {
+        if (idx < fases.length - 1) {
+          idx += 1;
+          sub.textContent = fases[idx];
+          return;
+        }
+        // Após chegar na última fase, mantém mensagem estável sem reiniciar ciclo.
+        sub.textContent = 'Finalizando envio... Aguarde mais um instante.';
+      }, 2800);
+    }
+
+    function estaStandaloneIOS_() {
+      return typeof navigator !== 'undefined' && navigator.standalone === true;
+    }
+
+    function abrirLinkExterno_(url) {
+      const target = String(url || '').trim();
+      if (!target) return;
+      try {
+        if (estaStandaloneIOS_()) {
+          window.open(target, '_blank', 'noopener,noreferrer');
+          return;
+        }
+        window.open(target, '_blank', 'noopener,noreferrer');
+      } catch (_) {
+        window.location.href = target;
+      }
+    }
+
+    function exibirToast_(msg) {
+      const el = document.getElementById('miniToast');
+      if (!el) return;
+      if (toastTimer_) {
+        clearTimeout(toastTimer_);
+        toastTimer_ = null;
+      }
+      el.textContent = String(msg || '');
+      el.classList.add('show');
+      toastTimer_ = setTimeout(function() {
+        el.classList.remove('show');
+      }, 1800);
+    }
+
+    function feedbackBotaoCopiado_(btn, textoPadrao, textoOk) {
+      if (!btn) return;
+      if (!btn.dataset.originalHtml) {
+        btn.dataset.originalHtml = btn.innerHTML;
+      }
+      btn.classList.add('copy-ok');
+      btn.innerHTML = '<i data-lucide="check"></i> ' + String(textoOk || 'Copiado!');
+      if (window.lucide) window.lucide.createIcons();
+      setTimeout(function() {
+        btn.classList.remove('copy-ok');
+        btn.innerHTML = btn.dataset.originalHtml || String(textoPadrao || 'Copiar');
+        if (window.lucide) window.lucide.createIcons();
+      }, 1800);
+    }
+
+    async function copiarTexto_(texto, okMsg, btn, textoPadraoBtn, textoOkBtn) {
+      const t = String(texto || '').trim();
+      if (!t) {
+        setStatus_('Link indisponível para copiar.', 'err');
+        exibirToast_('Link indisponível.');
+        return;
+      }
+      try {
+        await navigator.clipboard.writeText(t);
+        const okTexto = okMsg || 'Link copiado.';
+        setStatus_(okTexto, 'ok');
+        exibirToast_(okTexto);
+        feedbackBotaoCopiado_(btn, textoPadraoBtn, textoOkBtn || 'Copiado!');
+      } catch (_) {
+        setStatus_('Não foi possível copiar automaticamente.', 'err');
+        exibirToast_('Falha ao copiar.');
+      }
+    }
+
+    function limparFormulario_() {
+      ['nome', 'telefone', 'dataEvento', 'local', 'valorPocket', 'valorGold', 'valorPremium', 'valorDebut', 'observacoes']
+        .forEach(id => { const el = document.getElementById(id); if (el) el.value = ''; });
+      atualizarContadorLocal_();
+      ['propPocket', 'propGold', 'propPremium', 'propDebut']
+        .forEach(id => { const el = document.getElementById(id); if (el) el.checked = false; });
+      [
+        ['propPocket', 'valorPocket'],
+        ['propGold', 'valorGold'],
+        ['propPremium', 'valorPremium'],
+        ['propDebut', 'valorDebut']
+      ].forEach(par => sincronizarValorProposta_(par[0], par[1]));
+      const result = document.getElementById('resultBox');
+      if (result) {
+        result.classList.remove('show');
+        result.dataset.pdfUrl = '';
+        result.dataset.whatsUrl = '';
+      }
+      setStatus_('Formulário limpo.', 'info');
+    }
+
+    function setBtnEstadoResultado_(idBtn, habilitado) {
+      const btn = document.getElementById(idBtn);
+      if (!btn) return;
+      btn.disabled = !habilitado;
+      btn.style.opacity = habilitado ? '1' : '0.55';
+      btn.style.cursor = habilitado ? 'pointer' : 'not-allowed';
+    }
+
+    function renderResultado_(resp) {
+      const box = document.getElementById('resultBox');
+      if (!box) return;
+      document.getElementById('resNumero').textContent = resp.numeroOrcamento || '-';
+      const pdfUrl = String(resp.linkPdf || '').trim();
+      const whatsUrl = String(resp.linkWhats || '').trim();
+      box.dataset.pdfUrl = pdfUrl;
+      box.dataset.whatsUrl = whatsUrl;
+      setBtnEstadoResultado_('btnOpenPdf', !!pdfUrl);
+      setBtnEstadoResultado_('btnCopyPdf', !!pdfUrl);
+      setBtnEstadoResultado_('btnOpenWhats', !!whatsUrl);
+      setBtnEstadoResultado_('btnCopyWhats', !!whatsUrl);
+
+      box.classList.add('show');
+    }
+
+    function isMobileResultadoOrcamento_() {
+      return typeof window !== 'undefined' && window.matchMedia && window.matchMedia('(max-width: 767px)').matches;
+    }
+
+    function scrollParaResultadoOrcamento_() {
+      if (!isMobileResultadoOrcamento_()) return;
+      const box = document.getElementById('resultBox');
+      if (!box) return;
+      box.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
+
+    function escapeHtml_(valor) {
+      return String(valor == null ? '' : valor)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#039;');
+    }
+
+    function montarValoresOrcamento_(item) {
+      const selecionadas = String(item.propostas || '').toLowerCase();
+      const valores = [
+        ['Pocket', item.valorPocket, 'pocket'],
+        ['Gold', item.valorGold, 'gold'],
+        ['Premium', item.valorPremium, 'premium'],
+        ['Debut', item.valorDebut, 'debut']
+      ].filter(par => selecionadas.indexOf(par[2]) !== -1 && String(par[1] || '').trim());
+      if (!valores.length) return 'Valores não informados';
+      return valores.map(par => par[0] + ': R$ ' + par[1]).join(' · ');
+    }
+
+    function criarLinkWhatsHistorico_(item) {
+      let telefone = apenasDigitos_(item && item.telefone);
+      if (!telefone) return '';
+      if (!telefone.startsWith('55')) telefone = '55' + telefone;
+
+      const nome = String(item && item.nome || '').trim();
+      const numero = String(item && item.numeroOrcamento || '').trim();
+      const dataEvento = String(item && item.dataEvento || '').trim();
+      const pdf = String(item && item.linkPdf || '').trim();
+      if (!pdf) return '';
+
+      const mensagem =
+        'Olá, ' + nome + '! Tudo bem?\n\n' +
+        'De acordo com todas as informações que você me passou, criei essa proposta exclusiva para o seu evento.\n' +
+        'Ela considera o tipo de evento, data, local, horário e demais informações repassadas durante nosso contato, por isso é exclusiva e não se aplica a outro evento.\n\n' +
+        'Proposta: ' + numero + '\n' +
+        'Data do evento: ' + dataEvento + '\n' +
+        'Link da proposta: ' + pdf + '\n\n' +
+        'Caso haja qualquer mudança nas informações do evento, me avise para validar esta proposta ou atualizar para uma nova versão.\n\n' +
+        'No link, além de conferir o formato ideal e o orçamento, você também pode conhecer mais sobre a carreira do Fernando Amorim.\n\n' +
+        'Agradeço o contato e fico à disposição para negociação, dúvidas e informações adicionais.\n\n' +
+        'Atte,\n' +
+        'Suê Costa';
+
+      return 'https://wa.me/' + telefone + '?text=' + encodeURIComponent(mensagem);
+    }
+
+    function renderHistorico_(itens) {
+      const list = document.getElementById('historyList');
+      const state = document.getElementById('historyState');
+      if (!list || !state) return;
+      const dados = Array.isArray(itens) ? itens : [];
+      if (!dados.length) {
+        list.innerHTML = '';
+        state.textContent = 'Nenhuma proposta encontrada.';
+        state.style.display = 'block';
+        return;
+      }
+
+      state.style.display = 'none';
+      list.innerHTML = dados.map(function(item) {
+        const numero = escapeHtml_(item.numeroOrcamento || 'Sem número');
+        const pdf = escapeHtml_(item.linkPdf || '');
+        const whats = escapeHtml_(criarLinkWhatsHistorico_(item));
+        const obs = String(item.observacoes || '').trim();
+        const statusComercial = String(item.statusComercial || 'ABERTA').trim().toUpperCase();
+        const fechada = statusComercial === 'FECHADA';
+        const cancelada = statusComercial === 'EVENTO_CANCELADO';
+        const revisar = statusComercial === 'REVISAR';
+        const vinculada = fechada || cancelada || revisar;
+        const statusLabel = cancelada ? 'EVENTO CANCELADO' : (revisar ? 'REVISAR' : (fechada ? 'FECHADA' : 'ABERTA'));
+        const statusClasse = cancelada ? 'cancelled' : (revisar ? 'review' : (fechada ? 'closed' : 'open'));
+        return `
+          <article class="proposal-item">
+            <div class="proposal-head">
+              <div class="proposal-title">
+                <strong>${escapeHtml_(item.nome || 'Contratante não informado')}</strong>
+                <span>Registrado em ${escapeHtml_(item.timestamp || '—')}</span>
+              </div>
+              <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;justify-content:flex-end">
+                <span class="proposal-status ${statusClasse}">${statusLabel}</span>
+                <span class="proposal-number">${numero}</span>
+              </div>
+            </div>
+            <div class="proposal-data">
+              <div class="proposal-field"><span>Data do evento</span><strong>${escapeHtml_(item.dataEvento || '—')}</strong></div>
+              <div class="proposal-field"><span>Telefone</span><strong>${escapeHtml_(item.telefone || '—')}</strong></div>
+              <div class="proposal-field wide"><span>Local</span><strong>${escapeHtml_(item.local || 'Não registrado')}</strong></div>
+              <div class="proposal-field wide"><span>Propostas</span><strong>${escapeHtml_(item.propostas || '—')}</strong></div>
+              <div class="proposal-field wide"><span>Observações internas</span><strong>${escapeHtml_(obs || 'Sem observações')}</strong></div>
+              <div class="proposal-field wide"><span>Criado por</span><strong>${escapeHtml_(item.criadoPor || 'Não registrado')}</strong></div>
+            </div>
+            <div class="proposal-values">${escapeHtml_(montarValoresOrcamento_(item))}</div>
+            <div class="proposal-actions">
+              <button class="btn history-open-link" type="button" data-url="${pdf}" ${pdf ? '' : 'disabled'}>
+                <i data-lucide="file-text"></i> Abrir PDF
+              </button>
+              <button class="btn primary history-open-link" type="button" data-url="${whats}" ${whats ? '' : 'disabled'}>
+                <i data-lucide="message-circle"></i> WhatsApp
+              </button>
+              ${propostaEventoVinculoAtivoHistorico_ ? (
+                vinculada
+                  ? `<button class="btn" type="button" onclick="window.location.href='editar-evento.html?id=${encodeURIComponent(String(item.eventoVinculadoId || ''))}'"><i data-lucide="calendar-check"></i> Ver evento</button>`
+                  : `<button class="btn history-link-event" type="button" data-numero="${numero}"><i data-lucide="link-2"></i> Vincular a evento</button>`
+              ) : ''}
+            </div>
+          </article>
+        `;
+      }).join('');
+      if (window.lucide) window.lucide.createIcons();
+    }
+
+    async function abrirVinculoEventoHistorico_(numero) {
+      const modal = document.getElementById('linkEventModal');
+      const state = document.getElementById('linkEventState');
+      const list = document.getElementById('linkEventList');
+      const subtitle = document.getElementById('linkEventSubtitle');
+      if (!modal || !state || !list) return;
+      propostaVinculoModalAtual_ = String(numero || '').trim();
+      modal.classList.add('show');
+      modal.setAttribute('aria-hidden', 'false');
+      state.style.display = 'block';
+      state.textContent = 'Buscando eventos compatíveis...';
+      list.innerHTML = '';
+      if (subtitle) subtitle.textContent = `Proposta ${propostaVinculoModalAtual_} · confira antes de confirmar.`;
+      try {
+        const resp = await Auth.apiCall('buscarEventosCompativeisParaProposta', {
+          numeroOrcamento: propostaVinculoModalAtual_
+        });
+        if (resp && resp.eventoVinculadoId) {
+          state.textContent = `Esta proposta já está vinculada ao evento ${resp.eventoVinculadoId}.`;
+          return;
+        }
+        const eventos = Array.isArray(resp && resp.eventos) ? resp.eventos : [];
+        if (!eventos.length) {
+          state.textContent = 'Nenhum evento sem vínculo apresentou correspondência segura. Você ainda pode vincular pela edição do evento.';
+          return;
+        }
+        state.style.display = 'none';
+        list.innerHTML = eventos.map(ev => `
+          <div class="link-event-item">
+            <div style="display:flex;justify-content:space-between;gap:10px">
+              <strong>${escapeHtml_(ev.nome || 'Evento')}</strong>
+              <span class="proposal-number">${escapeHtml_(ev.id || '')}</span>
+            </div>
+            <div class="link-event-meta">${escapeHtml_(ev.dataEvento || '—')} · ${escapeHtml_(ev.local || 'Local não informado')}<br>${escapeHtml_((ev.motivos || []).join(', '))}</div>
+            <div class="proposal-actions">
+              <button class="btn primary confirm-history-link-event" type="button" data-evento="${escapeHtml_(ev.id || '')}">
+                <i data-lucide="link-2"></i> Confirmar vínculo
+              </button>
+            </div>
+          </div>
+        `).join('');
+        if (window.lucide) window.lucide.createIcons();
+      } catch (err) {
+        state.textContent = 'Não foi possível buscar eventos agora. A proposta e os eventos não foram alterados.';
+        console.error(err);
+      }
+    }
+
+    function fecharVinculoEventoHistorico_() {
+      const modal = document.getElementById('linkEventModal');
+      if (!modal) return;
+      modal.classList.remove('show');
+      modal.setAttribute('aria-hidden', 'true');
+      propostaVinculoModalAtual_ = '';
+    }
+
+    async function confirmarVinculoEventoHistorico_(eventoId) {
+      const numero = propostaVinculoModalAtual_;
+      if (!numero || !eventoId) return;
+      if (!confirm(`Vincular a proposta ${numero} ao evento ${eventoId}?`)) return;
+      const state = document.getElementById('linkEventState');
+      const list = document.getElementById('linkEventList');
+      if (state) {
+        state.style.display = 'block';
+        state.textContent = 'Registrando vínculo...';
+      }
+      if (list) list.innerHTML = '';
+      try {
+        const resp = await Auth.apiCall('vincularPropostaAoEvento', {
+          numeroOrcamento: numero,
+          eventoId: eventoId
+        });
+        if (!resp || !resp.sucesso) throw new Error(resp?.mensagem || 'Não foi possível vincular.');
+        exibirToast_(`Proposta ${numero} vinculada ao evento ${eventoId}.`);
+        fecharVinculoEventoHistorico_();
+        historyBatchCache_ = Object.create(null);
+        carregarHistorico_(historyPage_, true);
+      } catch (err) {
+        if (state) state.textContent = 'Não foi possível concluir o vínculo: ' + (err?.message || err);
+      }
+    }
+
+    function fecharReconciliacaoHistorico_() {
+      const modal = document.getElementById('reconcileModal');
+      if (!modal) return;
+      modal.classList.remove('show');
+      modal.setAttribute('aria-hidden', 'true');
+    }
+
+    async function abrirReconciliacaoHistorico_() {
+      const modal = document.getElementById('reconcileModal');
+      const state = document.getElementById('reconcileState');
+      const list = document.getElementById('reconcileList');
+      if (!modal || !state || !list) return;
+      modal.classList.add('show');
+      modal.setAttribute('aria-hidden', 'false');
+      state.style.display = 'block';
+      state.textContent = 'Analisando propostas e eventos...';
+      list.innerHTML = '';
+      try {
+        const resp = await Auth.apiCall('reconciliarVinculosPropostasEventos');
+        if (!resp || !resp.sucesso) throw new Error(resp?.mensagem || 'Falha na verificação');
+        const r = resp.resumo || {};
+        state.textContent = `${Number(r.propostasAnalisadas || 0)} propostas · ${Number(r.eventosAnalisados || 0)} eventos · ${Number(r.inconsistencias || 0)} inconsistência(s).`;
+        const itens = Array.isArray(resp.inconsistencias) ? resp.inconsistencias : [];
+        list.innerHTML = itens.length ? itens.map(item => `
+          <div class="link-event-item">
+            <strong>${escapeHtml_(String(item.tipo || '').replace(/_/g, ' '))}</strong>
+            <div class="link-event-meta">
+              Proposta: ${escapeHtml_(item.numeroOrcamento || '—')}
+              ${item.eventoId ? `<br>Evento: ${escapeHtml_(item.eventoId)}` : ''}
+              ${Array.isArray(item.eventos) ? `<br>Eventos: ${escapeHtml_(item.eventos.join(', '))}` : ''}
+            </div>
+          </div>
+        `).join('') : '<div class="link-event-item"><strong>✓ Nenhuma divergência encontrada</strong><div class="link-event-meta">Os vínculos estão consistentes nos dois cadastros.</div></div>';
+      } catch (err) {
+        state.textContent = 'Não foi possível concluir a verificação: ' + (err?.message || err);
+      }
+    }
+
+    function atualizarPaginacaoHistorico_(total) {
+      const pagination = document.getElementById('historyPagination');
+      const info = document.getElementById('historyPageInfo');
+      const prev = document.getElementById('btnHistoryPrev');
+      const next = document.getElementById('btnHistoryNext');
+      const totalRegistros = Number(total || 0);
+      historyTotalPages_ = totalRegistros ? Math.ceil(totalRegistros / HISTORY_PAGE_SIZE_) : 0;
+      if (!pagination || !info || !prev || !next) return;
+      pagination.classList.toggle('show', totalRegistros > 0);
+      info.textContent = totalRegistros
+        ? `Página ${historyPage_} de ${historyTotalPages_} · ${totalRegistros} proposta${totalRegistros === 1 ? '' : 's'}`
+        : '';
+      prev.disabled = historyPage_ <= 1;
+      next.disabled = !historyTotalPages_ || historyPage_ >= historyTotalPages_;
+    }
+
+    function sincronizarValorProposta_(checkboxId, valorId) {
+      const checkbox = document.getElementById(checkboxId);
+      const valor = document.getElementById(valorId);
+      if (!checkbox || !valor) return;
+      valor.disabled = !checkbox.checked;
+      valor.placeholder = checkbox.checked ? 'Valor (opcional)' : 'Selecione a proposta';
+      if (!checkbox.checked) valor.value = '';
+    }
+
+    async function carregarHistorico_(pagina, forcarConsulta) {
+      const state = document.getElementById('historyState');
+      const list = document.getElementById('historyList');
+      const refresh = document.getElementById('btnHistoryRefresh');
+      const busca = document.getElementById('historySearch');
+      const sort = document.getElementById('historySort');
+      if (!state || !list) return;
+      const paginaSolicitada = Math.max(1, Number(pagina || historyPage_ || 1));
+      const buscaAtual = busca ? busca.value.trim() : '';
+      const ordenacaoAtual = sort ? sort.value : 'recentes';
+      const chaveAtual = buscaAtual + '|' + ordenacaoAtual;
+      const indiceInicial = (paginaSolicitada - 1) * HISTORY_PAGE_SIZE_;
+      const inicioLote = Math.floor(indiceInicial / HISTORY_BATCH_SIZE_) * HISTORY_BATCH_SIZE_;
+      const chaveLote = chaveAtual + '|' + inicioLote;
+      const loteMemoria = historyBatchCache_[chaveLote];
+      const podeUsarMemoria = !forcarConsulta &&
+        loteMemoria &&
+        Array.isArray(loteMemoria.itens);
+
+      if (podeUsarMemoria) {
+        historyPage_ = paginaSolicitada;
+        historyBatchKey_ = chaveAtual;
+        historyBatchStart_ = loteMemoria.offset;
+        historyBatchItems_ = loteMemoria.itens;
+        historyTotal_ = loteMemoria.total;
+        const inicioLocal = indiceInicial - loteMemoria.offset;
+        renderHistorico_(loteMemoria.itens.slice(inicioLocal, inicioLocal + HISTORY_PAGE_SIZE_));
+        atualizarPaginacaoHistorico_(historyTotal_);
+        return;
+      }
+
+      state.style.display = 'block';
+      state.textContent = list.children.length
+        ? 'Carregando a próxima página... A página atual será mantida.'
+        : 'Carregando propostas enviadas...';
+      if (refresh) refresh.disabled = true;
+      try {
+        const resp = await Auth.apiCall('listarOrcamentosInternos', {
+          busca: buscaAtual,
+          offset: inicioLote,
+          limite: HISTORY_BATCH_SIZE_,
+          ordenacao: ordenacaoAtual
+        });
+        if (!resp || resp.sucesso !== true) {
+          throw new Error(resp && (resp.mensagem || resp.error) ? (resp.mensagem || resp.error) : 'Falha ao consultar propostas');
+        }
+        historyBatchKey_ = chaveAtual;
+        historyBatchStart_ = Number(
+          resp.offset === 0 || resp.offset ? resp.offset : inicioLote
+        );
+        historyBatchItems_ = Array.isArray(resp.orcamentos) ? resp.orcamentos : [];
+        historyTotal_ = Number(resp.total || 0);
+        historyBatchCache_[chaveLote] = {
+          offset: historyBatchStart_,
+          itens: historyBatchItems_,
+          total: historyTotal_
+        };
+        historyTotalPages_ = historyTotal_ ? Math.ceil(historyTotal_ / HISTORY_PAGE_SIZE_) : 0;
+        historyPage_ = historyTotalPages_ ? Math.min(paginaSolicitada, historyTotalPages_) : 1;
+        const inicioLocal = (historyPage_ - 1) * HISTORY_PAGE_SIZE_ - historyBatchStart_;
+        renderHistorico_(historyBatchItems_.slice(inicioLocal, inicioLocal + HISTORY_PAGE_SIZE_));
+        atualizarPaginacaoHistorico_(historyTotal_);
+      } catch (err) {
+        console.error(err);
+        state.style.display = 'block';
+        const motivo = String(err && err.message || '').trim();
+        state.textContent = 'Não foi possível carregar as propostas agora.' +
+          (motivo ? ' Motivo: ' + motivo.slice(0, 140) + '.' : '') +
+          (list.children.length
+            ? ' A página anterior foi mantida. Toque em Próxima ou Atualizar para tentar novamente.'
+            : ' Toque em Atualizar para tentar novamente.');
+        atualizarPaginacaoHistorico_(historyTotal_);
+      } finally {
+        if (refresh) refresh.disabled = false;
+      }
+    }
+
+    async function enviarOrcamento_() {
+      const btn = document.getElementById('btnGerar');
+      const payload = coletarPayload_();
+      const erro = validarPayload_(payload);
+      if (erro) {
+        setStatus_(erro, 'err');
+        return;
+      }
+
+      try {
+        setProcessing_(true, 'Iniciando processamento...');
+        iniciarFasesProcessing_();
+        setStatus_('Gerando orçamento...', 'info');
+        const resp = await Auth.apiCall('gerarOrcamentoInterno', payload);
+        if (!resp || resp.sucesso !== true) {
+          throw new Error(resp && (resp.mensagem || resp.error) ? (resp.mensagem || resp.error) : 'Falha ao gerar orçamento');
+        }
+        renderResultado_(resp);
+        const historyCard = document.getElementById('historyCard');
+        if (historyCard && historyCard.open) {
+          historyBatchCache_ = Object.create(null);
+          historyPage_ = 1;
+          carregarHistorico_(1, true);
+        }
+        scrollParaResultadoOrcamento_();
+        setStatus_(resp.mensagem || 'Orçamento gerado com sucesso.', 'ok');
+      } catch (err) {
+        console.error(err);
+        setStatus_('Falha ao gerar orçamento: ' + (err.message || err), 'err');
+      } finally {
+        setProcessing_(false, '');
+      }
+    }
+
+    document.addEventListener('DOMContentLoaded', async () => {
+      preencherHeaderLocal_();
+      const btnGerar = document.getElementById('btnGerar');
+      const btnLimpar = document.getElementById('btnLimpar');
+      const btnOpenPdf = document.getElementById('btnOpenPdf');
+      const btnOpenWhats = document.getElementById('btnOpenWhats');
+      const btnCopyPdf = document.getElementById('btnCopyPdf');
+      const btnCopyWhats = document.getElementById('btnCopyWhats');
+      const tel = document.getElementById('telefone');
+      const local = document.getElementById('local');
+      const valores = ['valorPocket', 'valorGold', 'valorPremium', 'valorDebut']
+        .map(id => document.getElementById(id))
+        .filter(Boolean);
+      const resultBox = document.getElementById('resultBox');
+      const historyCard = document.getElementById('historyCard');
+      const historySearch = document.getElementById('historySearch');
+      const historySort = document.getElementById('historySort');
+      const btnHistoryRefresh = document.getElementById('btnHistoryRefresh');
+      const btnHistoryPrev = document.getElementById('btnHistoryPrev');
+      const btnHistoryNext = document.getElementById('btnHistoryNext');
+      const historyList = document.getElementById('historyList');
+      const btnCloseLinkEvent = document.getElementById('btnCloseLinkEvent');
+      const linkEventModal = document.getElementById('linkEventModal');
+      const linkEventList = document.getElementById('linkEventList');
+      const btnHistoryReconcile = document.getElementById('btnHistoryReconcile');
+      const reconcileModal = document.getElementById('reconcileModal');
+      const btnCloseReconcile = document.getElementById('btnCloseReconcile');
+
+      if (resultBox) {
+        resultBox.dataset.pdfUrl = '';
+        resultBox.dataset.whatsUrl = '';
+      }
+      setBtnEstadoResultado_('btnOpenPdf', false);
+      setBtnEstadoResultado_('btnCopyPdf', false);
+      setBtnEstadoResultado_('btnOpenWhats', false);
+      setBtnEstadoResultado_('btnCopyWhats', false);
+
+      if (tel) {
+        tel.addEventListener('input', function(e) {
+          e.target.value = formatarTelefoneMascara_(e.target.value);
+        });
+      }
+
+      if (local) {
+        local.addEventListener('input', atualizarContadorLocal_);
+        atualizarContadorLocal_();
+      }
+
+      valores.forEach(function(el) {
+        el.addEventListener('input', function(e) {
+          const limpo = String(e.target.value || '')
+            .replace(/[^\d.,]/g, '')
+            .replace(/(,.*),/g, '$1');
+          e.target.value = limpo;
+        });
+        el.addEventListener('blur', function(e) {
+          e.target.value = formatarValorVisual_(e.target.value);
+        });
+      });
+
+      [
+        ['propPocket', 'valorPocket'],
+        ['propGold', 'valorGold'],
+        ['propPremium', 'valorPremium'],
+        ['propDebut', 'valorDebut']
+      ].forEach(function(par) {
+        const checkbox = document.getElementById(par[0]);
+        sincronizarValorProposta_(par[0], par[1]);
+        if (checkbox) {
+          checkbox.addEventListener('change', function() {
+            sincronizarValorProposta_(par[0], par[1]);
+          });
+        }
+      });
+
+      if (btnGerar) btnGerar.addEventListener('click', enviarOrcamento_);
+      if (btnLimpar) btnLimpar.addEventListener('click', limparFormulario_);
+      if (btnOpenPdf) btnOpenPdf.addEventListener('click', function() {
+        const box = document.getElementById('resultBox');
+        const url = box ? String(box.dataset.pdfUrl || '') : '';
+        abrirLinkExterno_(url);
+      });
+      if (btnOpenWhats) btnOpenWhats.addEventListener('click', function() {
+        const box = document.getElementById('resultBox');
+        const url = box ? String(box.dataset.whatsUrl || '') : '';
+        abrirLinkExterno_(url);
+      });
+      if (btnCopyPdf) btnCopyPdf.addEventListener('click', function() {
+        const box = document.getElementById('resultBox');
+        const url = box ? String(box.dataset.pdfUrl || '') : '';
+        copiarTexto_(url, 'Link do PDF copiado.', btnCopyPdf, 'Copiar link PDF', 'PDF copiado');
+      });
+      if (btnCopyWhats) btnCopyWhats.addEventListener('click', function() {
+        const box = document.getElementById('resultBox');
+        const url = box ? String(box.dataset.whatsUrl || '') : '';
+        copiarTexto_(url, 'Link do WhatsApp copiado.', btnCopyWhats, 'Copiar link WhatsApp', 'WhatsApp copiado');
+      });
+      if (historyCard) {
+        historyCard.addEventListener('toggle', function() {
+          if (historyCard.open && !pageAuthenticated_) {
+            historyCard.open = false;
+            const state = document.getElementById('historyState');
+            if (state) {
+              state.style.display = 'block';
+              state.textContent = 'Validando acesso. Aguarde um instante...';
+            }
+            return;
+          }
+          if (historyCard.open && !historyCard.dataset.loaded) {
+            historyCard.dataset.loaded = '1';
+            carregarHistorico_();
+          }
+        });
+      }
+      if (btnHistoryRefresh) btnHistoryRefresh.addEventListener('click', function() {
+        carregarHistorico_(historyPage_, true);
+      });
+      if (historySearch) {
+        historySearch.addEventListener('keydown', function(ev) {
+          if (ev.key === 'Enter') {
+            ev.preventDefault();
+            historyPage_ = 1;
+            carregarHistorico_(1);
+          }
+        });
+      }
+      if (historySort) {
+        historySort.addEventListener('change', function() {
+          historyPage_ = 1;
+          carregarHistorico_(1);
+        });
+      }
+      if (btnHistoryPrev) {
+        btnHistoryPrev.addEventListener('click', function() {
+          if (historyPage_ > 1) carregarHistorico_(historyPage_ - 1);
+        });
+      }
+      if (btnHistoryNext) {
+        btnHistoryNext.addEventListener('click', function() {
+          if (historyPage_ < historyTotalPages_) carregarHistorico_(historyPage_ + 1);
+        });
+      }
+      if (historyList) {
+        historyList.addEventListener('click', function(ev) {
+          const btnVincular = ev.target && ev.target.closest ? ev.target.closest('.history-link-event') : null;
+          if (btnVincular) {
+            abrirVinculoEventoHistorico_(btnVincular.dataset.numero || '');
+            return;
+          }
+          const btnLink = ev.target && ev.target.closest ? ev.target.closest('.history-open-link') : null;
+          if (!btnLink || btnLink.disabled) return;
+          abrirLinkExterno_(btnLink.dataset.url || '');
+        });
+      }
+      if (btnCloseLinkEvent) btnCloseLinkEvent.addEventListener('click', fecharVinculoEventoHistorico_);
+      if (linkEventModal) linkEventModal.addEventListener('click', function(ev) {
+        if (ev.target === linkEventModal) fecharVinculoEventoHistorico_();
+      });
+      if (linkEventList) linkEventList.addEventListener('click', function(ev) {
+        const btn = ev.target && ev.target.closest ? ev.target.closest('.confirm-history-link-event') : null;
+        if (btn) confirmarVinculoEventoHistorico_(btn.dataset.evento || '');
+      });
+      if (btnCloseReconcile) btnCloseReconcile.addEventListener('click', fecharReconciliacaoHistorico_);
+      if (reconcileModal) reconcileModal.addEventListener('click', function(ev) {
+        if (ev.target === reconcileModal) fecharReconciliacaoHistorico_();
+      });
+      if (btnHistoryReconcile) btnHistoryReconcile.addEventListener('click', abrirReconciliacaoHistorico_);
+      const acessoOk = inicializarAcessoOrcamento_();
+      if (acessoOk) {
+        const perfilAtual = normalizarPerfil(localStorage.getItem('pages_auth_perfil') || '');
+        if (btnHistoryReconcile) btnHistoryReconcile.hidden = perfilAtual !== 'proprietario';
+        try {
+          const statusVinculo = await Auth.apiCall('obterStatusVinculoPropostaEvento');
+          propostaEventoVinculoAtivoHistorico_ = !!(statusVinculo && statusVinculo.ativo);
+        } catch (err) {
+          propostaEventoVinculoAtivoHistorico_ = false;
+          console.warn('Vínculo opcional de proposta indisponível.', err);
+        }
+      }
+      if (window.lucide) window.lucide.createIcons();
+    });
+  </script>
+</body>
+</html>

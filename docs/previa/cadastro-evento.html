@@ -1,0 +1,3953 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta name="robots" content="noindex, nofollow">
+  <script src="auth.js"></script>
+  <script>
+  if (!window.Auth) {
+    alert('Erro de autenticação. Volte ao menu.');
+    window.location.href = 'index.html?menu=1';
+  }
+</script>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <meta name="theme-color" content="#0f1a2e"/>
+  <meta name="application-name" content="Agenda FA — Gestão de Eventos"/>
+  <meta name="apple-mobile-web-app-title" content="Agenda FA"/>
+  <meta name="apple-mobile-web-app-capable" content="yes"/>
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"/>
+  <meta name="mobile-web-app-capable" content="yes"/>
+  <meta name="msapplication-TileColor" content="#0f1a2e"/>
+  <link rel="manifest" href="site.webmanifest"/>
+  <link rel="icon" type="image/x-icon" href="img/favicon.ico"/>
+  <link rel="icon" type="image/png" sizes="16x16" href="img/favicon-16.png"/>
+  <link rel="icon" type="image/png" sizes="32x32" href="img/favicon-32.png"/>
+  <link rel="icon" type="image/png" sizes="48x48" href="img/favicon-48.png"/>
+  <link rel="icon" type="image/png" sizes="96x96" href="img/favicon-96x96.png"/>
+  <link rel="apple-touch-icon" sizes="180x180" href="img/apple-touch-icon.png"/>
+  <title>Cadastro de Evento • FA Produções</title>
+
+  <!-- Lucide Icons -->
+  <script src="https://unpkg.com/lucide@latest/dist/umd/lucide.min.js" defer></script>
+  <!-- Google Fonts - Inter -->
+  <link rel="preconnect" href="https://fonts.googleapis.com"/>
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin/>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet"/>
+
+  <style>
+    /* ============================================
+       GLOBAL NAV — FA PRODUÇÕES Design System
+       ============================================ */
+    :root {
+      --nav-navy-900: #0a1628;
+      --nav-navy-800: #0f1a2e;
+      --nav-navy-700: #142240;
+      --nav-navy-600: #1e3a5f;
+      --nav-gold-500: #d4a853;
+      --nav-gold-400: #e0bc6a;
+      --nav-font: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      --nav-height: 68px;
+      --nav-radius-md: 12px;
+      --nav-radius-sm: 8px;
+      --nav-radius-full: 999px;
+    }
+
+    .global-header {
+      background: var(--nav-navy-800);
+      color: white;
+      padding: 0 20px;
+      height: 56px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      border-bottom: 1px solid rgba(255,255,255,0.06);
+      position: sticky;
+      top: 0;
+      z-index: 200;
+      font-family: var(--nav-font);
+    }
+
+    .global-header-brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      cursor: pointer;
+      -webkit-tap-highlight-color: transparent;
+      text-decoration: none;
+      transition: opacity 0.2s;
+    }
+
+    .global-header-brand:hover {
+      opacity: 0.85;
+    }
+
+    .global-header-back {
+      width: 32px;
+      height: 32px;
+      border-radius: var(--nav-radius-sm);
+      background: rgba(255,255,255,0.08);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      transition: background 0.2s;
+    }
+
+    .global-header-brand:hover .global-header-back {
+      background: rgba(212,168,83,0.15);
+    }
+
+    .global-header-back i {
+      color: var(--nav-gold-400);
+      width: 18px;
+      height: 18px;
+    }
+
+    .global-header-title {
+      font-size: 15px;
+      font-weight: 700;
+      letter-spacing: -0.3px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .global-header-title i {
+      width: 20px;
+      height: 20px;
+      color: var(--nav-gold-400);
+    }
+
+    .global-header-user {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 4px 12px 4px 4px;
+      background: rgba(255,255,255,0.06);
+      border-radius: var(--nav-radius-full);
+      border: 1px solid rgba(255,255,255,0.08);
+      font-family: var(--nav-font);
+    }
+
+    .global-header-avatar {
+      width: 28px;
+      height: 28px;
+      border-radius: 50%;
+      background: linear-gradient(135deg, var(--nav-navy-600), rgba(58,96,152,0.8));
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--nav-gold-400);
+      text-transform: uppercase;
+    }
+
+    .global-header-name {
+      color: rgba(255,255,255,0.7);
+      font-size: 12px;
+      font-weight: 600;
+      max-width: 100px;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .global-header-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .global-header-logout {
+      width: 32px;
+      height: 32px;
+      border-radius: var(--nav-radius-sm);
+      border: 1px solid rgba(255,255,255,0.12);
+      background: rgba(255,255,255,0.08);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+
+    .global-header-logout i,
+    .global-header-logout svg {
+      width: 17px;
+      height: 17px;
+      color: rgba(255,255,255,0.8);
+    }
+
+    .global-header-logout:hover {
+      background: rgba(239,68,68,0.2);
+      border-color: rgba(239,68,68,0.35);
+    }
+
+    .bottom-nav {
+      position: fixed;
+      bottom: 0;
+      left: 0;
+      right: 0;
+      height: calc(var(--nav-height) + env(safe-area-inset-bottom) + 10px);
+      background: var(--nav-navy-800);
+      border-top: 1px solid rgba(255,255,255,0.08);
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-evenly;
+      z-index: 200;
+      padding: 0 8px calc(env(safe-area-inset-bottom) + 16px);
+      border-radius: 0;
+      font-family: var(--nav-font);
+    }
+
+    .bnav-item {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 4px;
+      padding: 2px 10px 8px;
+      min-height: 52px;
+      min-width: 62px;
+      border-radius: 14px;
+      cursor: pointer;
+      -webkit-tap-highlight-color: transparent;
+      text-decoration: none;
+      border: none;
+      background: none;
+      transition: all 0.2s;
+    }
+
+    .bnav-item i,
+    .bnav-item svg {
+      width: 22px;
+      height: 22px;
+      color: rgba(255,255,255,0.9);
+      stroke: currentColor;
+      fill: none;
+      transition: color 0.2s;
+    }
+
+    .bnav-item span {
+      font-family: var(--nav-font);
+      font-size: 11px;
+      font-weight: 600;
+      color: rgba(255,255,255,0.9);
+      transition: color 0.2s;
+      line-height: 1;
+    }
+
+    .bnav-item.active i,
+    .bnav-item:hover i {
+      color: var(--nav-gold-400);
+    }
+
+    .bnav-item.active span,
+    .bnav-item:hover span {
+      color: var(--nav-gold-400);
+    }
+
+    .bnav-item.active {
+      background: rgba(212,168,83,0.08);
+    }
+
+    @media (min-width: 768px) {
+      .bottom-nav { display: none; }
+      body { padding-bottom: 0 !important; }
+    }
+
+    @media (max-width: 767px) {
+      body { padding-bottom: calc(var(--nav-height) + env(safe-area-inset-bottom) + 12px) !important; }
+    }
+  </style>
+
+  <style>
+    /* ============================================
+       DESIGN SYSTEM — FA PRODUÇÕES (cadastro-evento)
+       ============================================ */
+    :root {
+      --navy-900: #0a1628;
+      --navy-800: #0f1a2e;
+      --navy-700: #142240;
+      --navy-600: #1e3a5f;
+      --navy-500: #264a7a;
+      --navy-400: #3a6098;
+      --gold-600: #b8903e;
+      --gold-500: #d4a853;
+      --gold-400: #e0bc6a;
+      --gold-300: #ebd08c;
+      --gray-50: #f8f9fc;
+      --gray-100: #f1f3f8;
+      --gray-200: #e2e6ef;
+      --gray-300: #cdd3e0;
+      --gray-400: #9ca3b8;
+      --gray-500: #6b7490;
+      --gray-600: #4a5268;
+      --gray-700: #374151;
+      --gray-800: #1f2937;
+      --gray-900: #111827;
+      --success-color: #10b981;
+      --warning-color: #f59e0b;
+      --danger-color: #ef4444;
+      --info-color: #3b82f6;
+      --font: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      --radius-sm: 8px;
+      --radius-md: 12px;
+      --radius-lg: 16px;
+      --radius-xl: 20px;
+      --shadow-sm: 0 1px 3px rgba(10,22,40,0.06);
+      --shadow-md: 0 4px 16px rgba(10,22,40,0.08);
+      --shadow-lg: 0 8px 32px rgba(10,22,40,0.14);
+      --surface-0: #ffffff;
+      --surface-1: #f7f9fc;
+      --surface-2: #eef3fb;
+    }
+
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    body {
+      font-family: var(--font);
+      background:
+        radial-gradient(1200px 500px at 10% -20%, rgba(58,96,152,0.12), transparent 50%),
+        radial-gradient(900px 420px at 90% -30%, rgba(212,168,83,0.14), transparent 45%),
+        var(--gray-50);
+      color: var(--gray-800);
+      -webkit-font-smoothing: antialiased;
+      -moz-osx-font-smoothing: grayscale;
+    }
+
+    /* ============================================
+       OVERLAY (processando)
+       ============================================ */
+    .overlay {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      background: rgba(10,22,40,0.65);
+      backdrop-filter: blur(4px);
+      -webkit-backdrop-filter: blur(4px);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      z-index: 9999;
+    }
+    .overlay.active { display: flex; }
+
+    /* Modo de ação: loading leve no padrão da Central Financeira */
+    .overlay.overlay-loading {
+      background: rgba(10,22,40,0.7);
+    }
+
+    .overlay.overlay-loading .overlay-box {
+      background: transparent;
+      padding: 0;
+      border-radius: 0;
+      max-width: none;
+      width: auto;
+      box-shadow: none;
+    }
+
+    .overlay.overlay-loading .overlay-text {
+      color: rgba(255,255,255,0.92);
+      font-size: 15px;
+      font-weight: 700;
+      letter-spacing: -0.2px;
+      margin-top: 0;
+    }
+
+    .overlay.overlay-loading #spinner {
+      width: 44px;
+      height: 44px;
+      border: 3px solid rgba(255,255,255,0.12);
+      border-top-color: var(--gold-500);
+      margin: 0 auto 10px;
+    }
+
+    @media (max-width: 767px) {
+      .overlay {
+        backdrop-filter: none;
+        -webkit-backdrop-filter: none;
+      }
+    }
+
+    .overlay-box {
+      background: white;
+      padding: 32px;
+      border-radius: var(--radius-lg);
+      text-align: center;
+      max-width: 90%;
+      width: 350px;
+      box-shadow: var(--shadow-lg);
+    }
+
+    .overlay-text {
+      font-size: 15px;
+      color: var(--gray-700);
+      font-weight: 600;
+      margin-top: 4px;
+    }
+
+    /* ============================================
+       CONTAINER
+       ============================================ */
+    .container {
+      max-width: 1040px;
+      margin: 0 auto;
+      padding: 0;
+    }
+
+    .header {
+      display: none;
+    }
+
+    .form-container {
+      padding: 24px 20px 32px;
+      max-width: 920px;
+      margin: 0 auto;
+    }
+
+    @media (min-width: 768px) {
+      .form-container {
+        padding: 34px 30px 40px;
+      }
+    }
+
+    .tipo-registro-select-wrap {
+      display: none;
+    }
+
+    .tipo-chips {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 10px;
+      margin-top: 4px;
+    }
+
+    .tipo-chip {
+      border: 1px solid var(--gray-200);
+      background: var(--surface-0);
+      color: var(--gray-700);
+      border-radius: 999px;
+      padding: 9px 10px;
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: all 0.2s;
+      letter-spacing: -0.1px;
+      white-space: nowrap;
+    }
+
+    .tipo-chip:hover {
+      border-color: var(--navy-400);
+      color: var(--navy-700);
+      background: var(--surface-2);
+    }
+
+    .tipo-chip.active {
+      background: linear-gradient(135deg, rgba(30,58,95,0.1), rgba(212,168,83,0.12));
+      border-color: rgba(30,58,95,0.35);
+      color: var(--navy-700);
+      box-shadow: inset 0 0 0 1px rgba(30,58,95,0.08);
+    }
+
+    @media (max-width: 767px) {
+      .tipo-chips {
+        grid-template-columns: 1fr 1fr;
+      }
+    }
+
+    /* ============================================
+       FORM SECTIONS
+       ============================================ */
+    .form-section {
+      margin-bottom: 12px;
+      background: var(--surface-0);
+      border-radius: var(--radius-lg);
+      border: 1px solid var(--gray-200);
+      padding: 22px 20px;
+      box-shadow: var(--shadow-sm);
+      position: relative;
+      overflow: hidden;
+    }
+
+    .form-section::before {
+      content: "";
+      position: absolute;
+      top: 0;
+      left: 0;
+      right: 0;
+      height: 3px;
+      background: linear-gradient(90deg, var(--navy-500), var(--gold-500));
+      opacity: 0.9;
+    }
+
+    .form-section:last-child {
+      border-bottom: 1px solid var(--gray-200);
+    }
+
+    .form-section.hidden {
+      display: none;
+    }
+
+    .section-title {
+      font-size: 16px;
+      font-weight: 800;
+      color: var(--navy-700);
+      margin-bottom: 18px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      letter-spacing: -0.25px;
+    }
+
+    .section-title i {
+      width: 18px;
+      height: 18px;
+      color: var(--navy-500);
+      flex-shrink: 0;
+    }
+
+    /* ============================================
+       FORM ELEMENTS
+       ============================================ */
+    .form-group {
+      margin-bottom: 16px;
+    }
+
+    .field-guidance {
+      display: flex;
+      align-items: flex-start;
+      gap: 9px;
+      margin: 9px 0 0;
+      padding: 10px 12px;
+      border: 1px solid rgba(30, 58, 95, 0.14);
+      border-radius: 9px;
+      background: rgba(30, 58, 95, 0.045);
+      color: var(--gray-600);
+      font-size: 12px;
+      font-weight: 500;
+      line-height: 1.5;
+    }
+
+    .field-guidance i {
+      width: 16px;
+      height: 16px;
+      margin-top: 1px;
+      color: var(--navy-500);
+      flex: 0 0 auto;
+    }
+
+    .field-help-button {
+      display: none;
+      align-items: center;
+      justify-content: center;
+      width: 28px;
+      height: 28px;
+      margin-top: 7px;
+      padding: 0;
+      border: 1px solid rgba(30, 58, 95, 0.18);
+      border-radius: 50%;
+      background: rgba(30, 58, 95, 0.045);
+      color: var(--navy-500);
+      cursor: pointer;
+    }
+
+    .field-help-button i {
+      width: 15px;
+      height: 15px;
+    }
+
+    .form-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 16px;
+    }
+
+    .form-row-3 {
+      display: grid;
+      grid-template-columns: 1fr 1fr 1fr;
+      gap: 14px;
+    }
+
+    @media (max-width: 600px) {
+      .form-row {
+        grid-template-columns: 1fr;
+        gap: 0;
+      }
+      .form-row-3 {
+        grid-template-columns: 1fr;
+        gap: 0;
+      }
+    }
+
+    label {
+      display: block;
+      margin-bottom: 6px;
+      font-weight: 600;
+      color: var(--gray-700);
+      font-size: 13px;
+      letter-spacing: -0.1px;
+    }
+
+    .required::after {
+      content: " *";
+      color: var(--danger-color);
+      font-weight: 700;
+    }
+
+    input, select, textarea {
+      width: 100%;
+      padding: 12px 14px;
+      border: 1.5px solid var(--gray-200);
+      border-radius: var(--radius-sm);
+      font-size: 14px;
+      font-family: var(--font);
+      color: var(--gray-800);
+      background: var(--surface-0);
+      transition: border-color 0.2s, box-shadow 0.2s;
+    }
+
+    input[type="date"],
+    input[type="time"] {
+      appearance: none;
+      -webkit-appearance: none;
+      min-height: 48px;
+      line-height: 1.2;
+    }
+
+    input:focus, select:focus, textarea:focus {
+      outline: none;
+      border-color: var(--navy-500);
+      box-shadow: 0 0 0 3px rgba(30,58,95,0.08);
+    }
+
+    input::placeholder, textarea::placeholder {
+      color: var(--gray-400);
+    }
+
+    textarea {
+      resize: vertical;
+      min-height: 80px;
+    }
+
+    /* ============================================
+       HYBRID FIELDS (input + button)
+       ============================================ */
+    .hybrid-field {
+      position: relative;
+    }
+
+    .hybrid-field input, .hybrid-field select {
+      padding-right: 120px;
+    }
+
+    .add-new-btn {
+      position: absolute;
+      right: 5px;
+      top: 50%;
+      transform: translateY(-50%);
+      background: linear-gradient(135deg, var(--navy-600), var(--navy-700));
+      color: white;
+      border: none;
+      padding: 7px 14px;
+      border-radius: 6px;
+      cursor: pointer;
+      font-size: 12px;
+      font-weight: 600;
+      font-family: var(--font);
+      transition: background 0.2s, transform 0.2s;
+    }
+
+    .add-new-btn:hover {
+      background: var(--navy-500);
+      transform: translateY(-50%) scale(1.03);
+    }
+
+    /* ============================================
+       CHECKBOX GROUP
+       ============================================ */
+    .checkbox-group {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 14px 16px;
+      background: var(--gray-50);
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--gray-200);
+    }
+
+    .checkbox-group input[type="checkbox"] {
+      width: auto;
+      margin: 0;
+      accent-color: var(--navy-600);
+    }
+
+    .checkbox-group label {
+      font-weight: 500;
+      color: var(--gray-700);
+      margin-bottom: 0;
+    }
+
+    /* ============================================
+       ACTION BUTTONS
+       ============================================ */
+    .actions {
+      display: flex;
+      gap: 12px;
+      margin-top: 24px;
+      padding-top: 20px;
+      border-top: 1px solid var(--gray-200);
+      background: var(--surface-0);
+      border-radius: var(--radius-lg);
+    }
+
+    .btn {
+      flex: 1;
+      padding: 14px 16px;
+      border: none;
+      border-radius: var(--radius-sm);
+      font-size: 14px;
+      font-weight: 600;
+      font-family: var(--font);
+      cursor: pointer;
+      transition: all 0.2s;
+      letter-spacing: -0.1px;
+    }
+
+    .btn-primary {
+      background: linear-gradient(135deg, var(--navy-600), var(--navy-700));
+      color: white;
+      box-shadow: 0 2px 8px rgba(30,58,95,0.2);
+    }
+
+    .btn-primary:hover {
+      transform: translateY(-1px);
+      box-shadow: 0 6px 20px rgba(30,58,95,0.25);
+    }
+
+    .btn-primary:active {
+      transform: translateY(0);
+    }
+
+    .btn-secondary {
+      background: var(--gray-100);
+      color: var(--gray-600);
+      border: 1px solid var(--gray-200);
+    }
+
+    .btn-secondary:hover {
+      background: var(--gray-200);
+      color: var(--gray-700);
+    }
+
+    /* ============================================
+       MODALS
+       ============================================ */
+    .modal {
+      display: none;
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      background: rgba(10,22,40,0.55);
+      backdrop-filter: blur(4px);
+      -webkit-backdrop-filter: blur(4px);
+      z-index: 1000;
+      align-items: center;
+      justify-content: center;
+      overflow-y: auto;
+      overscroll-behavior: contain;
+      -webkit-overflow-scrolling: touch;
+    }
+
+    .modal.active {
+      display: flex;
+    }
+
+    .modal-content {
+      background: white;
+      border-radius: var(--radius-lg);
+      padding: 28px 24px;
+      max-width: 500px;
+      width: 92%;
+      max-height: 85vh;
+      overflow-y: auto;
+      box-shadow: var(--shadow-lg);
+    }
+
+    body.modal-open {
+      overflow: hidden;
+      touch-action: none;
+    }
+
+    .modal-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 20px;
+      padding-bottom: 14px;
+      border-bottom: 1px solid var(--gray-200);
+    }
+
+    .modal-header h3 {
+      color: var(--navy-600);
+      font-size: 17px;
+      font-weight: 700;
+      letter-spacing: -0.2px;
+    }
+
+    .close-modal {
+      background: var(--gray-100);
+      border: 1px solid var(--gray-200);
+      font-size: 18px;
+      cursor: pointer;
+      color: var(--gray-500);
+      padding: 0;
+      width: 32px;
+      height: 32px;
+      border-radius: var(--radius-sm);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: all 0.2s;
+    }
+
+    .close-modal:hover {
+      background: var(--gray-200);
+      color: var(--gray-700);
+    }
+
+    /* ============================================
+       ALERTS
+       ============================================ */
+    .alert {
+      padding: 14px 16px;
+      border-radius: var(--radius-sm);
+      margin-bottom: 16px;
+      font-size: 13px;
+      font-weight: 500;
+      line-height: 1.5;
+    }
+
+    .alert-success {
+      background: rgba(16,185,129,0.08);
+      color: #065f46;
+      border: 1px solid rgba(16,185,129,0.2);
+    }
+
+    .alert-error {
+      background: rgba(239,68,68,0.06);
+      color: #991b1b;
+      border: 1px solid rgba(239,68,68,0.15);
+    }
+
+    .alert-info {
+      background: rgba(59,130,246,0.06);
+      color: #1e40af;
+      border: 1px solid rgba(59,130,246,0.15);
+    }
+
+    .alert-global-container {
+      margin: 0 0 12px 0;
+      scroll-margin-top: 84px;
+    }
+
+
+    /* ============================================
+       CONFLITOS DE AGENDA
+       ============================================ */
+    .conflitos-wrap {
+      margin-top: 10px;
+      border-radius: 12px;
+      border: 1px solid var(--gray-200);
+      background: #fff;
+      overflow: hidden;
+    }
+
+    #alertaConflitos {
+      margin-bottom: 12px;
+    }
+
+    .conflitos-wrap.ok {
+      border-color: rgba(16,185,129,0.45);
+      background: rgba(16,185,129,0.06);
+    }
+
+    .conflitos-wrap.warn {
+      border-color: rgba(245,158,11,0.55);
+      background: rgba(245,158,11,0.11);
+    }
+
+    .conflitos-header {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 14px;
+      font-weight: 800;
+      padding: 10px 12px;
+      color: var(--gray-800);
+      border-bottom: 1px solid rgba(148,163,184,0.2);
+    }
+
+    .conflitos-header i {
+      width: 16px;
+      height: 16px;
+      flex-shrink: 0;
+    }
+
+    .conflitos-wrap.ok .conflitos-header {
+      color: #065f46;
+      border-bottom-color: rgba(16,185,129,0.25);
+    }
+
+    .conflitos-wrap.warn .conflitos-header {
+      color: #92400e;
+      border-bottom-color: rgba(245,158,11,0.25);
+    }
+
+    .conflitos-lista {
+      padding: 8px;
+      display: grid;
+      gap: 8px;
+    }
+
+    .conflito-item {
+      background: #fff;
+      border: 1px solid var(--gray-200);
+      border-radius: 10px;
+      padding: 10px;
+      box-shadow: 0 1px 0 rgba(15,23,42,0.03);
+    }
+
+    .conflito-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 6px;
+      flex-wrap: wrap;
+    }
+
+    .conflito-tipo {
+      display: inline-flex;
+      align-items: center;
+      border-radius: 999px;
+      padding: 2px 8px;
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.2px;
+      text-transform: uppercase;
+    }
+
+    .conflito-meta {
+      font-size: 12px;
+      color: var(--gray-600);
+      font-weight: 600;
+    }
+
+    .conflito-evento {
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--gray-800);
+      margin-bottom: 4px;
+      line-height: 1.35;
+    }
+
+    .conflito-linha {
+      font-size: 12px;
+      color: var(--gray-600);
+      line-height: 1.35;
+    }
+
+    .conflito-linha strong {
+      color: var(--gray-700);
+    }
+
+
+    /* ============================================
+       LOADING + SPINNER
+       ============================================ */
+    .spinner {
+      border: 3px solid var(--gray-200);
+      border-top: 3px solid var(--gold-500);
+      border-radius: 50%;
+      width: 40px;
+      height: 40px;
+      animation: spin 0.8s linear infinite;
+      margin: 0 auto 15px;
+    }
+
+    @keyframes spin {
+      0% { transform: rotate(0deg); }
+      100% { transform: rotate(360deg); }
+    }
+
+    /* ============================================
+       AUTOCOMPLETE
+       ============================================ */
+    .autocomplete-items {
+      position: absolute;
+      border: 1px solid var(--gray-200);
+      border-top: none;
+      z-index: 99;
+      top: 100%;
+      left: 0;
+      right: 0;
+      max-height: 200px;
+      overflow-y: auto;
+      background: white;
+      border-radius: 0 0 var(--radius-sm) var(--radius-sm);
+      box-shadow: 0 6px 16px rgba(10,22,40,0.1);
+    }
+
+    .autocomplete-items div {
+      padding: 10px 14px;
+      cursor: pointer;
+      border-bottom: 1px solid var(--gray-100);
+      font-size: 14px;
+      color: var(--gray-700);
+      transition: background 0.15s;
+    }
+
+    .autocomplete-items div:hover {
+      background: var(--gray-50);
+    }
+
+    .autocomplete-items div:last-child {
+      border-bottom: none;
+    }
+
+    .autocomplete-items .autocomplete-status {
+      color: var(--gray-500);
+      cursor: default;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 13px;
+    }
+
+    .autocomplete-items .autocomplete-status:hover {
+      background: transparent;
+    }
+
+    .ac-inline-spinner {
+      width: 12px;
+      height: 12px;
+      border-radius: 50%;
+      border: 2px solid rgba(15,26,46,0.2);
+      border-top-color: var(--navy-500);
+      animation: spin 0.8s linear infinite;
+      flex-shrink: 0;
+    }
+
+    /* ============================================
+       INFO BADGE
+       ============================================ */
+    .info-badge {
+      display: inline-block;
+      background: rgba(212,168,83,0.1);
+      color: var(--gold-600);
+      padding: 10px 14px;
+      border-radius: var(--radius-sm);
+      font-size: 13px;
+      font-weight: 500;
+      margin-top: 10px;
+      border: 1px solid rgba(212,168,83,0.2);
+      line-height: 1.5;
+    }
+
+    @media (max-width: 767px) {
+      .form-section {
+        border-radius: 14px;
+        padding: 18px 14px;
+      }
+      .form-row-3 > .form-group {
+        margin-bottom: 14px;
+      }
+      .form-row-3 > .form-group:last-child {
+        margin-bottom: 0;
+      }
+      input, select, textarea {
+        min-height: 50px;
+      }
+      textarea {
+        min-height: 96px;
+      }
+      #formEvento > .actions {
+        position: sticky;
+        bottom: calc(var(--nav-height) + 8px);
+        z-index: 55;
+        padding: 12px;
+        margin-top: 10px;
+        border: 1px solid var(--gray-200);
+        box-shadow: var(--shadow-md);
+      }
+      .modal {
+        align-items: flex-start;
+        padding: max(14px, env(safe-area-inset-top)) 12px 12px;
+      }
+      .modal-content {
+        width: 100%;
+        max-height: calc(100dvh - 28px - env(safe-area-inset-top));
+        margin: clamp(8px, 6vh, 40px) auto 0;
+      }
+      .modal .actions {
+        position: static;
+        bottom: auto;
+        z-index: auto;
+        padding: 0;
+        margin-top: 16px;
+        box-shadow: none;
+        border: 0;
+        border-top: 1px solid var(--gray-200);
+      }
+      .btn {
+        font-size: 13px;
+      }
+    }
+
+    /* ============================================
+       TIPO INDICATORS
+       ============================================ */
+    .tipo-indicator {
+      display: inline-flex;
+      align-items: center;
+      padding: 4px 10px;
+      border-radius: 6px;
+      font-size: 11px;
+      font-weight: 700;
+      margin-left: 10px;
+      letter-spacing: 0.3px;
+      text-transform: uppercase;
+    }
+
+    .tipo-evento {
+      background: rgba(16,185,129,0.1);
+      color: #065f46;
+    }
+
+    .tipo-reuniao {
+      background: rgba(59,130,246,0.1);
+      color: #1e40af;
+    }
+
+    .tipo-bloqueio {
+      background: rgba(239,68,68,0.08);
+      color: #991b1b;
+    }
+
+    .tipo-reserva {
+      background: rgba(245,158,11,0.12);
+      color: #9a3412;
+    }
+
+    .tipo-compromisso {
+      background: rgba(124,58,237,0.10);
+      color: #6d28d9;
+    }
+    /* ============================================
+   TOGGLE SWITCH
+   ============================================ */
+.toggle-switch {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  cursor: pointer;
+  user-select: none;
+}
+
+.toggle-switch input {
+  display: none;
+}
+
+.toggle-slider {
+  position: relative;
+  width: 44px;
+  height: 24px;
+  background: var(--gray-300);
+  border-radius: 999px;
+  transition: background 0.25s;
+}
+
+.toggle-slider::before {
+  content: "";
+  position: absolute;
+  width: 18px;
+  height: 18px;
+  top: 3px;
+  left: 3px;
+  background: white;
+  border-radius: 50%;
+  box-shadow: 0 2px 4px rgba(0,0,0,0.15);
+  transition: transform 0.25s;
+}
+
+.toggle-switch input:checked + .toggle-slider {
+  background: var(--navy-600);
+}
+
+.toggle-switch input:checked + .toggle-slider::before {
+  transform: translateX(20px);
+}
+
+.toggle-text {
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--gray-700);
+}
+
+#campoEventoMultiDias.checkbox-group {
+  background: var(--surface-1);
+  border-color: var(--gray-200);
+  border-radius: 12px;
+  padding: 12px 14px;
+  margin-top: 8px;
+}
+
+#campoEventoMultiDias .toggle-text {
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--gray-600);
+}
+  </style>
+  <link rel="stylesheet" href="header-profile.css?v=20260728c"/>
+  <script src="header-profile.js?v=20260728c" defer></script>
+</head>
+<body>
+  <!-- Global Header -->
+  <div class="global-header">
+    <a class="global-header-brand" onclick="window.location.href='index.html?menu=1'" title="Voltar ao Início">
+      <div class="global-header-back">
+        <i data-lucide="arrow-left"></i>
+      </div>
+      <div class="global-header-title">
+        <i data-lucide="plus-circle"></i>
+        <span>Novo Registro</span>
+      </div>
+    </a>
+    <div class="global-header-actions">
+      <div class="global-header-user">
+        <div class="global-header-avatar" id="ghAvatar">--</div>
+        <div class="global-header-name" id="ghName"></div>
+      </div>
+      <button class="global-header-logout" onclick="Auth.logout()" title="Sair">
+        <i data-lucide="log-out"></i>
+      </button>
+    </div>
+  </div>
+
+  <div id="overlay" class="overlay">
+    <div class="overlay-box">
+      <div id="spinner" class="spinner"></div>
+      <div id="overlayText" class="overlay-text">Processando...</div>
+    </div>
+  </div>
+  <div class="container">
+    <div class="header">
+      <h1>➕ Novo Registro</h1>
+      <p>Evento • Reunião • Bloqueio de Data</p>
+    </div>
+    <div id="alertContainer" class="alert-global-container"></div>
+    
+    <div class="form-container">
+      <form id="formEvento" onsubmit="return false;">
+        <!-- SEÇÃO: TIPO DE REGISTRO -->
+        <div class="form-section">
+          <div class="section-title">
+            <i data-lucide="target"></i>
+            Tipo de Registro
+            <span id="tipoIndicator" class="tipo-indicator tipo-evento">EVENTO</span>
+          </div>
+          
+          <div class="form-group">
+            <label class="required">O que deseja cadastrar?</label>
+            <div class="tipo-registro-select-wrap">
+              <select id="tipoRegistro" required onchange="alterarTipoRegistro()">
+                <option value="Evento">Evento (com dados financeiros)</option>
+                <option value="Reserva">Reserva (pré-agendamento sem financeiro)</option>
+                <option value="Reunião">Reunião (sem cobrança)</option>
+                <option value="Bloqueio">Bloqueio de Data (férias, etc)</option>
+                <option value="Compromisso">Compromisso profissional (sem financeiro)</option>
+              </select>
+            </div>
+            <div class="tipo-chips" id="tipoRegistroChips" role="tablist" aria-label="Tipo de registro">
+              <button type="button" class="tipo-chip active" data-value="Evento" onclick="selecionarTipoRegistroChip('Evento')">Evento</button>
+              <button type="button" class="tipo-chip" data-value="Reserva" onclick="selecionarTipoRegistroChip('Reserva')">Reserva</button>
+              <button type="button" class="tipo-chip" data-value="Reunião" onclick="selecionarTipoRegistroChip('Reunião')">Reunião</button>
+              <button type="button" class="tipo-chip" data-value="Bloqueio" onclick="selecionarTipoRegistroChip('Bloqueio')">Bloqueio</button>
+              <button type="button" class="tipo-chip" data-value="Compromisso" onclick="selecionarTipoRegistroChip('Compromisso')">Compromisso</button>
+            </div>
+          </div>
+          
+          <div id="infoBloqueio" class="info-badge" style="display: none;">
+            ℹ️ Bloqueios não possuem dados financeiros - apenas data e motivo
+          </div>
+          
+          <div id="infoReuniao" class="info-badge" style="display: none;">
+            ℹ️ Reuniões não geram comissões nem valores - são apenas compromissos
+          </div>
+
+          <div id="infoReserva" class="info-badge" style="display: none;">
+            ℹ️ Reservas são pré-agendamentos sem financeiro até conversão para Evento
+          </div>
+
+          <div id="infoCompromisso" class="info-badge" style="display: none;">
+            ℹ️ Compromissos são atividades profissionais confirmadas sem cobrança, comissão ou folha de custos
+          </div>
+        </div>
+        
+        <!-- SEÇÃO: INFORMAÇÕES BÁSICAS -->
+        <div class="form-section">
+          <div class="section-title">
+            <i data-lucide="calendar-days"></i>
+            Informações Básicas
+          </div>
+
+          <div id="campoNomeEventoCadastro" class="form-group" style="display:none">
+            <label for="nomeEvento" class="required">Nome do Evento</label>
+            <input type="text" id="nomeEvento" maxlength="180" placeholder="Ex: Nome dos noivos">
+          </div>
+          
+          <!-- EVENTO: Tipo de evento -->
+          <div id="campoTipoEvento" class="form-group">
+            <label for="tipoEvento" id="labelTipoEventoCadastro" class="required">Tipo de Evento</label>
+            <select id="tipoEvento">
+              <option value="">Selecione...</option>
+              <option value="Casamento">Casamento</option>
+              <option value="Aniversário">Aniversário</option>
+              <option value="Formatura">Formatura</option>
+              <option value="Corporativo">Corporativo</option>
+              <option value="Festa">Festa</option>
+              <option value="Outro">Outro</option>
+            </select>
+          </div>
+          
+          <!-- BLOQUEIO/REUNIÃO: Motivo -->
+          <div id="campoMotivo" class="form-group" style="display: none;">
+            <label for="motivo" class="required">Motivo</label>
+            <div id="motivoReuniaoPresetWrap" style="display:none; margin-bottom:8px;">
+              <select id="motivoReuniaoPreset">
+                <option value="">Selecione o motivo...</option>
+              </select>
+            </div>
+            <div id="motivoReuniaoOutroWrap" style="display:none; margin-bottom:8px;">
+              <input type="text" id="motivoReuniaoOutro" placeholder="Descreva o motivo da reunião">
+            </div>
+            <div id="motivoReservaPresetWrap" style="display:none; margin-bottom:8px;">
+              <select id="motivoReservaPreset">
+                <option value="">Selecione o motivo...</option>
+              </select>
+            </div>
+            <div id="motivoReservaOutroWrap" style="display:none; margin-bottom:8px;">
+              <input type="text" id="motivoReservaOutro" placeholder="Descreva o motivo da reserva">
+            </div>
+            <div id="motivoTextoWrap">
+              <input type="text" id="motivo" placeholder="">
+            </div>
+          </div>
+
+          <div id="campoProjeto" class="form-group">
+            <label for="projeto">Projeto/Formação</label>
+            <select id="projeto">
+              <option value="">Carregando...</option>
+            </select>
+          </div>
+
+          <div class="form-row-3">
+            <div class="form-group">
+              <label for="dataEvento" class="required">Data</label>
+              <input type="date" id="dataEvento" required onchange="verificarConflitos()">
+              <div id="alertaConflitos" style="display: none;"></div>
+
+              <!-- EVENTO: múltiplos dias (MESMO PADRÃO DA DURAÇÃO DO BLOQUEIO) -->
+              <div id="campoEventoMultiDias"
+     class="checkbox-group">
+  <label class="toggle-switch">
+    <input type="checkbox"
+           id="eventoMultiDias"
+           onchange="toggleDataFimEvento()">
+    <span class="toggle-slider"></span>
+    <span class="toggle-text">Evento com mais de um dia</span>
+  </label>
+</div>
+
+              <!-- Campo Data Fim (Evento multi-dia / Bloqueio) -->
+              <div id="campoDataFim" class="form-group" style="display: none; margin-top: 8px;">
+                <label for="dataFim">Data Fim (opcional)</label>
+                <input type="date" id="dataFim" onchange="verificarConflitos()">
+              </div>
+            </div>
+            
+            <div class="form-group">
+              <label for="horaInicio" id="labelHoraInicio" class="required">Hora de Início</label>
+              <input type="time" id="horaInicio">
+            </div>
+            
+            <div class="form-group">
+              <label for="duracao">Duração</label>
+              
+              <!-- Checkbox para bloqueio -->
+              <div id="checkboxDuracaoBloqueio" style="display: none; margin-bottom: 8px;">
+                <label style="display: flex; align-items: center; font-weight: normal; cursor: pointer;">
+                  <input type="checkbox" id="temDuracaoEspecifica" onchange="toggleDuracaoBloqueio()" style="margin-right: 8px; width: auto;">
+                  Tem duração/horário específico
+                </label>
+              </div>
+              
+              <select id="duracao">
+                <option value="">Carregando...</option>
+              </select>
+            </div>
+          </div>
+        </div>
+        
+        <!-- SEÇÃO: PESSOAS E LOCAL -->
+        <div id="secaoPessoasLocal" class="form-section">
+          <div class="section-title">
+            <i data-lucide="users"></i>
+            Pessoas e Local
+          </div>
+
+          <!-- CONTRATANTE -->
+          <div class="form-group">
+            <label for="contratante" id="labelContratante">Contratante (opcional)</label>
+            <div class="hybrid-field">
+              <input type="text" id="contratanteNome" placeholder="Digite o nome ou selecione">
+              <input type="hidden" id="idContratante">
+              <button type="button" id="btnNovoContratanteCadastro" class="add-new-btn" onclick="abrirModalContratante()">
+                ➕ Novo
+              </button>
+            </div>
+          </div>
+          
+          <!-- CERIMONIALISTA (só para eventos) -->
+          <div id="campoCerimonialista" class="form-group">
+            <label for="cerimonialista">Cerimonialista (opcional)</label>
+            <div class="hybrid-field">
+              <input type="text" id="cerimonialistaNome" placeholder="Digite o nome ou deixe em branco">
+              <input type="hidden" id="idCerimonialista">
+              <button type="button" class="add-new-btn" onclick="abrirModalCerimonialista()">
+                ➕ Novo
+              </button>
+            </div>
+          </div>
+          
+          <!-- LOCAL/ENDEREÇO -->
+          <div class="form-group">
+            <label for="local" id="labelLocal">Local</label>
+            <div class="hybrid-field">
+              <input type="text" id="localNome" placeholder="Digite o nome do local" >
+              <input type="hidden" id="idEndereco">
+              <button type="button" id="btnNovoLocalCadastro" class="add-new-btn" onclick="abrirModalEndereco()">
+                ➕ Novo
+              </button>
+            </div>
+          </div>
+        </div>
+        
+        <!-- SEÇÃO: VALORES (SÓ PARA EVENTOS) -->
+        <div id="secaoValores" class="form-section">
+          <div class="section-title">
+            <i data-lucide="wallet"></i>
+            Valores e Comissões
+          </div>
+          
+          <div class="form-row">
+            <div class="form-group">
+              <label for="valorTotal" class="required">Valor Total do Evento</label>
+              <input type="text" id="valorTotal" inputmode="decimal" autocomplete="off" placeholder="0,00">
+            </div>
+            
+            <div class="form-group">
+              <label for="idVendedor" class="required">Vendedor</label>
+              <select id="idVendedor">
+                <option value="">Carregando...</option>
+              </select>
+            </div>
+          </div>
+          
+          <div class="form-row">
+            <div class="form-group">
+              <label for="comissaoTipo">Tipo de Comissão</label>
+              <select id="comissaoTipo" onchange="alterarTipoComissao()">
+                <option value="Padrão">Padrão</option>
+                <option value="Percentual">Percentual Customizado</option>
+                <option value="Fixo">Valor Fixo</option>
+                <option value="Sem Comissão">Sem Comissão</option>
+              </select>
+            </div>
+            
+            <div class="form-group" id="campoValorComissao">
+              <label for="comissaoValor">Valor/Percentual</label>
+              <input type="text" id="comissaoValor" inputmode="decimal" autocomplete="off" placeholder="Ex: 10,00%">
+            </div>
+          </div>
+          
+          <!-- BV -->
+          <div class="form-group">
+            <label for="parceiroBV">Parceiro BV (opcional)</label>
+            <div class="hybrid-field">
+              <select id="idBV">
+                <option value="">Sem parceiro BV</option>
+              </select>
+              <button type="button" class="add-new-btn" onclick="abrirModalParceiroBV()">
+                ➕ Novo
+              </button>
+            </div>
+          </div>
+          
+          <div class="form-group">
+            <label for="valorBV">Valor BV</label>
+            <input type="text" id="valorBV" inputmode="decimal" autocomplete="off" placeholder="0,00">
+          </div>
+          
+          <!-- NOTA FISCAL -->
+          <div class="checkbox-group">
+            <input type="checkbox" id="temNF">
+            <label for="temNF" style="margin: 0;" id="labelNF">Emitir Nota Fiscal (carregando...)</label>
+          </div>
+        </div>
+        
+        <!-- SEÇÃO: INFORMAÇÕES ADICIONAIS -->
+        <div id="secaoInformacoesAdicionais" class="form-section">
+          <div class="section-title">
+            <i data-lucide="file-text"></i>
+            Informações Adicionais
+          </div>
+          
+          <div id="campoObservacoes" class="form-group">
+            <label for="observacoes">Observações</label>
+            <textarea id="observacoes" placeholder="Informações adicionais..."></textarea>
+          </div>
+        </div>
+
+        <div id="propostaVinculoCadastro" class="form-section proposta-vinculo-box" hidden>
+          <div class="section-title">
+            <i data-lucide="link-2"></i>
+            Proposta relacionada
+          </div>
+          <div id="propostaVinculoCadastroEstado" class="proposta-vinculo-estado">
+            A verificação acontece em segundo plano e não interfere no cadastro.
+          </div>
+          <div id="propostaVinculoCadastroLista" class="proposta-vinculo-lista"></div>
+          <div class="proposta-vinculo-manual">
+            <input id="buscaManualPropostaCadastro" type="search" placeholder="Buscar por número, parte do nome ou telefone">
+            <button type="button" onclick="buscarPropostaManualCadastro_()">Buscar proposta</button>
+          </div>
+        </div>
+        
+        <!-- AÇÕES -->
+        <div class="actions">
+          <button type="button" class="btn btn-secondary" onclick="window.location.href='index.html?menu=1'">
+            Cancelar
+          </button>
+          <button type="submit" class="btn btn-primary" onclick="salvarEvento()">
+            💾 Salvar
+          </button>
+        </div>
+      </form>
+      
+    </div>
+  </div>
+
+  <style>
+    .proposta-vinculo-box{border:1px solid #dbe5f2;background:linear-gradient(180deg,#fff,#f8fbff)}
+    .proposta-vinculo-estado{font-size:13px;color:#64748b;line-height:1.45}
+    .proposta-vinculo-lista{display:grid;gap:10px;margin-top:12px}
+    .proposta-vinculo-item{border:1px solid #dbe5f2;border-radius:14px;padding:12px;background:#fff;display:grid;gap:9px}
+    .proposta-vinculo-item.selecionada{border-color:#0f766e;box-shadow:0 0 0 2px rgba(15,118,110,.12)}
+    .proposta-vinculo-topo{display:flex;justify-content:space-between;gap:10px;align-items:flex-start}
+    .proposta-vinculo-topo strong{color:#172033}
+    .proposta-vinculo-numero,.proposta-vinculo-confianca{font-size:11px;font-weight:800;border-radius:999px;padding:5px 8px;background:#eef4ff;color:#1d4f91;white-space:nowrap}
+    .proposta-vinculo-meta{font-size:12px;color:#64748b;line-height:1.5}
+    .proposta-vinculo-acoes{display:flex;gap:8px;flex-wrap:wrap}
+    .proposta-vinculo-acoes button{border:1px solid #cbd5e1;background:#fff;color:#1e293b;border-radius:10px;padding:8px 11px;font-weight:700;cursor:pointer}
+    .proposta-vinculo-acoes button.primary{background:#0f2a57;color:#fff;border-color:#0f2a57}
+    .proposta-vinculo-manual{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;margin-top:13px;padding-top:13px;border-top:1px solid #e2e8f0}
+    .proposta-vinculo-manual input{margin:0}
+    .proposta-vinculo-manual button{border:1px solid #cbd5e1;background:#fff;color:#1e293b;border-radius:10px;padding:9px 12px;font-weight:800;cursor:pointer}
+    @media(max-width:640px){.proposta-vinculo-manual{grid-template-columns:1fr}.proposta-vinculo-manual button{width:100%}}
+  </style>
+  
+  <!-- MODAIS (mantidos do código anterior) -->
+  <div id="modalContratante" class="modal">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h3>➕ Novo Contratante</h3>
+        <button class="close-modal" onclick="fecharModal('modalContratante')">×</button>
+      </div>
+      
+      <div id="alertContratante"></div>
+      
+      <div class="form-group">
+        <label for="nomeContratante" class="required">Nome Completo / Razão Social</label>
+        <input type="text" id="nomeContratante" required>
+      </div>
+
+      <div class="form-group">
+        <label for="tipoPessoaContratante">Tipo de Pessoa (opcional)</label>
+        <select id="tipoPessoaContratante">
+          <option value="">Não informado</option>
+          <option value="PF">Pessoa física</option>
+          <option value="PJ">Pessoa jurídica</option>
+        </select>
+      </div>
+      
+      <div class="form-group">
+        <label for="telefoneContratante">Telefone (opcional)</label>
+        <input type="tel" id="telefoneContratante" placeholder="(85) 99999-9999">
+      </div>
+      
+      <div class="form-group">
+        <label for="emailContratante">E-mail (opcional)</label>
+        <input type="email" id="emailContratante">
+      </div>
+      
+      <div class="form-group">
+        <label for="cpfCnpjContratante">CPF/CNPJ (opcional)</label>
+        <input type="text" id="cpfCnpjContratante" placeholder="000.000.000-00 ou 00.000.000/0000-00">
+      </div>
+
+      <div class="form-group">
+        <label for="representanteContratante">Representante Legal (opcional)</label>
+        <input type="text" id="representanteContratante" placeholder="Quando o contratante for empresa">
+      </div>
+
+      <div class="form-group">
+        <label for="enderecoContratante">Endereço Completo (opcional)</label>
+        <input type="text" id="enderecoContratante" placeholder="Rua, número, complemento, bairro, cidade e estado">
+      </div>
+      
+      <div class="actions">
+        <button type="button" class="btn btn-secondary" onclick="fecharModal('modalContratante')">
+          Cancelar
+        </button>
+        <button type="button" id="btnSalvarContratante" class="btn btn-primary" onclick="salvarContratante()">
+          💾 Salvar
+        </button>
+      </div>
+    </div>
+  </div>
+  
+  <!-- MODAL CERIMONIALISTA -->
+  <div id="modalCerimonialista" class="modal">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h3>➕ Novo Cerimonialista</h3>
+        <button class="close-modal" onclick="fecharModal('modalCerimonialista')">×</button>
+      </div>
+      
+      <div id="alertCerimonialista"></div>
+      
+      <div class="form-group">
+        <label for="nomeCerimonialista" class="required">Nome</label>
+        <input type="text" id="nomeCerimonialista" required>
+      </div>
+      
+      <div class="form-group">
+        <label for="telefoneCerimonialista">Telefone</label>
+        <input type="tel" id="telefoneCerimonialista">
+      </div>
+      
+      <div class="form-group">
+        <label for="empresaCerimonialista">Empresa</label>
+        <input type="text" id="empresaCerimonialista">
+      </div>
+      
+      <div class="actions">
+        <button type="button" class="btn btn-secondary" onclick="fecharModal('modalCerimonialista')">
+          Cancelar
+        </button>
+        <button type="button" id="btnSalvarCerimonialista" class="btn btn-primary" onclick="salvarCerimonialista()">
+          💾 Salvar
+        </button>
+      </div>
+    </div>
+  </div>
+  
+  <!-- MODAL ENDEREÇO -->
+  <div id="modalEndereco" class="modal">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h3>➕ Novo Local/Endereço</h3>
+        <button class="close-modal" onclick="fecharModal('modalEndereco')">×</button>
+      </div>
+      
+      <div id="alertEndereco"></div>
+      
+      <div class="form-group">
+        <label for="nomeLocal" class="required">Nome do Local</label>
+        <input type="text" id="nomeLocal" placeholder="Ex: Espaço Flor de Lis" required>
+      </div>
+      
+      <div class="form-group">
+        <label for="enderecoCompleto">Endereço Completo</label>
+        <textarea id="enderecoCompleto" placeholder="Rua, número, bairro..."></textarea>
+      </div>
+      
+      <div class="form-row">
+        <div class="form-group">
+          <label for="cidadeLocal">Cidade</label>
+          <input type="text" id="cidadeLocal" placeholder="Fortaleza">
+        </div>
+        
+        <div class="form-group">
+          <label for="estadoLocal">Estado</label>
+          <select id="estadoLocal">
+            <option value="">Selecione...</option>
+            <option value="AC">AC</option>
+            <option value="AL">AL</option>
+            <option value="AP">AP</option>
+            <option value="AM">AM</option>
+            <option value="BA">BA</option>
+            <option value="CE" selected>CE</option>
+            <option value="DF">DF</option>
+            <option value="ES">ES</option>
+            <option value="GO">GO</option>
+            <option value="MA">MA</option>
+            <option value="MT">MT</option>
+            <option value="MS">MS</option>
+            <option value="MG">MG</option>
+            <option value="PA">PA</option>
+            <option value="PB">PB</option>
+            <option value="PR">PR</option>
+            <option value="PE">PE</option>
+            <option value="PI">PI</option>
+            <option value="RJ">RJ</option>
+            <option value="RN">RN</option>
+            <option value="RS">RS</option>
+            <option value="RO">RO</option>
+            <option value="RR">RR</option>
+            <option value="SC">SC</option>
+            <option value="SP">SP</option>
+            <option value="SE">SE</option>
+            <option value="TO">TO</option>
+          </select>
+        </div>
+      </div>
+      
+      <div class="form-group">
+        <label for="linkMaps">Link Google Maps</label>
+        <input type="url" id="linkMaps" placeholder="https://maps.google.com/...">
+      </div>
+      
+      <div class="form-group">
+        <label for="obsEndereco">Observações</label>
+        <textarea id="obsEndereco" placeholder="Informações adicionais sobre o local..."></textarea>
+      </div>
+      
+      <div class="actions">
+        <button type="button" class="btn btn-secondary" onclick="fecharModal('modalEndereco')">
+          Cancelar
+        </button>
+        <button type="button" id="btnSalvarEndereco" class="btn btn-primary" onclick="salvarEndereco()">
+          💾 Salvar
+        </button>
+      </div>
+    </div>
+  </div>
+  
+  <!-- MODAL PARCEIRO BV -->
+  <div id="modalParceiroBV" class="modal">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h3>➕ Novo Parceiro BV</h3>
+        <button class="close-modal" onclick="fecharModal('modalParceiroBV')">×</button>
+      </div>
+      
+      <div id="alertParceiroBV"></div>
+      
+      <div class="form-group">
+        <label for="nomeParceiroBV" class="required">Nome</label>
+        <input type="text" id="nomeParceiroBV" required>
+      </div>
+      
+      <div class="form-group">
+        <label for="telefoneParceiroBV">Telefone</label>
+        <input type="tel" id="telefoneParceiroBV">
+      </div>
+      
+      <div class="form-group">
+        <label for="tipoParceiroBV">Tipo</label>
+        <select id="tipoParceiroBV">
+          <option value="BV">BV</option>
+          <option value="Indicação">Indicação</option>
+          <option value="Parceria">Parceria</option>
+        </select>
+      </div>
+      
+      <div class="actions">
+        <button type="button" class="btn btn-secondary" onclick="fecharModal('modalParceiroBV')">
+          Cancelar
+        </button>
+        <button type="button" id="btnSalvarParceiroBV" class="btn btn-primary" onclick="salvarParceiroBV()">
+          💾 Salvar
+        </button>
+      </div>
+    </div>
+  </div>
+  
+  <script>
+    function loading(texto) {
+      const overlay = document.getElementById('overlay');
+      document.getElementById('overlayText').textContent = texto || 'Processando...';
+      document.getElementById('spinner').style.display = 'block';
+      overlay.classList.add('active', 'overlay-loading');
+    }
+
+    function escapeHtmlSimples_(s) {
+      return String(s == null ? '' : s)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+
+    let ultimoEventoCriadoParaContrato_ = '';
+    let contratosAtivoCadastro_ = false;
+
+    function irPosCadastro_(destino) {
+      if (destino === 'contrato' && ultimoEventoCriadoParaContrato_) {
+        window.location.href = 'contratos.html?evento=' + encodeURIComponent(ultimoEventoCriadoParaContrato_) + '&novo=1';
+        return;
+      }
+      if (destino === 'agenda') {
+        window.location.href = 'agenda.html';
+        return;
+      }
+      if (destino === 'novo') {
+        window.location.href = 'cadastro-evento.html';
+        return;
+      }
+      window.location.href = 'index.html?menu=1';
+    }
+
+    function sucesso(titulo, msg, callback, opcoes) {
+      const permitirContrato = contratosAtivoCadastro_ && !!(opcoes && opcoes.idEvento && opcoes.tipoRegistro === 'Evento');
+      ultimoEventoCriadoParaContrato_ = permitirContrato ? String(opcoes.idEvento) : '';
+      document.getElementById('overlay').classList.remove('overlay-loading');
+      document.getElementById('spinner').style.display = 'none';
+      document.getElementById('overlayText').innerHTML = `
+        <div style="display:flex;justify-content:center;margin-bottom:10px;">
+          <i data-lucide="circle-check" style="width:46px;height:46px;color:#10b981;"></i>
+        </div>
+        <h3 style="color:#10b981;margin:0 0 8px 0;font-size:18px;">${escapeHtmlSimples_(titulo)}</h3>
+        <p style="color:#64748b;font-size:14px;margin:0 0 14px 0;">${escapeHtmlSimples_(msg || '')}</p>
+        <div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;">
+          ${permitirContrato ? `<button type="button" class="btn btn-primary" style="grid-column:1 / -1;display:inline-flex;align-items:center;justify-content:center;gap:6px;" onclick="irPosCadastro_('contrato')">
+            <i data-lucide="file-signature" style="width:16px;height:16px;"></i> Criar contrato deste evento
+          </button>` : ''}
+          <button type="button" class="btn btn-secondary" style="display:inline-flex;align-items:center;justify-content:center;gap:6px;" onclick="irPosCadastro_('novo')">
+            <i data-lucide="plus-circle" style="width:16px;height:16px;"></i> Cadastrar outro
+          </button>
+          <button type="button" class="btn btn-secondary" style="display:inline-flex;align-items:center;justify-content:center;gap:6px;" onclick="irPosCadastro_('agenda')">
+            <i data-lucide="calendar-days" style="width:16px;height:16px;"></i> Ver agenda
+          </button>
+          <button type="button" class="btn btn-primary" style="grid-column:1 / -1;justify-self:center;display:inline-flex;align-items:center;justify-content:center;gap:6px;" onclick="irPosCadastro_('menu')">
+          <i data-lucide="house" style="width:16px;height:16px;"></i> Menu
+        </button>
+        </div>
+      `;
+      if (window.lucide) window.lucide.createIcons();
+      if (callback) callback();
+    }
+
+    function fecharLoading() {
+      document.getElementById('overlay').classList.remove('active', 'overlay-loading');
+      document.getElementById('overlayText').textContent = 'Processando...';
+      document.getElementById('spinner').style.display = 'block';
+    }
+    // Dados globais
+    let perfilUsuario = null;
+    let contratantes = [];
+    let cerimonialistas = [];
+    let enderecos = [];
+    let vendedores = [];
+    let parceirosBV = [];
+    const MOTIVOS_REUNIAO_PADRAO_FALLBACK = [
+      'Reunião Geral',
+      'Reunião de Repertório',
+      'Reunião Suê',
+      'Reunião Fernando',
+      'Reunião Final'
+    ];
+    const MOTIVOS_RESERVA_PADRAO_FALLBACK = [
+      'Aguardando Confirmação',
+      'Proposta Enviada',
+      'Em Negociação',
+      'Pré-Reserva',
+      'A Definir',
+      'Aguardando Pagamento de Sinal',
+      'Sinal Recebido - Aguardando Contrato',
+      'Aguardando Retorno do Cliente',
+      'Data em Análise',
+      'Pendente de Aprovação Interna'
+    ];
+    let motivosReuniaoPadrao = [...MOTIVOS_REUNIAO_PADRAO_FALLBACK];
+    let motivosReservaPadrao = [...MOTIVOS_RESERVA_PADRAO_FALLBACK];
+    let tiposEventoPadrao = [];
+    let tiposCompromissoPadrao = [
+      'Participação', 'Entrevista', 'Gravação', 'Ensaio', 'Evento promocional',
+      'Viagem profissional', 'Reunião externa', 'Outro'
+    ];
+
+    function popularTiposDoRegistroCadastro_(tipo, valorAtual) {
+      const select = document.getElementById('tipoEvento');
+      if (!select) return;
+      const lista = tipo === 'Compromisso' ? tiposCompromissoPadrao : tiposEventoPadrao;
+      select.innerHTML = '<option value="">Selecione...</option>';
+      (lista || []).forEach(function (item) {
+        const valor = String(item || '').trim();
+        if (!valor) return;
+        const option = document.createElement('option');
+        option.value = valor;
+        option.textContent = valor;
+        select.appendChild(option);
+      });
+      if (valorAtual && !Array.from(select.options).some(function (o) { return o.value === valorAtual; })) {
+        select.add(new Option(valorAtual, valorAtual));
+      }
+      select.value = valorAtual || '';
+    }
+
+    function parseListaConfigCadastro_(valor) {
+      return String(valor || '')
+        .split(/[\n,;|]/)
+        .map(s => s.trim())
+        .filter(Boolean);
+    }
+
+    function normalizarMotivoReuniaoCadastro_(texto) {
+      const base = String(texto || '').trim();
+      if (!base) return '';
+      if (/^reuni[aã]o\b/i.test(base)) return base;
+      return `Reunião - ${base}`;
+    }
+
+    function sincronizarMotivoReuniaoCadastro_() {
+      const tipo = String(document.getElementById('tipoRegistro')?.value || '').trim();
+      if (tipo !== 'Reunião') return;
+      const select = document.getElementById('motivoReuniaoPreset');
+      const outro = document.getElementById('motivoReuniaoOutro');
+      const inputMotivo = document.getElementById('motivo');
+      if (!select || !outro || !inputMotivo) return;
+      const valorBase = select.value === '__OUTRO__'
+        ? String(outro.value || '').trim()
+        : String(select.value || '').trim();
+      inputMotivo.value = normalizarMotivoReuniaoCadastro_(valorBase);
+    }
+
+    function sincronizarMotivoReservaCadastro_() {
+      const tipo = String(document.getElementById('tipoRegistro')?.value || '').trim();
+      if (tipo !== 'Reserva') return;
+      const select = document.getElementById('motivoReservaPreset');
+      const outro = document.getElementById('motivoReservaOutro');
+      const inputMotivo = document.getElementById('motivo');
+      if (!select || !outro || !inputMotivo) return;
+      const valorBase = select.value === '__OUTRO__'
+        ? String(outro.value || '').trim()
+        : String(select.value || '').trim();
+      inputMotivo.value = valorBase;
+    }
+
+    function popularMotivosReuniaoCadastro_(motivoAtual = '') {
+      const select = document.getElementById('motivoReuniaoPreset');
+      const outroWrap = document.getElementById('motivoReuniaoOutroWrap');
+      const outro = document.getElementById('motivoReuniaoOutro');
+      if (!select || !outroWrap || !outro) return;
+
+      const lista = (motivosReuniaoPadrao || []).filter(Boolean);
+      const motivoNormalizado = normalizarMotivoReuniaoCadastro_(motivoAtual);
+      select.innerHTML = '<option value="">Selecione o motivo...</option>';
+      lista.forEach((motivo) => {
+        const opt = document.createElement('option');
+        opt.value = motivo;
+        opt.textContent = motivo;
+        select.appendChild(opt);
+      });
+      const optOutro = document.createElement('option');
+      optOutro.value = '__OUTRO__';
+      optOutro.textContent = 'Outro...';
+      select.appendChild(optOutro);
+
+      const motivoNaLista = lista.find((item) =>
+        String(item).trim().toLocaleLowerCase('pt-BR') === motivoNormalizado.toLocaleLowerCase('pt-BR')
+      );
+      if (motivoNaLista) {
+        select.value = motivoNaLista;
+        outro.value = '';
+        outroWrap.style.display = 'none';
+      } else if (motivoNormalizado) {
+        select.value = '__OUTRO__';
+        outro.value = motivoNormalizado.replace(/^reuni[aã]o\b\s*[-:|–—]?\s*/i, '').trim();
+        outroWrap.style.display = 'block';
+      } else {
+        select.value = '';
+        outro.value = '';
+        outroWrap.style.display = 'none';
+      }
+      sincronizarMotivoReuniaoCadastro_();
+    }
+
+    async function carregarMotivosReuniaoPadraoCadastro_() {
+      try {
+        const bruto = await Auth.apiCall('obterConfig', { chave: 'REUNIAO_MOTIVOS_PADRAO' });
+        const lista = parseListaConfigCadastro_(bruto);
+        if (lista.length) motivosReuniaoPadrao = lista;
+      } catch (err) {
+        console.warn('Falha ao carregar REUNIAO_MOTIVOS_PADRAO, usando padrão.', err);
+      }
+      popularMotivosReuniaoCadastro_(document.getElementById('motivo')?.value || '');
+    }
+
+    function popularMotivosReservaCadastro_(motivoAtual = '') {
+      const select = document.getElementById('motivoReservaPreset');
+      const outroWrap = document.getElementById('motivoReservaOutroWrap');
+      const outro = document.getElementById('motivoReservaOutro');
+      if (!select || !outroWrap || !outro) return;
+
+      const lista = (motivosReservaPadrao || []).filter(Boolean);
+      const motivoNormalizado = String(motivoAtual || '').trim();
+      select.innerHTML = '<option value="">Selecione o motivo...</option>';
+      lista.forEach((motivo) => {
+        const opt = document.createElement('option');
+        opt.value = motivo;
+        opt.textContent = motivo;
+        select.appendChild(opt);
+      });
+      const optOutro = document.createElement('option');
+      optOutro.value = '__OUTRO__';
+      optOutro.textContent = 'Outro...';
+      select.appendChild(optOutro);
+
+      const motivoNaLista = lista.find((item) =>
+        String(item).trim().toLocaleLowerCase('pt-BR') === motivoNormalizado.toLocaleLowerCase('pt-BR')
+      );
+      if (motivoNaLista) {
+        select.value = motivoNaLista;
+        outro.value = '';
+        outroWrap.style.display = 'none';
+      } else if (motivoNormalizado) {
+        select.value = '__OUTRO__';
+        outro.value = motivoNormalizado;
+        outroWrap.style.display = 'block';
+      } else {
+        select.value = '';
+        outro.value = '';
+        outroWrap.style.display = 'none';
+      }
+      sincronizarMotivoReservaCadastro_();
+    }
+
+    async function carregarMotivosReservaPadraoCadastro_() {
+      try {
+        const bruto = await Auth.apiCall('obterConfig', { chave: 'RESERVA_MOTIVOS_PADRAO' });
+        const lista = parseListaConfigCadastro_(bruto);
+        if (lista.length) motivosReservaPadrao = lista;
+      } catch (err) {
+        console.warn('Falha ao carregar RESERVA_MOTIVOS_PADRAO, usando padrão.', err);
+      }
+      popularMotivosReservaCadastro_(document.getElementById('motivo')?.value || '');
+    }
+    
+    // Inicialização
+window.onload = function () {
+  carregarDados();
+  alterarTipoRegistro();
+  alterarTipoComissao();
+  configurarMascarasFinanceirasCadastro_();
+  Auth.apiCall('obterConfig', { chave: 'CONTRATOS_ATIVO' })
+    .then(v => { contratosAtivoCadastro_ = String(v).trim().toLowerCase() === 'true'; })
+    .catch(() => { contratosAtivoCadastro_ = false; });
+
+  try {
+    const email  = localStorage.getItem('pages_auth_email');
+    const perfil = localStorage.getItem('pages_auth_perfil');
+    const session = localStorage.getItem('pages_auth_session');
+
+    if (!email || !perfil || !session) {
+      mostrarAlertaGlobal('Sessão inválida. Faça login novamente.', 'error', { scroll: false, tempo: 2500 });
+      setTimeout(() => { window.location.href = 'index.html?menu=1'; }, 900);
+      return;
+    }
+
+    perfilUsuario = perfil;
+    aplicarPermissoesComissao(perfilUsuario);
+
+  } catch (e) {
+    console.error('Erro ao obter usuário logado:', e);
+  }
+};
+
+    function sincronizarTipoRegistroChips(tipo) {
+      const chips = document.querySelectorAll('#tipoRegistroChips .tipo-chip');
+      chips.forEach((chip) => {
+        chip.classList.toggle('active', chip.dataset.value === tipo);
+      });
+    }
+
+    function selecionarTipoRegistroChip(tipo) {
+      const select = document.getElementById('tipoRegistro');
+      if (!select) return;
+      select.value = tipo;
+      alterarTipoRegistro();
+    }
+    
+    // Alternar tipo de registro
+    function alterarTipoRegistro() {
+      const tipo = document.getElementById('tipoRegistro').value;
+      const indicator = document.getElementById('tipoIndicator');
+      sincronizarTipoRegistroChips(tipo);
+      
+      // Atualiza indicador
+      indicator.textContent = tipo.toUpperCase();
+      const tipoClasse = tipo.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+      indicator.className = 'tipo-indicator tipo-' + tipoClasse;
+      
+      // Mostra/oculta info
+      document.getElementById('infoBloqueio').style.display = tipo === 'Bloqueio' ? 'block' : 'none';
+      document.getElementById('infoReuniao').style.display = tipo === 'Reunião' ? 'block' : 'none';
+      document.getElementById('infoReserva').style.display = tipo === 'Reserva' ? 'block' : 'none';
+      document.getElementById('infoCompromisso').style.display = tipo === 'Compromisso' ? 'block' : 'none';
+      
+      // Campos específicos
+      const isEvento = tipo === 'Evento';
+      const isBloqueio = tipo === 'Bloqueio';
+      const isReuniao = tipo === 'Reunião';
+      const isReserva = tipo === 'Reserva';
+      const isCompromisso = tipo === 'Compromisso';
+      const campoNomeEventoCadastro = document.getElementById('campoNomeEventoCadastro');
+      const inputNomeEventoCadastro = document.getElementById('nomeEvento');
+      if (campoNomeEventoCadastro) campoNomeEventoCadastro.style.display = 'block';
+      if (inputNomeEventoCadastro) {
+        inputNomeEventoCadastro.required = true;
+        const rotulos = {
+          Evento: ['Nome do Evento', 'Ex: Nome dos noivos'],
+          Reserva: ['Nome do Evento / Reserva', 'Ex: Nome dos noivos'],
+          Bloqueio: ['Nome do Bloqueio', 'Ex: Viagem ou indisponibilidade'],
+          Compromisso: ['Nome do Compromisso', 'Ex: Ensaio da banda'],
+          'Reunião': ['Assunto / Evento relacionado', 'Ex: Nome do evento relacionado']
+        };
+        const cfgNome = rotulos[tipo] || ['Nome do Registro', 'Informe um nome'];
+        const labelNome = campoNomeEventoCadastro.querySelector('label[for="nomeEvento"]');
+        if (labelNome) labelNome.textContent = cfgNome[0];
+        inputNomeEventoCadastro.placeholder = cfgNome[1];
+      }
+      atualizarVisibilidadeVinculoPropostaCadastro_(true);
+      popularTiposDoRegistroCadastro_(tipo, '');
+      const labelTipoEventoCadastro = document.getElementById('labelTipoEventoCadastro');
+      if (labelTipoEventoCadastro) {
+        labelTipoEventoCadastro.textContent = isCompromisso ? 'Tipo de compromisso' : 'Tipo de Evento';
+      }
+
+      const campoEventoMultiDias = document.getElementById('campoEventoMultiDias');
+      
+      // Tipo de Evento vs Motivo
+      document.getElementById('campoTipoEvento').style.display = (isEvento || isReserva || isCompromisso) ? 'block' : 'none';
+      document.getElementById('campoMotivo').style.display = (isBloqueio || isReuniao || isReserva) ? 'block' : 'none';
+      
+      // Altera placeholder do motivo baseado no tipo
+      const labelMotivo = document.querySelector('label[for="motivo"]');
+      const campoMotivo = document.getElementById('motivo');
+      const motivoReuniaoPresetWrap = document.getElementById('motivoReuniaoPresetWrap');
+      const motivoReuniaoOutroWrap = document.getElementById('motivoReuniaoOutroWrap');
+      const motivoReservaPresetWrap = document.getElementById('motivoReservaPresetWrap');
+      const motivoReservaOutroWrap = document.getElementById('motivoReservaOutroWrap');
+      const motivoTextoWrap = document.getElementById('motivoTextoWrap');
+      const motivoReuniaoPreset = document.getElementById('motivoReuniaoPreset');
+      const motivoReservaPreset = document.getElementById('motivoReservaPreset');
+      if (isReuniao) {
+        if (labelMotivo) labelMotivo.textContent = 'Motivo da Reunião';
+        campoMotivo.placeholder = 'Motivo padronizado da reunião';
+        campoMotivo.readOnly = false;
+        motivoReuniaoPresetWrap.style.display = 'block';
+        motivoReservaPresetWrap.style.display = 'none';
+        motivoReservaOutroWrap.style.display = 'none';
+        motivoTextoWrap.style.display = 'none';
+        if (motivoReuniaoPreset) motivoReuniaoPreset.required = true;
+        if (motivoReservaPreset) motivoReservaPreset.required = false;
+        popularMotivosReuniaoCadastro_(campoMotivo.value);
+      } else if (isBloqueio) {
+        if (labelMotivo) labelMotivo.textContent = 'Motivo do Bloqueio';
+        campoMotivo.placeholder = 'Ex: Férias, Viagem, Manutenção, Folga...';
+        campoMotivo.readOnly = false;
+        motivoReuniaoPresetWrap.style.display = 'none';
+        motivoReuniaoOutroWrap.style.display = 'none';
+        motivoReservaPresetWrap.style.display = 'none';
+        motivoReservaOutroWrap.style.display = 'none';
+        motivoTextoWrap.style.display = 'block';
+        if (motivoReuniaoPreset) motivoReuniaoPreset.required = false;
+        if (motivoReservaPreset) motivoReservaPreset.required = false;
+      } else if (isReserva) {
+        if (labelMotivo) labelMotivo.textContent = 'Motivo/Status da Reserva';
+        campoMotivo.placeholder = 'Ex: Aguardando confirmação, proposta enviada, data em negociação...';
+        campoMotivo.readOnly = false;
+        motivoReuniaoPresetWrap.style.display = 'none';
+        motivoReuniaoOutroWrap.style.display = 'none';
+        motivoReservaPresetWrap.style.display = 'block';
+        motivoTextoWrap.style.display = 'none';
+        if (motivoReuniaoPreset) motivoReuniaoPreset.required = false;
+        if (motivoReservaPreset) motivoReservaPreset.required = true;
+        popularMotivosReservaCadastro_(campoMotivo.value);
+      } else {
+        motivoReuniaoPresetWrap.style.display = 'none';
+        motivoReuniaoOutroWrap.style.display = 'none';
+        motivoReservaPresetWrap.style.display = 'none';
+        motivoReservaOutroWrap.style.display = 'none';
+        motivoTextoWrap.style.display = 'block';
+        if (motivoReuniaoPreset) motivoReuniaoPreset.required = false;
+        if (motivoReservaPreset) motivoReservaPreset.required = false;
+      }
+      
+      // Campo Data Fim (só para bloqueios)
+      document.getElementById('campoDataFim').style.display = isBloqueio ? 'block' : 'none';
+
+      campoEventoMultiDias.style.display = (isEvento || isCompromisso) ? 'flex' : 'none';
+
+      if (!isEvento && !isCompromisso) {
+        document.getElementById('eventoMultiDias').checked = false;
+      }
+      // Limpar DATA_FIM e resetar conflitos ao trocar para REUNIÃO
+      if (isReuniao) {
+        document.getElementById('dataFim').value = '';
+        document.getElementById('campoDataFim').style.display = 'none';
+
+        // Reset visual e lógico do verificador
+        document.getElementById('alertaConflitos').style.display = 'none';
+
+        // Reexecuta verificação apenas com a data da reunião
+        setTimeout(() => verificarConflitos(), 0);
+      }
+      
+      // Projeto
+      document.getElementById('campoProjeto').style.display = (isEvento || isReserva) ? 'block' : 'none';
+      
+      // Cerimonialista
+      document.getElementById('campoCerimonialista').style.display = (isEvento || isReserva || isReuniao) ? 'block' : 'none';
+      
+      // BLOQUEIO: Esconde TODA seção de Pessoas e Local
+      document.getElementById('secaoPessoasLocal').style.display = isBloqueio ? 'none' : 'block';
+      const grupoContratanteCadastro = document.getElementById('contratanteNome')?.closest('.form-group');
+      if (grupoContratanteCadastro) grupoContratanteCadastro.style.display = isCompromisso ? 'none' : 'block';
+      const btnNovoContratanteCadastro = document.getElementById('btnNovoContratanteCadastro');
+      const btnNovoLocalCadastro = document.getElementById('btnNovoLocalCadastro');
+      if (btnNovoContratanteCadastro) {
+        btnNovoContratanteCadastro.style.display = (isReuniao || isCompromisso) ? 'none' : 'inline-flex';
+      }
+      if (btnNovoLocalCadastro) {
+        btnNovoLocalCadastro.style.display = isReuniao ? 'none' : 'inline-flex';
+      }
+      
+      // Seção de valores (SÓ EVENTO)
+      document.getElementById('secaoValores').style.display = isEvento ? 'block' : 'none';
+      
+      // Seção Informações Adicionais - apenas Evento
+      document.getElementById('secaoInformacoesAdicionais').style.display = (isEvento || isCompromisso) ? 'block' : 'none';
+      
+      // Altera label do contratante e controle required
+      const labelContratante = document.getElementById('labelContratante');
+
+      if (isEvento) {
+        labelContratante.innerHTML = 'Contratante';
+        labelContratante.classList.add('required');
+      } else if (isReserva) {
+        labelContratante.innerHTML = 'Contratante (opcional)';
+        labelContratante.classList.remove('required');
+      } else if (isReuniao) {
+        labelContratante.innerHTML = 'Cliente/Pessoa (opcional)';
+        labelContratante.classList.remove('required');
+      } else if (isCompromisso) {
+        labelContratante.innerHTML = 'Contratante';
+        labelContratante.classList.remove('required');
+      } else {
+        labelContratante.innerHTML = 'Responsável (opcional)';
+        labelContratante.classList.remove('required');
+      }
+
+      // Controle visual do label do local
+      const labelLocal = document.getElementById('labelLocal');
+      if (isEvento) {
+        labelLocal.classList.add('required');
+        labelLocal.textContent = 'Local';
+      } else {
+        labelLocal.classList.remove('required');
+        labelLocal.textContent = 'Local (opcional)';
+      }
+      
+      // Controle do campo duração e checkbox
+      const checkboxDuracao = document.getElementById('checkboxDuracaoBloqueio');
+      const selectDuracao = document.getElementById('duracao');
+      const labelDuracao = document.querySelector('label[for="duracao"]');
+      
+      if (isBloqueio) {
+        // Bloqueio: mostra checkbox, esconde select inicialmente
+        checkboxDuracao.style.display = 'block';
+        selectDuracao.style.display = 'none';
+        selectDuracao.required = false;
+        document.getElementById('temDuracaoEspecifica').checked = false;
+        selectDuracao.value = '';
+        labelDuracao.textContent = 'Duração (opcional)';
+      } else if (isReuniao || isReserva) {
+        // Reunião: mostra select, sem required
+        checkboxDuracao.style.display = 'none';
+        selectDuracao.style.display = 'block';
+        selectDuracao.required = false;
+        labelDuracao.textContent = 'Duração (opcional)';
+      } else {
+        // Evento: mostra select, com required
+        checkboxDuracao.style.display = 'none';
+        selectDuracao.style.display = 'block';
+        selectDuracao.required = true;
+        labelDuracao.innerHTML = 'Duração <span class="required"></span>';
+      }
+      
+      // Hora de início: obrigatória para Evento/Reunião, opcional para Bloqueio/Reserva
+      const labelHoraInicio = document.getElementById('labelHoraInicio');
+      const inputHoraInicio = document.getElementById('horaInicio');
+      const horaObrigatoria = (isEvento || isReuniao || isCompromisso);
+      inputHoraInicio.required = horaObrigatoria;
+      labelHoraInicio.classList.toggle('required', horaObrigatoria);
+      labelHoraInicio.textContent = horaObrigatoria ? 'Hora de Início' : 'Hora de Início (opcional)';
+
+      // Required nos campos
+      document.getElementById('tipoEvento').required = isEvento || isCompromisso;
+      document.getElementById('motivo').required = !isEvento && !isReuniao && !isReserva && !isCompromisso;
+      document.getElementById('valorTotal').required = isEvento;
+      document.getElementById('idVendedor').required = isEvento;
+
+      // Contratante e Local obrigatórios apenas para EVENTO
+      document.getElementById('contratanteNome').required = isEvento;
+      document.getElementById('localNome').required = isEvento;
+      if (isCompromisso) {
+        selectDuracao.required = true;
+        labelDuracao.innerHTML = 'Duração <span class="required"></span>';
+      }
+    }
+    
+    // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+    // VERIFICAÇÃO DE CONFLITOS DE AGENDA
+    // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+    // ID global para execuções do verificador de conflitos
+    let verificadorExecucaoId = 0;
+    let verificadorDebounceTimer = null;
+    let ultimaAssinaturaConflito = '';
+    let confirmacaoDataPassadaCadastro = '';
+
+    function obterInfoDataPassadaCadastro_(dataISO) {
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(String(dataISO || ''))) return null;
+      const data = new Date(dataISO + 'T12:00:00');
+      const hoje = new Date();
+      hoje.setHours(12, 0, 0, 0);
+      if (data.getTime() >= hoje.getTime()) return null;
+      return {
+        iso: dataISO,
+        formatada: formatarDataBRTexto(dataISO),
+        dias: Math.max(1, Math.round((hoje.getTime() - data.getTime()) / 86400000))
+      };
+    }
+
+    function avisoDataPassadaCadastroHtml_(dataISO) {
+      const info = obterInfoDataPassadaCadastro_(dataISO);
+      if (!info) return '';
+      return `
+        <div class="conflitos-wrap warn">
+          <div class="conflitos-header">
+            <i data-lucide="calendar-alert"></i>
+            <span>Esta data já passou</span>
+          </div>
+          <div class="conflitos-lista">
+            <div class="conflito-item">
+              Confira a data e principalmente o ano: <strong>${escaparHtml(info.formatada)}</strong> foi há ${info.dias} dia${info.dias === 1 ? '' : 's'}.
+            </div>
+          </div>
+        </div>`;
+    }
+    
+    /**
+     * Calcula hora final baseado na hora de início e duração
+     */
+    function calcularHoraFinal(horaInicio, duracao) {
+      if (!horaInicio || !duracao) return null;
+      
+      // Parse da hora de início (formato HH:MM)
+      const [horas, minutos] = horaInicio.split(':').map(Number);
+      
+      // Parse da duração (pode ser número em minutos ou string "2h", "1h30")
+      let duracaoMinutos = 0;
+      
+      if (typeof duracao === 'number') {
+        // Já está em minutos
+        duracaoMinutos = duracao;
+      } else if (typeof duracao === 'string') {
+        // Tenta converter de string
+        if (duracao.includes('h')) {
+          // Formato "2h" ou "2h30"
+          const partes = duracao.toLowerCase().split('h');
+          duracaoMinutos = parseInt(partes[0]) * 60;
+          if (partes[1]) {
+            duracaoMinutos += parseInt(partes[1]) || 0;
+          }
+        } else {
+          // Pode ser número como string "120"
+          duracaoMinutos = parseInt(duracao) || 0;
+        }
+      }
+      
+      // Calcula hora final
+      const horaInicioMinutos = horas * 60 + minutos;
+      const horaFinalMinutos = horaInicioMinutos + duracaoMinutos;
+      
+      const totalNoDia = ((horaFinalMinutos % (24 * 60)) + (24 * 60)) % (24 * 60);
+      const horaFinal = Math.floor(totalNoDia / 60);
+      const minutoFinal = totalNoDia % 60;
+      
+      return `${String(horaFinal).padStart(2, '0')}:${String(minutoFinal).padStart(2, '0')}`;
+    }
+    
+    /**
+     * Converte minutos para formato legível
+     */
+    function formatarDuracao(minutos) {
+      if (!minutos) return '';
+      
+      const horas = Math.floor(minutos / 60);
+      const mins = minutos % 60;
+      
+      if (mins === 0) return `${horas}h`;
+      return `${horas}h${mins}`;
+    }
+    
+    function verificarConflitos() {
+      // Debounce evita chamadas instáveis durante seleção de data no mobile
+      if (verificadorDebounceTimer) clearTimeout(verificadorDebounceTimer);
+      verificadorDebounceTimer = setTimeout(executarVerificacaoConflitos_, 220);
+    }
+
+    function executarVerificacaoConflitos_() {
+      const alertaConflitos = document.getElementById('alertaConflitos');
+      const dataInicio = String(document.getElementById('dataEvento').value || '').trim();
+      const dataFimCampo = document.getElementById('dataFim');
+      const dataFimValor = String(dataFimCampo?.value || '').trim();
+      const tipoRegistro = document.getElementById('tipoRegistro').value;
+      const eventoMultiDias = !!document.getElementById('eventoMultiDias')?.checked;
+
+      // Blindagem: reunião nunca usa dataFim
+      if (tipoRegistro === 'Reunião' && dataFimCampo) {
+        dataFimCampo.value = '';
+      }
+
+      // Só verifica quando data estiver completa (YYYY-MM-DD)
+      const dataValida = /^\d{4}-\d{2}-\d{2}$/.test(dataInicio);
+      if (!dataValida) {
+        alertaConflitos.style.display = 'none';
+        ultimaAssinaturaConflito = '';
+        return;
+      }
+
+      const usaIntervalo =
+        ((tipoRegistro === 'Evento' || tipoRegistro === 'Compromisso') &&
+          eventoMultiDias && /^\d{4}-\d{2}-\d{2}$/.test(dataFimValor)) ||
+        (tipoRegistro === 'Bloqueio' && /^\d{4}-\d{2}-\d{2}$/.test(dataFimValor));
+
+      const assinaturaAtual = `${tipoRegistro}|${dataInicio}|${usaIntervalo ? dataFimValor : ''}|${eventoMultiDias ? '1' : '0'}`;
+      if (assinaturaAtual === ultimaAssinaturaConflito) return;
+      ultimaAssinaturaConflito = assinaturaAtual;
+
+      // Incrementa o ID de execução para esta chamada
+      verificadorExecucaoId++;
+      const execucaoAtual = verificadorExecucaoId;
+
+      // Limpa visual no início
+      const avisoDataPassada = avisoDataPassadaCadastroHtml_(dataInicio);
+      alertaConflitos.innerHTML = avisoDataPassada;
+      alertaConflitos.style.display = avisoDataPassada ? 'block' : 'none';
+
+      function gerarIntervaloDatas(inicio, fim) {
+        const datas = [];
+        let atual = new Date(inicio + 'T12:00:00');
+        const final = new Date(fim + 'T12:00:00');
+        while (atual <= final) {
+          datas.push(atual.toISOString().slice(0, 10));
+          atual.setDate(atual.getDate() + 1);
+        }
+        return datas;
+      }
+
+      const datasParaVerificar = usaIntervalo
+        ? gerarIntervaloDatas(dataInicio, dataFimValor)
+        : [dataInicio];
+
+      loading('Verificando agenda...');
+
+      let finalizado = false;
+      const finalizar = () => {
+        if (finalizado) return;
+        finalizado = true;
+        if (execucaoAtual === verificadorExecucaoId) fecharLoading();
+      };
+
+      // Timeout de segurança para nunca travar em loading infinito
+      const timeoutId = setTimeout(() => {
+        if (execucaoAtual !== verificadorExecucaoId) return;
+        finalizar();
+        alertaConflitos.innerHTML = avisoDataPassadaCadastroHtml_(dataInicio) + `
+          <div class="conflitos-wrap warn">
+            <div class="conflitos-header">
+              <i data-lucide="alert-circle"></i>
+              <span>Não foi possível concluir a verificação agora</span>
+            </div>
+          </div>`;
+        alertaConflitos.style.display = 'block';
+        if (window.lucide) lucide.createIcons();
+      }, 10000);
+
+      let conflitosEncontrados = [];
+      let chamadasConcluidas = 0;
+
+      const concluirChamada = () => {
+        chamadasConcluidas++;
+        if (chamadasConcluidas === datasParaVerificar.length) {
+          clearTimeout(timeoutId);
+          finalizar();
+          if (execucaoAtual === verificadorExecucaoId) {
+            renderizarConflitos(conflitosEncontrados, datasParaVerificar.length > 1);
+          }
+        }
+      };
+
+      datasParaVerificar.forEach((data) => {
+        Auth.apiCall('buscarEventosPorData', { data })
+          .then((eventos) => {
+            if (execucaoAtual !== verificadorExecucaoId) {
+              concluirChamada();
+              return;
+            }
+
+            if (eventos && eventos.length > 0) {
+              eventos.forEach((ev) => {
+                const chave = ev.id + '|' + (ev.dataFim ? ev.data + '_' + ev.dataFim : ev.data);
+                const jaExiste = conflitosEncontrados.some((c) =>
+                  (c.id + '|' + (c.dataFim ? c.data + '_' + c.dataFim : c.data)) === chave
+                );
+                if (!jaExiste) conflitosEncontrados.push({ ...ev, dataVerificada: data });
+              });
+            }
+            concluirChamada();
+          })
+          .catch(() => {
+            concluirChamada();
+          });
+      });
+    }
+
+    // Função auxiliar para formatar data no padrão brasileiro (DD/MM/YYYY)
+    function formatarDataBRTexto(dataISO) {
+      if (!dataISO) return '';
+      if (dataISO.includes('/')) return dataISO; // já está em BR
+      const [ano, mes, dia] = dataISO.split('-');
+      return `${dia}/${mes}/${ano}`;
+    }
+
+    function escaparHtml(texto) {
+      return String(texto || '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+
+    function formatarFaixaHorario(ev) {
+      const inicio = String(ev.hora || '').trim();
+      const duracaoMin = parseInt(ev.duracao, 10);
+
+      if (inicio && duracaoMin > 0) {
+        const fim = calcularHoraFinal(inicio, duracaoMin);
+        return `${inicio} → ${fim}`;
+      }
+      if (inicio) return inicio;
+      return 'Sem horário';
+    }
+
+    function renderizarConflitos(eventos, intervalo) {
+      const alertaDiv = document.getElementById('alertaConflitos');
+
+      if (!eventos || eventos.length === 0) {
+        const dataSelecionada = document.getElementById('dataEvento').value;
+        const dataJaPassou = !!obterInfoDataPassadaCadastro_(dataSelecionada);
+        alertaDiv.innerHTML = avisoDataPassadaCadastroHtml_(document.getElementById('dataEvento').value) + `
+          <div class="conflitos-wrap ok">
+            <div class="conflitos-header">
+              <i data-lucide="check-circle"></i>
+              <span>${dataJaPassou ? 'Nenhum outro registro encontrado nessa data' : (intervalo ? 'Período disponível' : 'Data disponível')}</span>
+            </div>
+          </div>`;
+        alertaDiv.style.display = 'block';
+        if (window.lucide) lucide.createIcons();
+        return;
+      }
+
+      let html = `
+        <div class="conflitos-wrap warn">
+          <div class="conflitos-header">
+            <i data-lucide="alert-triangle"></i>
+            <span>Conflitos no ${intervalo ? 'período selecionado' : 'dia selecionado'}</span>
+          </div>
+          <div class="conflitos-lista">`;
+
+      eventos.forEach(ev => {
+        const badge =
+          ev.tipoRegistro === 'Evento' ? 'background:#d4edda;color:#155724' :
+          ev.tipoRegistro === 'Reserva' ? 'background:#fff3cd;color:#7c2d12' :
+          ev.tipoRegistro === 'Reunião' ? 'background:#d1ecf1;color:#0c5460' :
+          'background:#f8d7da;color:#721c24';
+
+        const dataTxt = formatarDataBRTexto(ev.data);
+        const nomeEvento = ev.nomeEvento || ev.nomeContratante || ev.tipoEvento || ev.observacoes || 'Evento sem título';
+        const faixa = formatarFaixaHorario(ev);
+        const duracaoFmt = ev.duracao ? formatarDuracao(parseInt(ev.duracao, 10)) : '';
+        const duracaoTxt = duracaoFmt || 'N/A';
+        const localTxt = ev.nomeLocal && ev.nomeLocal !== 'N/A' ? ev.nomeLocal : 'Local não informado';
+
+        html += `
+  <div class="conflito-item">
+    <div class="conflito-top">
+      <span class="conflito-tipo" style="${badge}">${escaparHtml(ev.tipoRegistro || 'Evento')}</span>
+      <span class="conflito-meta">${escaparHtml(dataTxt)}</span>
+    </div>
+    <div class="conflito-evento">${escaparHtml(nomeEvento)}</div>
+    <div class="conflito-linha"><strong>Horário:</strong> ${escaparHtml(faixa)} • <strong>Duração:</strong> ${escaparHtml(duracaoTxt)}</div>
+    <div class="conflito-linha"><strong>Local:</strong> ${escaparHtml(localTxt)}</div>
+  </div>`;
+      });
+
+      html += '</div></div>';
+      alertaDiv.innerHTML = avisoDataPassadaCadastroHtml_(document.getElementById('dataEvento').value) + html;
+      alertaDiv.style.display = 'block';
+      if (window.lucide) lucide.createIcons();
+    }
+    
+    // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+    // CONTROLE DA DURAÇÃO EM BLOQUEIO
+    // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+    function toggleDuracaoBloqueio() {
+      const temDuracao = document.getElementById('temDuracaoEspecifica').checked;
+      const selectDuracao = document.getElementById('duracao');
+      
+      if (temDuracao) {
+        selectDuracao.style.display = 'block';
+        selectDuracao.required = false; // Opcional mesmo ativado
+      } else {
+        selectDuracao.style.display = 'none';
+        selectDuracao.value = '';
+      }
+    }
+    
+
+    function aplicarPermissoesComissao(perfil) {
+      const select = document.getElementById('comissaoTipo');
+      if (!select) return;
+      const perfilNorm = String(perfil || '')
+        .normalize('NFD')
+        .replace(/[\u0300-\u036f]/g, '')
+        .trim()
+        .toLowerCase();
+
+      // Proprietário vê tudo
+      if (perfilNorm === 'proprietario') {
+        Array.from(select.options).forEach(o => o.disabled = false);
+        return;
+      }
+
+      // Sócio e Músico: apenas Padrão e Sem Comissão
+      Array.from(select.options).forEach(option => {
+        if (option.value === 'Padrão' || option.value === 'Sem Comissão') {
+          option.disabled = false;
+        } else {
+          option.disabled = true;
+        }
+      });
+
+      // Força seleção segura
+      if (!['Padrão', 'Sem Comissão'].includes(select.value)) {
+        select.value = 'Padrão';
+      }
+
+      alterarTipoComissao();
+    }
+
+    // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+    // CONTROLE DO CAMPO VALOR/PERCENTUAL DE COMISSÃO
+    // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+    function alterarTipoComissao() {
+      const tipo = document.getElementById('comissaoTipo').value;
+      const campoValor = document.getElementById('campoValorComissao');
+      const campoComissao = document.getElementById('comissaoValor');
+      
+      if (tipo === 'Padrão' || tipo === 'Sem Comissão') {
+        campoValor.style.display = 'none';
+        campoComissao.value = '';
+      } else {
+        campoValor.style.display = 'block';
+      }
+
+      if (campoComissao) {
+        if (tipo === 'Percentual') {
+          campoComissao.dataset.moneyMode = 'percent';
+          campoComissao.placeholder = 'Ex: 10,00%';
+        } else if (tipo === 'Fixo') {
+          campoComissao.dataset.moneyMode = 'money';
+          campoComissao.placeholder = 'Ex: 1.500,00';
+        } else {
+          campoComissao.dataset.moneyMode = 'percent';
+          campoComissao.placeholder = 'Ex: 10,00%';
+        }
+      }
+    }
+
+    function parseNumeroFinanceiro(raw, opts = {}) {
+      if (raw === null || raw === undefined) return null;
+      if (typeof raw === 'number') return Number.isFinite(raw) ? raw : null;
+      let s = String(raw).trim();
+      if (!s) return null;
+      if (/[A-Za-z\u00C0-\u024F]/.test(s)) return null;
+
+      s = s
+        .replace(/\s+/g, '')
+        .replace(/R\$/gi, '')
+        .replace(/%/g, '')
+        .replace(/[^\d,.\-]/g, '');
+
+      if (!s || s === '-' || s === ',' || s === '.') return null;
+
+      const comma = s.includes(',');
+      const dot = s.includes('.');
+
+      if (comma && dot) {
+        const lastComma = s.lastIndexOf(',');
+        const lastDot = s.lastIndexOf('.');
+        if (lastComma > lastDot) {
+          s = s.replace(/\./g, '').replace(',', '.');
+        } else {
+          s = s.replace(/,/g, '');
+        }
+      } else if (comma) {
+        const parts = s.split(',');
+        const dec = parts[parts.length - 1] || '';
+        if (parts.length > 2 || dec.length > 2) {
+          s = parts.join('');
+        } else {
+          s = parts[0] + '.' + dec;
+        }
+      } else if (dot) {
+        const parts = s.split('.');
+        const dec = parts[parts.length - 1] || '';
+        if (parts.length > 2 || dec.length > 2) {
+          s = parts.join('');
+        }
+      }
+
+      const n = Number(s);
+      if (!Number.isFinite(n)) return null;
+      if (opts.allowNegative !== true && n < 0) return null;
+      if (opts.allowZero === false && n <= 0) return null;
+      return typeof opts.decimals === 'number' ? Number(n.toFixed(opts.decimals)) : n;
+    }
+
+    function formatarNumeroBR(n, decimals = 2) {
+      return Number(n).toLocaleString('pt-BR', {
+        minimumFractionDigits: decimals,
+        maximumFractionDigits: decimals
+      });
+    }
+
+    function sanitizarEntradaFinanceiraInput_(e) {
+      e.target.value = String(e.target.value || '').replace(/[^\d,.\-]/g, '');
+    }
+
+    function formatarCampoFinanceiroBlur_(e) {
+      const el = e.target;
+      const modo = el.dataset.moneyMode || 'money';
+      const parsed = parseNumeroFinanceiro(el.value, { allowNegative: false, allowZero: true, decimals: 2 });
+      if (parsed === null) return;
+      if (modo === 'percent') {
+        el.value = `${formatarNumeroBR(parsed, 2)}%`;
+      } else {
+        el.value = formatarNumeroBR(parsed, 2);
+      }
+    }
+
+    function configurarMascarasFinanceirasCadastro_() {
+      const campos = ['valorTotal', 'valorBV', 'comissaoValor'];
+      campos.forEach((id) => {
+        const el = document.getElementById(id);
+        if (!el) return;
+        el.removeEventListener('input', sanitizarEntradaFinanceiraInput_);
+        el.removeEventListener('blur', formatarCampoFinanceiroBlur_);
+        el.addEventListener('input', sanitizarEntradaFinanceiraInput_);
+        el.addEventListener('blur', formatarCampoFinanceiroBlur_);
+      });
+    }
+    
+    function carregarDados() {
+      configurarAutocompleteEventoRelacionadoCadastro_();
+      // VENDEDORES
+      Auth.apiCall('listarVendedores').then(lista => {
+        vendedores = lista || [];
+        const select = document.getElementById('idVendedor');
+        select.innerHTML = '<option value="">Selecione...</option>';
+        vendedores.forEach(v => {
+          select.innerHTML += `<option value="${v.id}">${v.nome}</option>`;
+        });
+      });
+
+      // CONTRATANTES
+      Auth.apiCall('listarContratantes').then(lista => {
+        contratantes = lista || [];
+        configurarAutocomplete('contratanteNome', 'idContratante', contratantes);
+      });
+
+      // CERIMONIALISTAS
+      Auth.apiCall('listarCerimonialistas').then(lista => {
+        cerimonialistas = lista || [];
+        configurarAutocomplete('cerimonialistaNome', 'idCerimonialista', cerimonialistas);
+      });
+
+      // ENDEREÇOS
+      Auth.apiCall('listarEnderecos').then(lista => {
+        enderecos = lista || [];
+        configurarAutocomplete('localNome', 'idEndereco', enderecos);
+      });
+
+      // PARCEIROS BV
+      Auth.apiCall('listarParceirosBV').then(lista => {
+        parceirosBV = lista || [];
+        const select = document.getElementById('idBV');
+        select.innerHTML = '<option value="">Sem parceiro BV</option>';
+        parceirosBV.forEach(p => {
+          select.innerHTML += `<option value="${p.id}">${p.nome}</option>`;
+        });
+      });
+
+      // DURAÇÕES PADRÃO
+      Auth.apiCall('listarDuracoesPadrao').then(lista => {
+        const select = document.getElementById('duracao');
+        select.innerHTML = '<option value="">Selecione...</option>';
+        (lista || []).forEach(d => {
+          const minutos = parseInt(d);
+          select.innerHTML += `<option value="${minutos}">${formatarDuracao(minutos)}</option>`;
+        });
+      });
+
+      // PROJETOS
+      Auth.apiCall('listarProjetosSugeridos').then(lista => {
+        const select = document.getElementById('projeto');
+        select.innerHTML = '<option value="">Selecione...</option>';
+        (lista || []).forEach(p => {
+          select.innerHTML += `<option value="${p}">${p}</option>`;
+        });
+      });
+
+      // TIPOS DE EVENTO
+      Promise.all([
+        Auth.apiCall('listarTiposEvento'),
+        Auth.apiCall('listarTiposCompromisso')
+      ]).then(([eventos, compromissos]) => {
+        tiposEventoPadrao = Array.isArray(eventos) ? eventos : [];
+        tiposCompromissoPadrao = Array.isArray(compromissos) && compromissos.length
+          ? compromissos : tiposCompromissoPadrao;
+        popularTiposDoRegistroCadastro_(document.getElementById('tipoRegistro')?.value || 'Evento', '');
+      });
+      carregarMotivosReuniaoPadraoCadastro_();
+      carregarMotivosReservaPadraoCadastro_();
+
+      // CONFIG COMISSÃO PADRÃO
+      Auth.apiCall('obterConfig', { chave: 'COMISSAO_PADRAO_PERCENTUAL' }).then(percentual => {
+        const optionPadrao = document.querySelector('#comissaoTipo option[value="Padrão"]');
+        if (optionPadrao && percentual) {
+          optionPadrao.textContent = `Padrão (${percentual}%)`;
+        }
+      });
+
+      // CONFIG NF
+      Auth.apiCall('obterPercentualNF').then(percentual => {
+        const label = document.getElementById('labelNF');
+        if (label && percentual) {
+          label.textContent = `Emitir Nota Fiscal (${percentual}% do valor total)`;
+        }
+      });
+    }
+
+    function configurarAutocompleteEventoRelacionadoCadastro_() {
+      const input = document.getElementById('nomeEvento');
+      if (!input || input.dataset.autocompleteReuniao === '1') return;
+      input.dataset.autocompleteReuniao = '1';
+      let timer = null;
+      let eventosRef = null;
+      let cargaEventosRef = null;
+      const obterEventosRef = async () => {
+        if (Array.isArray(eventosRef)) return eventosRef;
+        if (cargaEventosRef) return cargaEventosRef;
+        cargaEventosRef = (async () => {
+          const chave = 'agenda:eventos-ref-reuniao:v1';
+          try {
+            const cache = JSON.parse(sessionStorage.getItem(chave) || 'null');
+            if (cache && Date.now() - Number(cache.ts || 0) < 5 * 60 * 1000 && Array.isArray(cache.eventos)) {
+              eventosRef = cache.eventos;
+              return eventosRef;
+            }
+          } catch (_) {}
+          const resp = await Auth.apiCall('listarEventosBootstrap');
+          eventosRef = Array.isArray(resp?.eventos) ? resp.eventos : [];
+          try {
+            sessionStorage.setItem(chave, JSON.stringify({ ts: Date.now(), eventos: eventosRef }));
+          } catch (_) {}
+          return eventosRef;
+        })().finally(() => { cargaEventosRef = null; });
+        return cargaEventosRef;
+      };
+      input.addEventListener('input', function () {
+        if (document.getElementById('tipoRegistro')?.value !== 'Reunião') return;
+        const termo = String(input.value || '').trim().toLowerCase();
+        const antiga = input.parentNode?.querySelector('.autocomplete-items');
+        if (antiga) antiga.remove();
+        clearTimeout(timer);
+        if (termo.length < 2) return;
+        timer = setTimeout(async () => {
+          let referencias = [];
+          try { referencias = await obterEventosRef(); } catch (_) { return; }
+          const lista = document.createElement('div');
+          lista.className = 'autocomplete-items';
+          const resultados = referencias.filter(ev => {
+            const texto = [ev.nomeEvento, ev.nomeEventoProprio, ev.contratante, ev.local, ev.data]
+              .join(' ').toLowerCase();
+            return texto.includes(termo) && String(ev.tipo || ev.tipoRegistro || '') === 'Evento';
+          }).slice(0, 12);
+          if (!resultados.length) return;
+          resultados.forEach(ev => {
+            const item = document.createElement('div');
+            item.textContent = [ev.nomeEvento || ev.contratante, ev.data, ev.local].filter(Boolean).join(' • ');
+            item.addEventListener('click', () => {
+              input.value = ev.nomeEventoProprio || ev.nomeEvento || ev.contratante || '';
+              const campoContratante = document.getElementById('contratanteNome');
+              if (campoContratante && !campoContratante.value) campoContratante.value = ev.contratante || '';
+              lista.remove();
+            });
+            lista.appendChild(item);
+          });
+          input.parentNode.appendChild(lista);
+        }, 160);
+      });
+    }
+    document.addEventListener('DOMContentLoaded', () => {
+      const selectMotivoReuniao = document.getElementById('motivoReuniaoPreset');
+      const inputMotivoReuniaoOutro = document.getElementById('motivoReuniaoOutro');
+      const wrapMotivoReuniaoOutro = document.getElementById('motivoReuniaoOutroWrap');
+      const selectMotivoReserva = document.getElementById('motivoReservaPreset');
+      const inputMotivoReservaOutro = document.getElementById('motivoReservaOutro');
+      const wrapMotivoReservaOutro = document.getElementById('motivoReservaOutroWrap');
+
+      if (selectMotivoReuniao && inputMotivoReuniaoOutro && wrapMotivoReuniaoOutro) {
+        selectMotivoReuniao.addEventListener('change', () => {
+          const mostrarOutro = selectMotivoReuniao.value === '__OUTRO__';
+          wrapMotivoReuniaoOutro.style.display = mostrarOutro ? 'block' : 'none';
+          if (!mostrarOutro) inputMotivoReuniaoOutro.value = '';
+          sincronizarMotivoReuniaoCadastro_();
+        });
+        inputMotivoReuniaoOutro.addEventListener('input', sincronizarMotivoReuniaoCadastro_);
+      }
+      if (selectMotivoReserva && inputMotivoReservaOutro && wrapMotivoReservaOutro) {
+        selectMotivoReserva.addEventListener('change', () => {
+          const mostrarOutro = selectMotivoReserva.value === '__OUTRO__';
+          wrapMotivoReservaOutro.style.display = mostrarOutro ? 'block' : 'none';
+          if (!mostrarOutro) inputMotivoReservaOutro.value = '';
+          sincronizarMotivoReservaCadastro_();
+        });
+        inputMotivoReservaOutro.addEventListener('input', sincronizarMotivoReservaCadastro_);
+      }
+    });
+    // Autocomplete (código mantido)
+    function configurarAutocomplete(inputId, hiddenId, dados) {
+      const input = document.getElementById(inputId);
+      const hidden = document.getElementById(hiddenId);
+      if (!input || !hidden) return;
+      let debounceTimer = null;
+
+      const removerListaAtual = () => {
+        const listaAtual = input.parentNode?.querySelector('.autocomplete-items');
+        if (listaAtual) listaAtual.remove();
+      };
+
+      const criarLista = () => {
+        removerListaAtual();
+        const lista = document.createElement('div');
+        lista.className = 'autocomplete-items';
+        input.parentNode.appendChild(lista);
+        return lista;
+      };
+
+      const renderStatus = (lista, html) => {
+        lista.innerHTML = `<div class="autocomplete-status">${html}</div>`;
+      };
+      
+      input.addEventListener('input', function() {
+        const valor = this.value.toLowerCase();
+        hidden.value = '';
+
+        clearTimeout(debounceTimer);
+        removerListaAtual();
+
+        if (!valor) return;
+
+        const lista = criarLista();
+        if (valor.length < 2) {
+          renderStatus(lista, 'Digite 2+ letras...');
+          return;
+        }
+
+        renderStatus(lista, '<span class="ac-inline-spinner"></span>Carregando...');
+        const termoSnapshot = valor;
+        debounceTimer = setTimeout(() => {
+          if (String(input.value || '').toLowerCase() !== termoSnapshot) return;
+          const filtrados = dados.filter(d => d.nome.toLowerCase().includes(termoSnapshot));
+          if (filtrados.length === 0) {
+            renderStatus(lista, 'Nenhum resultado encontrado.');
+            return;
+          }
+          lista.innerHTML = '';
+          filtrados.forEach(item => {
+            const div = document.createElement('div');
+            div.textContent = item.nome;
+            div.addEventListener('click', function() {
+              input.value = item.nome;
+              hidden.value = item.id;
+              removerListaAtual();
+            });
+            lista.appendChild(div);
+          });
+        }, 180);
+      });
+      
+      document.addEventListener('click', function(e) {
+        if (e.target !== input) {
+          const lista = input.parentNode?.querySelector('.autocomplete-items');
+          if (lista) lista.remove();
+        }
+      });
+    }
+    
+    // Modais (código mantido do anterior)
+    function atualizarEstadoScrollModal_() {
+      const existeModalAtivo = document.querySelector('.modal.active');
+      document.body.classList.toggle('modal-open', !!existeModalAtivo);
+    }
+
+    function abrirModal(id) {
+      document.getElementById(id).classList.add('active');
+      atualizarEstadoScrollModal_();
+    }
+    
+    function fecharModal(id) {
+      document.getElementById(id).classList.remove('active');
+      atualizarEstadoScrollModal_();
+    }
+    
+    function abrirModalContratante() {
+      document.getElementById('nomeContratante').value = '';
+      document.getElementById('telefoneContratante').value = '';
+      document.getElementById('emailContratante').value = '';
+      document.getElementById('cpfCnpjContratante').value = '';
+      document.getElementById('tipoPessoaContratante').value = '';
+      document.getElementById('representanteContratante').value = '';
+      document.getElementById('enderecoContratante').value = '';
+      document.getElementById('alertContratante').innerHTML = '';
+      setBotaoSalvamentoModal_('btnSalvarContratante', false);
+      abrirModal('modalContratante');
+    }
+    
+    function abrirModalCerimonialista() {
+      document.getElementById('nomeCerimonialista').value = '';
+      document.getElementById('telefoneCerimonialista').value = '';
+      document.getElementById('empresaCerimonialista').value = '';
+      document.getElementById('alertCerimonialista').innerHTML = '';
+      setBotaoSalvamentoModal_('btnSalvarCerimonialista', false);
+      abrirModal('modalCerimonialista');
+    }
+    
+    function abrirModalEndereco() {
+      document.getElementById('nomeLocal').value = '';
+      document.getElementById('enderecoCompleto').value = '';
+      document.getElementById('cidadeLocal').value = '';
+      document.getElementById('estadoLocal').value = 'CE';
+      document.getElementById('linkMaps').value = '';
+      document.getElementById('obsEndereco').value = '';
+      document.getElementById('alertEndereco').innerHTML = '';
+      setBotaoSalvamentoModal_('btnSalvarEndereco', false);
+      abrirModal('modalEndereco');
+    }
+    
+    function abrirModalParceiroBV() {
+      document.getElementById('nomeParceiroBV').value = '';
+      document.getElementById('telefoneParceiroBV').value = '';
+      document.getElementById('tipoParceiroBV').value = 'BV';
+      document.getElementById('alertParceiroBV').innerHTML = '';
+      setBotaoSalvamentoModal_('btnSalvarParceiroBV', false);
+      abrirModal('modalParceiroBV');
+    }
+
+    function setBotaoSalvamentoModal_(idBotao, carregando) {
+      const btn = document.getElementById(idBotao);
+      if (!btn) return;
+      if (!btn.dataset.defaultText) btn.dataset.defaultText = btn.textContent.trim() || 'Salvar';
+      btn.disabled = !!carregando;
+      btn.textContent = carregando ? 'Salvando...' : btn.dataset.defaultText;
+    }
+    
+    // Salvar cadastros rápidos (mantido do código anterior)
+    function salvarContratante() {
+      const nome = document.getElementById('nomeContratante').value.trim();
+      
+      if (!nome) {
+        mostrarAlerta('alertContratante', 'Nome é obrigatório', 'error');
+        return;
+      }
+      
+      const dados = {
+        nome: nome,
+        telefone: document.getElementById('telefoneContratante').value,
+        email: document.getElementById('emailContratante').value,
+        cpfCnpj: document.getElementById('cpfCnpjContratante').value,
+        tipoPessoa: document.getElementById('tipoPessoaContratante').value,
+        representanteLegal: document.getElementById('representanteContratante').value,
+        enderecoCompleto: document.getElementById('enderecoContratante').value
+      };
+
+      setBotaoSalvamentoModal_('btnSalvarContratante', true);
+      Auth.apiCall('cadastrarContratanteRapido', dados)
+        .then(resultado => {
+          if (resultado.sucesso) {
+            contratantes.push({ id: resultado.id, nome: resultado.nome });
+            document.getElementById('contratanteNome').value = resultado.nome;
+            document.getElementById('idContratante').value = resultado.id;
+            fecharModal('modalContratante');
+          } else {
+            mostrarAlerta('alertContratante', resultado.mensagem, 'error');
+          }
+        })
+        .catch(err => {
+          mostrarAlerta('alertContratante', 'Erro ao salvar: ' + (err?.message || err), 'error');
+        })
+        .finally(() => setBotaoSalvamentoModal_('btnSalvarContratante', false));
+    }
+    
+    function salvarCerimonialista() {
+      const nome = document.getElementById('nomeCerimonialista').value.trim();
+      
+      if (!nome) {
+        mostrarAlerta('alertCerimonialista', 'Nome é obrigatório', 'error');
+        return;
+      }
+      
+      const dados = {
+        nome: nome,
+        telefone: document.getElementById('telefoneCerimonialista').value,
+        empresa: document.getElementById('empresaCerimonialista').value
+      };
+
+      setBotaoSalvamentoModal_('btnSalvarCerimonialista', true);
+      Auth.apiCall('cadastrarCerimonialistaRapido', dados)
+        .then(resultado => {
+          if (resultado.sucesso) {
+            cerimonialistas.push({ id: resultado.id, nome: resultado.nome });
+            document.getElementById('cerimonialistaNome').value = resultado.nome;
+            document.getElementById('idCerimonialista').value = resultado.id;
+            fecharModal('modalCerimonialista');
+          } else {
+            mostrarAlerta('alertCerimonialista', resultado.mensagem, 'error');
+          }
+        })
+        .catch(err => {
+          mostrarAlerta('alertCerimonialista', 'Erro ao salvar: ' + (err?.message || err), 'error');
+        })
+        .finally(() => setBotaoSalvamentoModal_('btnSalvarCerimonialista', false));
+    }
+    
+    function salvarEndereco() {
+      const nome = document.getElementById('nomeLocal').value.trim();
+      
+      if (!nome) {
+        mostrarAlerta('alertEndereco', 'Nome do local é obrigatório', 'error');
+        return;
+      }
+      
+      const dados = {
+        nomeLocal: nome,
+        enderecoCompleto: document.getElementById('enderecoCompleto').value,
+        cidade: document.getElementById('cidadeLocal').value,
+        estado: document.getElementById('estadoLocal').value,
+        linkMaps: document.getElementById('linkMaps').value,
+        observacoes: document.getElementById('obsEndereco').value
+      };
+
+      setBotaoSalvamentoModal_('btnSalvarEndereco', true);
+      Auth.apiCall('cadastrarEnderecoRapido', dados)
+        .then(resultado => {
+          if (resultado.sucesso) {
+            enderecos.push({ id: resultado.id, nome: resultado.nome });
+            document.getElementById('localNome').value = resultado.nome;
+            document.getElementById('idEndereco').value = resultado.id;
+            fecharModal('modalEndereco');
+          } else {
+            mostrarAlerta('alertEndereco', resultado.mensagem, 'error');
+          }
+        })
+        .catch(err => {
+          mostrarAlerta('alertEndereco', 'Erro ao salvar: ' + (err?.message || err), 'error');
+        })
+        .finally(() => setBotaoSalvamentoModal_('btnSalvarEndereco', false));
+    }
+    
+    function salvarParceiroBV() {
+      const nome = document.getElementById('nomeParceiroBV').value.trim();
+      
+      if (!nome) {
+        mostrarAlerta('alertParceiroBV', 'Nome é obrigatório', 'error');
+        return;
+      }
+      
+      const dados = {
+        nome: nome,
+        telefone: document.getElementById('telefoneParceiroBV').value,
+        tipo: document.getElementById('tipoParceiroBV').value
+      };
+
+      setBotaoSalvamentoModal_('btnSalvarParceiroBV', true);
+      Auth.apiCall('cadastrarParceiroBVRapido', dados)
+        .then(resultado => {
+          if (resultado.sucesso) {
+            parceirosBV.push({ id: resultado.id, nome: resultado.nome });
+            
+            const select = document.getElementById('idBV');
+            const option = document.createElement('option');
+            option.value = resultado.id;
+            option.text = resultado.nome;
+            option.selected = true;
+            select.add(option);
+            
+            fecharModal('modalParceiroBV');
+          } else {
+            mostrarAlerta('alertParceiroBV', resultado.mensagem, 'error');
+          }
+        })
+        .catch(err => {
+          mostrarAlerta('alertParceiroBV', 'Erro ao salvar: ' + (err?.message || err), 'error');
+        })
+        .finally(() => setBotaoSalvamentoModal_('btnSalvarParceiroBV', false));
+    }
+    
+    // Salvar evento
+    function salvarEvento() {
+      sincronizarMotivoReuniaoCadastro_();
+      sincronizarMotivoReservaCadastro_();
+      const form = document.getElementById('formEvento');
+      if (!form.checkValidity()) {
+        form.reportValidity();
+        return;
+      }
+      const tipoRegistro = document.getElementById('tipoRegistro').value;
+      const dataEventoSelecionada = document.getElementById('dataEvento').value;
+      const assinaturaDataPassada = `${tipoRegistro}|${dataEventoSelecionada}`;
+      const infoDataPassada = obterInfoDataPassadaCadastro_(dataEventoSelecionada);
+      if (infoDataPassada && confirmacaoDataPassadaCadastro !== assinaturaDataPassada) {
+        abrirConfirmacaoDataPassadaCadastro_(tipoRegistro, infoDataPassada, assinaturaDataPassada);
+        return;
+      }
+      const dados = {
+        tipoRegistro: tipoRegistro,
+        dataEvento: document.getElementById('dataEvento').value,
+        dataFim: (tipoRegistro === 'Evento' || tipoRegistro === 'Bloqueio' || tipoRegistro === 'Compromisso')
+          ? (document.getElementById('dataFim').value || null)
+          : null,
+        horaInicio: document.getElementById('horaInicio').value,
+        duracao: parseInt(document.getElementById('duracao').value) || null,
+        idContratante: document.getElementById('idContratante').value || null,
+        idEndereco: document.getElementById('idEndereco').value || null,
+        nomeContratanteDigitado: document.getElementById('contratanteNome').value.trim(),
+        nomeLocalDigitado: document.getElementById('localNome').value.trim(),
+        nomeCerimonialistaDigitado: document.getElementById('cerimonialistaNome').value.trim(),
+        confirmarDataPassada: !!infoDataPassada && confirmacaoDataPassadaCadastro === assinaturaDataPassada
+      };
+      dados.nomeEvento = document.getElementById('nomeEvento').value.trim();
+      if (!dados.nomeEvento) {
+        mostrarAlertaGlobal('Informe o nome ou assunto do registro.', 'error');
+        document.getElementById('nomeEvento').focus();
+        return;
+      }
+      /* ───── Resolução automática de IDs por nome digitado ───── */
+
+// CONTRATANTE (Evento, Reunião ou Reserva)
+if ((tipoRegistro === 'Evento' || tipoRegistro === 'Reunião' || tipoRegistro === 'Reserva') &&
+    !dados.idContratante &&
+    document.getElementById('contratanteNome').value) {
+
+  const idResolvido = resolverIdPorNomeDigitado(
+    document.getElementById('contratanteNome').value.trim(),
+    contratantes
+  );
+
+  if (idResolvido) {
+    document.getElementById('idContratante').value = idResolvido;
+    dados.idContratante = idResolvido;
+  }
+}
+
+// CERIMONIALISTA (Evento ou Reunião)
+if ((tipoRegistro === 'Evento' || tipoRegistro === 'Reunião') &&
+    !dados.idCerimonialista &&
+    document.getElementById('cerimonialistaNome').value) {
+
+  const idResolvido = resolverIdPorNomeDigitado(
+    document.getElementById('cerimonialistaNome').value.trim(),
+    cerimonialistas
+  );
+
+  if (idResolvido) {
+    document.getElementById('idCerimonialista').value = idResolvido;
+    dados.idCerimonialista = idResolvido;
+  }
+}
+
+// LOCAL (Evento, Reunião ou Reserva)
+if ((tipoRegistro === 'Evento' || tipoRegistro === 'Reunião' || tipoRegistro === 'Reserva' || tipoRegistro === 'Compromisso') &&
+    !dados.idEndereco &&
+    document.getElementById('localNome').value) {
+
+  const idResolvido = resolverIdPorNomeDigitado(
+    document.getElementById('localNome').value.trim(),
+    enderecos
+  );
+
+  if (idResolvido) {
+    document.getElementById('idEndereco').value = idResolvido;
+    dados.idEndereco = idResolvido;
+  }
+}
+      // EVENTO
+      if (tipoRegistro === 'Evento') {
+        const valorTotalParsed = parseNumeroFinanceiro(document.getElementById('valorTotal').value, {
+          allowNegative: false,
+          allowZero: false,
+          decimals: 2
+        });
+        if (!(valorTotalParsed > 0)) {
+          mostrarAlertaGlobal('Informe um Valor Total válido (ex: 15000 ou 15.000,00).', 'error');
+          return;
+        }
+
+        const valorBVParsed = parseNumeroFinanceiro(document.getElementById('valorBV').value, {
+          allowNegative: false,
+          allowZero: true,
+          decimals: 2
+        });
+
+        const tipoComissao = document.getElementById('comissaoTipo').value;
+        let comissaoValorParsed = null;
+        if (tipoComissao === 'Fixo' || tipoComissao === 'Percentual') {
+          comissaoValorParsed = parseNumeroFinanceiro(document.getElementById('comissaoValor').value, {
+            allowNegative: false,
+            allowZero: true,
+            decimals: 2
+          });
+          if (comissaoValorParsed === null) {
+            mostrarAlertaGlobal('Informe um Valor/Percentual de comissão válido.', 'error');
+            return;
+          }
+        }
+
+        dados.tipoEvento = document.getElementById('tipoEvento').value;
+        dados.projeto = document.getElementById('projeto').value;
+        dados.idCerimonialista = document.getElementById('idCerimonialista').value || null;
+        dados.valorTotal = valorTotalParsed;
+        dados.idVendedor = document.getElementById('idVendedor').value;
+        dados.comissaoTipo = tipoComissao;
+        dados.comissaoValor = comissaoValorParsed;
+        dados.idBV = document.getElementById('idBV').value || null;
+        dados.valorBV = valorBVParsed || 0;
+        dados.temNF = document.getElementById('temNF').checked;
+        dados.look = '';
+        dados.somResponsavel = '';
+        dados.observacoes = document.getElementById('observacoes').value;
+      } 
+      // RESERVA (pré-evento sem financeiro)
+      else if (tipoRegistro === 'Reserva') {
+        dados.tipoEvento = document.getElementById('tipoEvento').value || 'Reserva';
+        dados.projeto = document.getElementById('projeto').value || '';
+        dados.idCerimonialista = document.getElementById('idCerimonialista').value || null;
+        dados.motivo = document.getElementById('motivo').value;
+        dados.observacoes = '';
+      }
+      // COMPROMISSO (atividade profissional confirmada sem financeiro)
+      else if (tipoRegistro === 'Compromisso') {
+        dados.tipoEvento = document.getElementById('tipoEvento').value;
+        dados.projeto = '';
+        dados.idCerimonialista = null;
+        dados.motivo = '';
+        dados.observacoes = document.getElementById('observacoes').value;
+        dados.idContratante = null;
+        dados.nomeContratanteDigitado = '';
+        if (!dados.tipoEvento || !dados.nomeEvento || !dados.horaInicio || !dados.duracao) {
+          mostrarAlertaGlobal('Preencha tipo, nome, horário e duração do compromisso.', 'error');
+          return;
+        }
+      }
+      // REUNIÃO ou BLOQUEIO
+      else {
+        dados.tipoEvento = '';
+        dados.projeto = '';
+        dados.idCerimonialista = tipoRegistro === 'Reunião'
+          ? (document.getElementById('idCerimonialista').value || null)
+          : null;
+        dados.motivo = document.getElementById('motivo').value;
+        dados.observacoes = document.getElementById('observacoes').value;
+      }
+      if (tipoRegistro === 'Reserva') {
+        const motivoReserva = (document.getElementById('motivo').value || '').trim();
+        if (!motivoReserva) {
+          mostrarAlertaGlobal('Para Reserva, preencha o campo "Motivo/Status da Reserva".', 'error');
+          return;
+        }
+      }
+
+      // ───── Validação profissional: CONTRATANTE ─────
+      if (tipoRegistro === 'Evento' &&
+          campoDigitadoSemId('contratanteNome', 'idContratante')) {
+
+        // EVENTO → cria automaticamente
+        if (tipoRegistro === 'Evento') {
+          cadastrarContratanteAutomatico(
+            document.getElementById('contratanteNome').value,
+            id => {
+              document.getElementById('idContratante').value = id;
+              dados.idContratante = id;
+              salvarEvento();
+            }
+          );
+          return;
+        }
+
+        // REUNIÃO → pedir confirmação
+        abrirConfirmacao(
+          'Contratante',
+          document.getElementById('contratanteNome').value,
+          () => {
+            cadastrarContratanteAutomatico(
+              document.getElementById('contratanteNome').value,
+              id => {
+                document.getElementById('idContratante').value = id;
+                dados.idContratante = id;
+                salvarEvento();
+              }
+            );
+          }
+        );
+        return;
+      }
+      // CERIMONIALISTA (opcional) – confirmação, mas fixa o loop setando o hidden antes
+      if ((tipoRegistro === 'Evento' || tipoRegistro === 'Reunião') &&
+          campoDigitadoSemId('cerimonialistaNome', 'idCerimonialista')) {
+        abrirConfirmacao(
+  'Cerimonialista',
+  document.getElementById('cerimonialistaNome').value,
+  () => {
+    fecharModal('modalConfirmarCriacao');
+
+    setTimeout(() => {
+      loading('Criando cerimonialista...');
+
+      cadastrarCerimonialistaAutomatico(
+        document.getElementById('cerimonialistaNome').value,
+        id => {
+          fecharLoading();
+          document.getElementById('idCerimonialista').value = id;
+          dados.idCerimonialista = id;
+          salvarEvento();
+        }
+      );
+    }, 0);
+  }
+);
+        return;
+      }
+      // LOCAL – confirmação, mas fixa o loop setando o hidden antes
+      if (tipoRegistro === 'Evento' &&
+          campoDigitadoSemId('localNome', 'idEndereco')) {
+        abrirConfirmacao(
+  'Local',
+  document.getElementById('localNome').value,
+  () => {
+    fecharModal('modalConfirmarCriacao');
+
+    setTimeout(() => {
+      loading('Criando local...');
+
+      cadastrarEnderecoAutomatico(
+        document.getElementById('localNome').value,
+        id => {
+          fecharLoading();
+          document.getElementById('idEndereco').value = id;
+          dados.idEndereco = id;
+          salvarEvento();
+        }
+      );
+    }, 0);
+  }
+);
+        return;
+      }
+      enviarEvento(dados);
+    }
+    // Função para detectar se campo foi digitado mas não selecionado
+    function campoDigitadoSemId(nomeInputId, idHiddenId) {
+      const nome = document.getElementById(nomeInputId).value.trim();
+      const id = document.getElementById(idHiddenId).value;
+      return nome && !id;
+    }
+
+    function resolverIdPorNomeDigitado(nome, lista) {
+  if (!nome || !lista || !lista.length) return null;
+
+  const encontrado = lista.find(item =>
+    item.nome.toLowerCase() === nome.toLowerCase()
+  );
+
+  return encontrado ? encontrado.id : null;
+}
+
+    // Função para abrir modal de confirmação de criação rápida
+    function abrirConfirmacao(tipo, nome, onConfirm) {
+      document.getElementById('tituloConfirmacaoCriacao').textContent = '⚠️ Confirmação necessária';
+      document.getElementById('btnCancelarConfirmacaoCriacao').textContent = 'Cancelar';
+      document.getElementById('btnConfirmarCriacao').textContent = '➕ Criar e continuar';
+      document.getElementById('textoConfirmacao').innerHTML = `
+        Você digitou <strong>${nome}</strong> como <strong>${tipo}</strong>,<br>
+        mas ele ainda não existe no sistema.<br><br>
+        Deseja <strong>criar agora</strong> e continuar o cadastro?
+      `;
+      const btn = document.getElementById('btnConfirmarCriacao');
+      btn.onclick = () => {
+        fecharModal('modalConfirmarCriacao');
+        onConfirm();
+      };
+      abrirModal('modalConfirmarCriacao');
+    }
+
+    function abrirConfirmacaoDataPassadaCadastro_(tipoRegistro, info, assinatura) {
+      const titulo = document.getElementById('tituloConfirmacaoCriacao');
+      const texto = document.getElementById('textoConfirmacao');
+      const btnVoltar = document.getElementById('btnCancelarConfirmacaoCriacao');
+      const btnConfirmar = document.getElementById('btnConfirmarCriacao');
+      titulo.textContent = '⚠️ Confirmar data passada?';
+      texto.innerHTML = `
+        Você está cadastrando <strong>${escaparHtml(tipoRegistro)}</strong> para
+        <strong>${escaparHtml(info.formatada)}</strong>, uma data que já passou.<br><br>
+        Confira principalmente o <strong>ano</strong> antes de continuar.
+      `;
+      btnVoltar.textContent = 'Voltar e corrigir';
+      btnConfirmar.textContent = 'Confirmar e cadastrar';
+      btnVoltar.onclick = () => {
+        fecharModal('modalConfirmarCriacao');
+        setTimeout(() => document.getElementById('dataEvento')?.focus(), 0);
+      };
+      btnConfirmar.onclick = () => {
+        confirmacaoDataPassadaCadastro = assinatura;
+        fecharModal('modalConfirmarCriacao');
+        salvarEvento();
+      };
+      abrirModal('modalConfirmarCriacao');
+    }
+
+    // Cadastro automático de cerimonialista
+    function cadastrarCerimonialistaAutomatico(nome, callback) {
+      Auth.apiCall('cadastrarCerimonialistaRapido', { nome })
+        .then(r => {
+          if (r.sucesso) callback(r.id);
+          else mostrarAlertaGlobal('Erro ao cadastrar cerimonialista.', 'error');
+        });
+    }
+    
+    function cadastrarContratanteAutomatico(nome, callback) {
+      Auth.apiCall('cadastrarContratanteRapido', { nome: nome })
+        .then(r => {
+          if (r.sucesso) callback(r.id);
+          else mostrarAlertaGlobal('Erro ao cadastrar contratante.', 'error');
+        });
+    }
+    
+    function cadastrarEnderecoAutomatico(nome, callback) {
+      Auth.apiCall('cadastrarEnderecoRapido', { nomeLocal: nome })
+        .then(r => {
+          if (r.sucesso) callback(r.id);
+          else mostrarAlertaGlobal('Erro ao cadastrar local.', 'error');
+        });
+    }
+    
+    function enviarEvento(dados) {
+      loading('Salvando registro...');
+
+      Auth.apiCall('criarEvento', dados)
+        .then(async resultado => {
+          if (resultado && resultado.sucesso) {
+            let mensagemFinal = resultado.mensagem || 'Cadastro salvo com sucesso.';
+            if (
+              propostaSelecionadaCadastro_ &&
+              resultado.idEvento &&
+              String(dados && dados.tipoRegistro || '').trim() === 'Evento'
+            ) {
+              try {
+                loading('Evento salvo. Concluindo vínculo da proposta...');
+                const promessaVinculo = Auth.apiCall('vincularPropostaAoEvento', {
+                  eventoId: resultado.idEvento,
+                  numeroOrcamento: propostaSelecionadaCadastro_
+                });
+                const retornoVinculo = await Promise.race([
+                  promessaVinculo.then(v => ({ concluido: true, valor: v })),
+                  new Promise(resolve => setTimeout(() => resolve({ concluido: false }), 8000))
+                ]);
+                if (!retornoVinculo.concluido) {
+                  mensagemFinal += ' A confirmação do vínculo continua em segundo plano; o evento já está salvo.';
+                  promessaVinculo.then(v => {
+                    if (v && v.sucesso) {
+                      mostrarAlertaGlobal(
+                        v.confirmacaoPendente
+                          ? 'Evento salvo. O vínculo ficou marcado para revisão de consistência.'
+                          : `Proposta ${propostaSelecionadaCadastro_} vinculada com sucesso.`,
+                        v.confirmacaoPendente ? 'info' : 'success',
+                        { scroll: false, tempo: 7000 }
+                      );
+                    }
+                  }).catch(err => console.warn('Vínculo pendente após salvamento.', err));
+                } else if (retornoVinculo.valor && retornoVinculo.valor.sucesso) {
+                  const vinculo = retornoVinculo.valor;
+                  mensagemFinal += ` Proposta ${propostaSelecionadaCadastro_} vinculada.`;
+                  if (vinculo.confirmacaoPendente) {
+                    mensagemFinal += ' A confirmação externa ficou marcada para revisão.';
+                  }
+                }
+              } catch (erroVinculo) {
+                console.warn('Evento salvo; vínculo poderá ser feito depois.', erroVinculo);
+                mensagemFinal += ' O evento foi salvo; o vínculo da proposta poderá ser feito depois pela edição.';
+              }
+            }
+            sucesso('Registro criado!', mensagemFinal, null, {
+              idEvento: resultado.idEvento,
+              tipoRegistro: String(dados && dados.tipoRegistro || '').trim()
+            });
+          } else {
+            fecharLoading();
+            mostrarAlertaGlobal(resultado.mensagem || 'Erro ao salvar o registro.', 'error');
+          }
+        })
+        .catch(err => {
+          fecharLoading();
+          mostrarAlertaGlobal('Erro: ' + (err?.message || err), 'error');
+        });
+    }
+    
+    function mostrarAlertaGlobal(mensagem, tipo, opcoes = {}) {
+      const container = document.getElementById('alertContainer');
+      const classe = tipo === 'success' ? 'alert-success' : tipo === 'error' ? 'alert-error' : 'alert-info';
+      const deveRolar = opcoes.scroll !== false;
+
+      if (container) {
+        container.innerHTML = `<div class="alert ${classe}">${mensagem}</div>`;
+        if (deveRolar) {
+          container.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        }
+      }
+
+      const tempo = typeof opcoes.tempo === 'number'
+        ? opcoes.tempo
+        : (tipo === 'error' ? 8000 : 5000);
+
+      if (tempo > 0) {
+        setTimeout(() => {
+          if (container) container.innerHTML = '';
+        }, tempo);
+      }
+    }
+
+    function mostrarAlerta(elementoId, mensagem, tipo) {
+      const elemento = document.getElementById(elementoId);
+      elemento.innerHTML = `<div class="alert alert-${tipo}">${mensagem}</div>`;
+      if (tipo === 'error') {
+        elemento.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      }
+      setTimeout(() => {
+        elemento.innerHTML = '';
+      }, 5000);
+    }
+    // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+    // CONTROLE DO CAMPO DATA FIM PARA EVENTO MULTI-DIA
+    // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+    function toggleDataFimEvento() {
+      const temMultiplosDias = document.getElementById('eventoMultiDias').checked;
+      const campoDataFim = document.getElementById('campoDataFim');
+
+      if (temMultiplosDias) {
+        campoDataFim.style.display = 'block';
+      } else {
+        campoDataFim.style.display = 'none';
+        document.getElementById('dataFim').value = '';
+      }
+
+      verificarConflitos();
+    }
+
+    let propostaVinculoAtivoCadastro_ = false;
+    let propostaSelecionadaCadastro_ = '';
+    let timerConsultaPropostaCadastro_ = null;
+    let assinaturaConsultaPropostaCadastro_ = '';
+    let sequenciaConsultaPropostaCadastro_ = 0;
+    let ultimasPropostasCadastro_ = [];
+
+    function cadastroPermiteVinculoProposta_() {
+      return String(document.getElementById('tipoRegistro')?.value || '').trim() === 'Evento';
+    }
+
+    function limparEstadoVinculoPropostaCadastro_() {
+      clearTimeout(timerConsultaPropostaCadastro_);
+      timerConsultaPropostaCadastro_ = null;
+      sequenciaConsultaPropostaCadastro_++;
+      assinaturaConsultaPropostaCadastro_ = '';
+      propostaSelecionadaCadastro_ = '';
+      ultimasPropostasCadastro_ = [];
+      const box = document.getElementById('propostaVinculoCadastro');
+      const estado = document.getElementById('propostaVinculoCadastroEstado');
+      const lista = document.getElementById('propostaVinculoCadastroLista');
+      if (box) box.hidden = true;
+      if (estado) {
+        estado.textContent = 'Preencha data, contratante ou local para localizar uma proposta aberta.';
+      }
+      if (lista) lista.innerHTML = '';
+    }
+
+    function atualizarVisibilidadeVinculoPropostaCadastro_(agendarConsulta) {
+      const box = document.getElementById('propostaVinculoCadastro');
+      if (!box) return false;
+      if (!propostaVinculoAtivoCadastro_ || !cadastroPermiteVinculoProposta_()) {
+        limparEstadoVinculoPropostaCadastro_();
+        return false;
+      }
+      box.hidden = false;
+      if (agendarConsulta) agendarConsultaPropostaCadastro_();
+      return true;
+    }
+
+    async function inicializarVinculoPropostaCadastro_() {
+      const box = document.getElementById('propostaVinculoCadastro');
+      if (!box) return;
+      box.hidden = true;
+      try {
+        const status = await Auth.apiCall('obterStatusVinculoPropostaEvento');
+        propostaVinculoAtivoCadastro_ = !!(status && status.ativo);
+        if (!atualizarVisibilidadeVinculoPropostaCadastro_(false)) return;
+        ['dataEvento', 'contratanteNome', 'localNome', 'idContratante'].forEach(id => {
+          const el = document.getElementById(id);
+          if (!el) return;
+          el.addEventListener(id === 'idContratante' ? 'change' : 'input', agendarConsultaPropostaCadastro_);
+          el.addEventListener('change', agendarConsultaPropostaCadastro_);
+        });
+        atualizarVisibilidadeVinculoPropostaCadastro_(true);
+      } catch (err) {
+        propostaVinculoAtivoCadastro_ = false;
+        limparEstadoVinculoPropostaCadastro_();
+        console.warn('Consulta opcional de propostas indisponível.', err);
+      }
+    }
+
+    function agendarConsultaPropostaCadastro_() {
+      if (!propostaVinculoAtivoCadastro_ || !cadastroPermiteVinculoProposta_()) {
+        limparEstadoVinculoPropostaCadastro_();
+        return;
+      }
+      const box = document.getElementById('propostaVinculoCadastro');
+      if (box) box.hidden = false;
+      clearTimeout(timerConsultaPropostaCadastro_);
+      timerConsultaPropostaCadastro_ = setTimeout(consultarPropostasCadastro_, 700);
+    }
+
+    async function consultarPropostasCadastro_() {
+      const box = document.getElementById('propostaVinculoCadastro');
+      const estado = document.getElementById('propostaVinculoCadastroEstado');
+      const lista = document.getElementById('propostaVinculoCadastroLista');
+      if (!box || !estado || !lista || !propostaVinculoAtivoCadastro_) return;
+      if (!cadastroPermiteVinculoProposta_()) {
+        limparEstadoVinculoPropostaCadastro_();
+        return;
+      }
+      box.hidden = false;
+      const params = {
+        dataEvento: document.getElementById('dataEvento')?.value || '',
+        nome: document.getElementById('contratanteNome')?.value || '',
+        local: document.getElementById('localNome')?.value || '',
+        idContratante: document.getElementById('idContratante')?.value || ''
+      };
+      if (!params.dataEvento || (!params.nome && !params.idContratante && !params.local)) {
+        estado.textContent = 'Informe a data e ao menos contratante ou local para verificar propostas relacionadas.';
+        lista.innerHTML = '';
+        return;
+      }
+      const assinatura = JSON.stringify(params);
+      if (assinatura === assinaturaConsultaPropostaCadastro_) return;
+      assinaturaConsultaPropostaCadastro_ = assinatura;
+      const seq = ++sequenciaConsultaPropostaCadastro_;
+      estado.textContent = 'Verificando propostas relacionadas em segundo plano...';
+      try {
+        const resp = await Auth.apiCall('consultarPropostasCompativeisEvento', params);
+        if (seq !== sequenciaConsultaPropostaCadastro_) return;
+        const itens = Array.isArray(resp && resp.correspondencias) ? resp.correspondencias : [];
+        renderizarPropostasCadastro_(itens);
+      } catch (err) {
+        if (seq !== sequenciaConsultaPropostaCadastro_) return;
+        estado.textContent = 'Não foi possível consultar propostas agora. O cadastro continua funcionando normalmente.';
+        lista.innerHTML = '';
+        console.warn('Falha não bloqueante ao consultar propostas.', err);
+      }
+    }
+
+    function renderizarPropostasCadastro_(itens) {
+      const estado = document.getElementById('propostaVinculoCadastroEstado');
+      const lista = document.getElementById('propostaVinculoCadastroLista');
+      if (!estado || !lista) return;
+      ultimasPropostasCadastro_ = Array.isArray(itens) ? itens.slice() : [];
+      if (!itens.length) {
+        estado.textContent = 'Nenhuma proposta aberta com correspondência segura foi encontrada.';
+        lista.innerHTML = '';
+        propostaSelecionadaCadastro_ = '';
+        return;
+      }
+      estado.textContent = 'Confira os dados antes de vincular. O vínculo só será concluído depois que o evento for salvo.';
+      lista.innerHTML = itens.map(item => {
+        const numero = escapeHtmlSimples_(item.numeroOrcamento || '');
+        const selecionada = String(item.numeroOrcamento || '') === propostaSelecionadaCadastro_;
+        const confianca = item.confianca === 'busca_manual' ? 'Resultado da busca manual' :
+          (item.confianca === 'muito_alta' ? 'Correspondência muito alta' :
+          (item.confianca === 'alta' ? 'Correspondência alta' : 'Possível correspondência'));
+        const alertas = Array.isArray(item.alertas) && item.alertas.length
+          ? `<div class="proposta-vinculo-meta" style="color:#b45309;font-weight:700">⚠ ${escapeHtmlSimples_(item.alertas.join(', '))}</div>`
+          : '';
+        return `
+          <div class="proposta-vinculo-item ${selecionada ? 'selecionada' : ''}">
+            <div class="proposta-vinculo-topo">
+              <div><strong>${escapeHtmlSimples_(item.nome || 'Sem nome')}</strong><div class="proposta-vinculo-meta">${escapeHtmlSimples_(item.dataEvento || '—')} · ${escapeHtmlSimples_(item.local || 'Local não informado')}</div></div>
+              <span class="proposta-vinculo-numero">${numero}</span>
+            </div>
+            <div class="proposta-vinculo-meta">${escapeHtmlSimples_((item.motivos || []).join(', '))}</div>
+            ${alertas}
+            <div class="proposta-vinculo-acoes">
+              <span class="proposta-vinculo-confianca">${escapeHtmlSimples_(confianca)}</span>
+              <button type="button" class="${selecionada ? '' : 'primary'}" onclick="selecionarPropostaCadastro_('${numero}')">${selecionada ? 'Remover seleção' : 'Vincular ao salvar'}</button>
+            </div>
+          </div>`;
+      }).join('');
+    }
+
+    function selecionarPropostaCadastro_(numero) {
+      propostaSelecionadaCadastro_ = propostaSelecionadaCadastro_ === numero ? '' : numero;
+      renderizarPropostasCadastro_(ultimasPropostasCadastro_);
+    }
+
+    async function buscarPropostaManualCadastro_() {
+      const input = document.getElementById('buscaManualPropostaCadastro');
+      const estado = document.getElementById('propostaVinculoCadastroEstado');
+      const lista = document.getElementById('propostaVinculoCadastroLista');
+      const busca = String(input?.value || '').trim();
+      if (busca.length < 3) {
+        if (estado) estado.textContent = 'Digite pelo menos 3 caracteres para buscar.';
+        return;
+      }
+      if (estado) estado.textContent = 'Buscando propostas abertas...';
+      if (lista) lista.innerHTML = '';
+      try {
+        const resp = await Auth.apiCall('consultarPropostasCompativeisEvento', { buscaManual: busca });
+        const itens = Array.isArray(resp && resp.correspondencias) ? resp.correspondencias : [];
+        renderizarPropostasCadastro_(itens);
+        if (!itens.length && estado) estado.textContent = 'Nenhuma proposta aberta foi encontrada para essa busca.';
+      } catch (err) {
+        if (estado) estado.textContent = 'Não foi possível pesquisar agora. O cadastro continua funcionando normalmente.';
+      }
+    }
+
+    document.addEventListener('DOMContentLoaded', inicializarVinculoPropostaCadastro_);
+
+</script>
+  <!-- MODAL CONFIRMAÇÃO DE CRIAÇÃO RÁPIDA -->
+  <div id="modalConfirmarCriacao" class="modal">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h3 id="tituloConfirmacaoCriacao">⚠️ Confirmação necessária</h3>
+        <button class="close-modal" onclick="fecharModal('modalConfirmarCriacao')">×</button>
+      </div>
+      <div id="textoConfirmacao" style="font-size:14px;color:#333;margin-bottom:20px;"></div>
+      <div class="actions">
+        <button class="btn btn-secondary" id="btnCancelarConfirmacaoCriacao" onclick="fecharModal('modalConfirmarCriacao')">
+          Cancelar
+        </button>
+        <button class="btn btn-primary" id="btnConfirmarCriacao">
+          ➕ Criar e continuar
+        </button>
+      </div>
+    </div>
+  </div>
+  <!-- Bottom Navigation — Padrão Global -->
+  <nav class="bottom-nav">
+    <button class="bnav-item" onclick="window.location.href='index.html?menu=1'">
+      <i data-lucide="layout-grid"></i>
+      <span>Início</span>
+    </button>
+    <button class="bnav-item" onclick="window.location.href='agenda.html'">
+      <i data-lucide="calendar-days"></i>
+      <span>Agenda</span>
+    </button>
+    <button class="bnav-item active">
+      <i data-lucide="plus-circle"></i>
+      <span>Novo</span>
+    </button>
+    <button class="bnav-item" onclick="window.location.href='editar-evento.html'">
+      <i data-lucide="pencil-line"></i>
+      <span>Editar</span>
+    </button>
+    <button class="bnav-item" onclick="window.location.href='central-financeira.html'">
+      <i data-lucide="dollar-sign"></i>
+      <span>Financeiro</span>
+    </button>
+  </nav>
+
+  <script>
+  // Inicializa Lucide icons e header do usuário
+  document.addEventListener('DOMContentLoaded', function() {
+    if (window.lucide) lucide.createIcons();
+    var nome = localStorage.getItem('pages_auth_nome') || '';
+    var avatarEl = document.getElementById('ghAvatar');
+    var nameEl = document.getElementById('ghName');
+    if (avatarEl && nome) {
+      var parts = nome.split(' ');
+      avatarEl.textContent = parts.length >= 2
+        ? (parts[0][0] + parts[parts.length-1][0]).toUpperCase()
+        : nome.substring(0,2).toUpperCase();
+    }
+    if (nameEl) nameEl.textContent = nome.split(' ')[0];
+  });
+  </script>
+</body>
+</html>

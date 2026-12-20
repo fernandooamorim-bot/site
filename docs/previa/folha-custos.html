@@ -1,0 +1,770 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta name="robots" content="noindex, nofollow">
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no"/>
+  <meta name="theme-color" content="#0f1a2e"/>
+  <meta name="application-name" content="Agenda FA — Gestão de Eventos"/>
+  <meta name="apple-mobile-web-app-title" content="Agenda FA"/>
+  <meta name="apple-mobile-web-app-capable" content="yes"/>
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"/>
+  <meta name="mobile-web-app-capable" content="yes"/>
+  <meta name="msapplication-TileColor" content="#0f1a2e"/>
+  <link rel="manifest" href="site.webmanifest"/>
+  <link rel="icon" type="image/x-icon" href="img/favicon.ico"/>
+  <link rel="icon" type="image/png" sizes="16x16" href="img/favicon-16.png"/>
+  <link rel="icon" type="image/png" sizes="32x32" href="img/favicon-32.png"/>
+  <link rel="icon" type="image/png" sizes="48x48" href="img/favicon-48.png"/>
+  <link rel="icon" type="image/png" sizes="96x96" href="img/favicon-96x96.png"/>
+  <link rel="apple-touch-icon" sizes="180x180" href="img/apple-touch-icon.png"/>
+  
+  <title>Folha de Custos - Banda Fernando Amorim</title>
+  <meta name="description" content="Sistema de cálculo de folha de custos pós-evento">
+  
+  <!-- Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Crimson+Pro:wght@400;600;700&family=DM+Sans:wght@400;500;700&display=swap" rel="stylesheet">
+  
+  <!-- Styles -->
+  <link rel="stylesheet" href="folha-custos.css?v=20260908b">
+  <link rel="stylesheet" href="app-loading.css?v=20260901b">
+  <style>
+    :root {
+      --navy-800: #0f1a2e;
+      --navy-600: #1e3a5f;
+      --gold-400: #e0bc6a;
+      --gray-200: #d9e0ed;
+      --font: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      --nav-height: 68px;
+    }
+
+    body {
+      padding-top: 0;
+      padding-bottom: 90px;
+    }
+
+    .global-header {
+      position: sticky;
+      top: 0;
+      z-index: 100;
+      background: var(--navy-800);
+      color: #fff;
+      padding: 12px 16px;
+      border-bottom: 1px solid rgba(255,255,255,0.06);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      min-height: var(--nav-height);
+    }
+
+    .global-header-brand {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      text-decoration: none;
+      color: inherit;
+      cursor: pointer;
+    }
+
+    .global-header-back {
+      width: 32px;
+      height: 32px;
+      border-radius: 8px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      background: rgba(212,168,83,0.10);
+    }
+
+    .global-header-back i { width: 18px; height: 18px; color: var(--gold-400); }
+
+    .global-header-title {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 19px;
+      font-weight: 700;
+      letter-spacing: -0.01em;
+      color: #ffffff;
+    }
+
+    .global-header-title i { width: 20px; height: 20px; color: var(--gold-400); }
+
+    .global-header-actions {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .global-header-user {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 4px 8px 4px 4px;
+      border-radius: 999px;
+      border: 1px solid rgba(255,255,255,0.08);
+      background: rgba(255,255,255,0.06);
+    }
+
+    .global-header-avatar {
+      width: 26px;
+      height: 26px;
+      border-radius: 50%;
+      background: linear-gradient(135deg, var(--navy-600), rgba(58,96,152,0.8));
+      color: var(--gold-400);
+      font-size: 11px;
+      font-weight: 700;
+      text-transform: uppercase;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .global-header-name {
+      font-size: 12px;
+      font-weight: 600;
+      color: rgba(255,255,255,0.92);
+      max-width: 110px;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .global-header-logout {
+      width: 34px;
+      height: 34px;
+      border: 1px solid rgba(255,255,255,0.10);
+      border-radius: 8px;
+      background: rgba(255,255,255,0.06);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+    }
+
+    .global-header-logout i,
+    .global-header-logout svg {
+      width: 18px;
+      height: 18px;
+      color: rgba(255,255,255,0.95);
+      stroke: currentColor;
+    }
+
+    .bottom-nav {
+      position: fixed;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      height: calc(80px + env(safe-area-inset-bottom));
+      background: var(--navy-800);
+      display: flex;
+      justify-content: space-evenly;
+      align-items: flex-start;
+      border-top: 1px solid rgba(255,255,255,0.08);
+      z-index: 90;
+      padding: 0 8px calc(env(safe-area-inset-bottom) + 16px);
+    }
+
+    .bnav-item {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 4px;
+      border: 0;
+      background: none;
+      color: rgba(255,255,255,0.9);
+      font-size: 11px;
+      font-weight: 600;
+      min-width: 62px;
+      min-height: 52px;
+      padding: 2px 10px 8px;
+      border-radius: 14px;
+      cursor: pointer;
+    }
+
+    .bnav-item i,
+    .bnav-item svg {
+      width: 21px;
+      height: 21px;
+      color: currentColor;
+      stroke: currentColor;
+      fill: none;
+    }
+
+    .bnav-item.active {
+      color: var(--gold-400);
+      background: rgba(212,168,83,0.08);
+    }
+
+    .app-main { padding-top: 12px; }
+
+    .mini-loader {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      color: #64748b;
+      font-size: 12px;
+    }
+
+    .mini-loader-dot {
+      width: 12px;
+      height: 12px;
+      border-radius: 999px;
+      border: 2px solid #cbd5e1;
+      border-top-color: #1e3a8a;
+      animation: mini-spin 0.8s linear infinite;
+      flex: 0 0 12px;
+    }
+
+    @keyframes mini-spin {
+      to { transform: rotate(360deg); }
+    }
+
+    @media (min-width: 768px) {
+      .bottom-nav { display: none; }
+      body { padding-bottom: 0; }
+    }
+  </style>
+  <link rel="stylesheet" href="header-profile.css?v=20260728c"/>
+  <script src="header-profile.js?v=20260728c" defer></script>
+</head>
+<body>
+  <div class="global-header">
+    <a class="global-header-brand" onclick="window.location.href='index.html?menu=1'" title="Voltar ao Início">
+      <div class="global-header-back"><i data-lucide="arrow-left"></i></div>
+      <div class="global-header-title"><i data-lucide="calculator"></i><span>Folha de Custos</span></div>
+    </a>
+    <div class="global-header-actions">
+      <div class="global-header-user">
+        <div class="global-header-avatar" id="ghAvatar">--</div>
+        <div class="global-header-name" id="ghName">Usuário</div>
+      </div>
+      <button class="global-header-logout" onclick="Auth.logout()" title="Sair">
+        <i data-lucide="log-out"></i>
+      </button>
+    </div>
+  </div>
+
+  <!-- ═══════════════════════════════════════════════════════ -->
+  <!-- LOADING SCREEN -->
+  <!-- ═══════════════════════════════════════════════════════ -->
+  <div id="loading-screen" class="app-loading" role="status" aria-live="polite" aria-label="Carregando folha de custos">
+    <div class="app-loading__content">
+      <div class="app-loading__logo" aria-hidden="true"><i data-lucide="music"></i></div>
+      <strong>Preparando a folha de custos</strong>
+      <p id="loading-message">Verificando seu acesso e os dados atuais…</p>
+      <small>FA Produções • Sistema</small>
+    </div>
+  </div>
+
+  <!-- ═══════════════════════════════════════════════════════ -->
+  <!-- MAIN APPLICATION -->
+  <!-- ═══════════════════════════════════════════════════════ -->
+  <div id="app-screen" class="app-screen hidden">
+
+    <!-- MAIN CONTENT -->
+    <main class="app-main">
+      <div class="container">
+        
+        <!-- DADOS DO EVENTO -->
+        <section class="card">
+          <div class="card-header">
+            <div class="card-icon"><i data-lucide="calendar-check-2"></i></div>
+            <div class="card-title">
+              <h2>Dados do Evento</h2>
+              <p>Informações principais do show realizado</p>
+            </div>
+          </div>
+          
+          <div class="card-content">
+            <div class="form-grid">
+              <div class="form-group full-width">
+                <label for="agenda-evento-busca">Evento da Agenda *</label>
+                <input type="text" id="agenda-evento-busca" placeholder="Digite 2+ letras para buscar evento por ID, contratante ou tipo">
+                <input type="hidden" id="agenda-evento-id">
+                <input type="hidden" id="evento-data">
+                <input type="hidden" id="evento-nome">
+                <div id="agenda-evento-loading" class="muted hidden" style="margin-top:6px;font-size:12px">Carregando eventos...</div>
+                <div id="agenda-evento-sugestoes" class="autocomplete"></div>
+                <div id="agenda-evento-vinculo-status" class="info-badge hidden" style="margin-top:8px">
+                  Evento vinculado: <span id="agenda-evento-vinculo-texto"></span>
+                </div>
+                <div id="agenda-evento-recomendados-wrap" style="margin-top:10px">
+                  <div class="muted" style="font-size:12px;margin-bottom:6px">Sugestões (eventos já passados e sem folha)</div>
+                  <div id="agenda-evento-recomendados" class="muted" style="font-size:12px">Sem sugestões carregadas.</div>
+                </div>
+              </div>
+              
+              <!-- ✅ CORRIGIDO: Checkboxes em blocos separados -->
+              <div class="form-group full-width">
+                <label class="switch-label">
+                  <input type="checkbox" id="evento-fora-cidade" class="switch-input">
+                  <span class="switch-slider"></span>
+                  <span class="switch-text"><i data-lucide="map-pin"></i>Evento fora da cidade</span>
+                </label>
+                <div id="adicional-info" class="info-badge hidden">
+                  +R$ <span id="adicional-valor">50</span> por músico
+                </div>
+              </div>
+              
+              <div class="form-group full-width">
+                <label class="switch-label">
+                  <input type="checkbox" id="passagem-de-som-checkbox" class="switch-input">
+                  <span class="switch-slider"></span>
+                  <span class="switch-text"><i data-lucide="music-2"></i>Evento tem Passagem de Som</span>
+                </label>
+                <div id="passagem-info" class="info-badge hidden">
+                  +R$ <span id="passagem-valor">30</span> por músico participante
+                </div>
+              </div>
+
+            </div>
+          </div>
+        </section>
+
+        <!-- MÚSICOS -->
+        <section class="card">
+          <div class="card-header">
+            <div class="card-icon"><i data-lucide="users-round"></i></div>
+            <div class="card-title">
+              <h2>Músicos do Evento</h2>
+              <p>Selecione músicos individualmente ou use pacotes pré-configurados</p>
+            </div>
+          </div>
+          
+          <div class="card-content">
+            <!-- Pacotes Rápidos -->
+            <!-- Pacotes Rápidos (Carregados Dinamicamente) -->
+<div id="pacotes-container" class="quick-actions">
+  <!-- Pacotes serão carregados aqui pelo JavaScript -->
+  <div class="loading-skeleton">
+    <div class="skeleton-button"></div>
+    <div class="skeleton-button"></div>
+    <div class="skeleton-button"></div>
+  </div>
+</div>
+
+            <!-- Lista de Músicos -->
+            <div id="musicos-container" class="musicos-container">
+              <div class="loading-skeleton">
+                <div class="skeleton-item"></div>
+                <div class="skeleton-item"></div>
+                <div class="skeleton-item"></div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- CUSTOS TERCEIRIZADOS -->
+        <section class="card">
+          <div class="card-header">
+            <div class="card-icon"><i data-lucide="truck"></i></div>
+            <div class="card-title">
+              <h2>Custos Terceirizados</h2>
+              <p>Som, luz, transporte, alimentação e outros</p>
+            </div>
+          </div>
+          
+          <div class="card-content">
+            <div id="terceirizados-container" class="terceirizados-container">
+              <!-- Será preenchido dinamicamente -->
+            </div>
+            
+           <div class="adicionar-servico-form">
+              <h4 style="margin-bottom: 16px; color: #5f6368;">Adicionar Novo Custo</h4>
+              <div class="form-grid-terceirizado">
+                <div class="form-group">
+                  <label for="select-nome-servico">Serviço</label>
+                  <select id="select-nome-servico">
+                    <option value="">Selecione o serviço...</option>
+                  </select>
+                </div>
+                
+                <div class="form-group">
+                  <label for="input-valor-servico">Valor (R$)</label>
+                  <input type="number" id="input-valor-servico" step="0.01" min="0" placeholder="0.00">
+                </div>
+                
+                <div class="form-group" style="display: flex; align-items: flex-end;">
+                  <button class="btn-add" onclick="adicionarServicoSelecionado()">
+                    <i data-lucide="plus"></i>Adicionar custo
+                  </button>
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- RESUMO E CÁLCULO -->
+        <section class="card card-resultado">
+          <div class="card-header">
+            <div class="card-icon"><i data-lucide="receipt-text"></i></div>
+            <div class="card-title">
+              <h2>Resumo de Custos</h2>
+              <p>Totalização automática do evento</p>
+            </div>
+          </div>
+          
+          <div class="card-content">
+            <div class="resumo-grid">
+              <div class="resumo-item">
+                <div class="resumo-label">Total Músicos</div>
+                <div class="resumo-valor" id="total-musicos">R$ 0,00</div>
+                <div class="resumo-detalhes" id="detalhes-musicos">0 músicos</div>
+              </div>
+              
+              <div class="resumo-item">
+                <div class="resumo-label">Adicionais</div>
+                <div class="resumo-valor" id="total-adicionais">R$ 0,00</div>
+                <div class="resumo-detalhes" id="detalhes-adicionais">-</div>
+              </div>
+              
+              <div class="resumo-item">
+                <div class="resumo-label">Terceirizados</div>
+                <div class="resumo-valor" id="total-terceirizados">R$ 0,00</div>
+                <div class="resumo-detalhes" id="detalhes-terceirizados">0 itens</div>
+              </div>
+              
+              <div class="resumo-item resumo-total">
+                <div class="resumo-label">Custo Total do Evento</div>
+                <div class="resumo-valor-principal" id="custo-total">R$ 0,00</div>
+              </div>
+            </div>
+
+            <!-- Resumo Textual -->
+            <div id="resumo-textual" class="resumo-textual hidden">
+              <div class="resumo-textual-header">📝 Resumo Automático</div>
+              <div id="resumo-texto" class="resumo-texto"></div>
+            </div>
+
+            <!-- Ações -->
+            <div class="card-actions">
+              <button id="btn-enviar-aprovacao" class="btn-primary" onclick="enviarFolhaParaAprovacaoAgenda()">
+                <i data-lucide="circle-check-big"></i>Registrar folha e enviar para aprovação
+              </button>
+              <button id="btn-aprovar-folha" class="btn-primary btn-aprovar-folha hidden" type="button" onclick="aprovarFolhaPendenteNaPagina()">
+                <i data-lucide="shield-check"></i>Aprovar folha
+              </button>
+              <button class="btn-primary" onclick="abrirGerarRelatorio()">
+                <i data-lucide="chart-no-axes-combined"></i>Gerar relatório
+              </button>
+              <button class="btn-secondary btn-analise-custos" type="button" onclick="abrirAnaliseCustosFolha()">
+                <i data-lucide="chart-pie"></i>Analisar custos
+              </button>
+            </div>
+          </div>
+        </section>
+
+      </div>
+    </main>
+  </div>
+
+  <!-- ═══════════════════════════════════════════════════════ -->
+  <!-- MODAL: AJUSTAR MÚSICO -->
+  <!-- ═══════════════════════════════════════════════════════ -->
+  <div id="modal-ajustar" class="modal">
+    <div class="modal-overlay" onclick="fecharModal('modal-ajustar')"></div>
+    <div class="modal-container">
+      <div class="modal-header">
+        <h3>Ajustar Valores do Músico</h3>
+        <button class="modal-close" onclick="fecharModal('modal-ajustar')">✖</button>
+      </div>
+      
+      <div class="modal-content">
+        <div class="modal-info">
+          <div class="info-row">
+            <span class="info-label">Músico:</span>
+            <span id="modal-musico-nome"></span>
+          </div>
+          <div class="info-row">
+            <span class="info-label">Função:</span>
+            <span id="modal-musico-funcao"></span>
+          </div>
+        </div>
+
+        <div class="modal-valores">
+          <div class="valor-linha">
+            <span>Valor Base</span>
+            <span id="modal-valor-base"></span>
+          </div>
+          <div class="valor-linha">
+            <span>Adicional Automático</span>
+            <span id="modal-adicional-auto"></span>
+          </div>
+          <div class="valor-separador"></div>
+          
+          <div class="form-group">
+            <label for="modal-adicional-extra">💡 Acréscimo Negociado (opcional)</label>
+            <input type="number" id="modal-adicional-extra" placeholder="0.00" step="0.01" min="0">
+            <small>Use para aumentar o cachê pontualmente (ex.: drive extra, som, hora adicional).</small>
+          </div>
+
+          <div class="form-group">
+            <label for="modal-desconto-extra">💸 Desconto Negociado (opcional)</label>
+            <input type="number" id="modal-desconto-extra" placeholder="0.00" step="0.01" min="0">
+            <small>Use para reduzir o cachê pontualmente quando houver negociação para baixo.</small>
+          </div>
+          
+          <div class="form-group">
+            <label for="modal-justificativa">Justificativa (obrigatória para acréscimo/desconto)</label>
+            <textarea id="modal-justificativa" rows="3" placeholder="Ex: negociação especial deste evento"></textarea>
+          </div>
+
+          <div class="valor-separador"></div>
+          <div class="valor-linha valor-total">
+            <span>Total Final</span>
+            <span id="modal-total-final">R$ 0,00</span>
+          </div>
+        </div>
+      </div>
+      
+      <div class="modal-footer">
+        <button class="btn-secondary" onclick="fecharModal('modal-ajustar')">Cancelar</button>
+        <button class="btn-primary" onclick="salvarAjusteMusico()">Salvar Ajuste</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ═══════════════════════════════════════════════════════ -->
+  <!-- MODAL: EXPORTAR PDF -->
+  <!-- ═══════════════════════════════════════════════════════ -->
+  <div id="modal-pdf" class="modal">
+    <div class="modal-overlay" onclick="fecharModal('modal-pdf')"></div>
+    <div class="modal-container">
+      <div class="modal-header">
+        <h3>Exportar Relatório PDF</h3>
+        <button class="modal-close" onclick="fecharModal('modal-pdf')">✖</button>
+      </div>
+      
+      <div class="modal-content">
+        <div class="form-group">
+          <label>Tipo de Relatório</label>
+          <div class="radio-group">
+            <label class="radio-label">
+              <input type="radio" name="tipo-pdf" value="evento" checked>
+              <span>Evento Único</span>
+            </label>
+            <label class="radio-label">
+              <input type="radio" name="tipo-pdf" value="periodo">
+              <span>Período (múltiplos eventos)</span>
+            </label>
+          </div>
+        </div>
+
+        <div id="pdf-evento-unico" class="pdf-options">
+          <p class="info-text">📄 Será gerado PDF do evento atual calculado</p>
+        </div>
+
+        <div id="pdf-periodo" class="pdf-options hidden">
+          <div class="form-grid">
+            <div class="form-group">
+              <label for="pdf-data-inicio">Data Início</label>
+              <input type="date" id="pdf-data-inicio">
+            </div>
+            <div class="form-group">
+              <label for="pdf-data-fim">Data Fim</label>
+              <input type="date" id="pdf-data-fim">
+            </div>
+          </div>
+          <p class="info-text">📊 Será gerado PDF consolidado com todos os eventos do período</p>
+        </div>
+      </div>
+      
+      <div class="modal-footer">
+        <button class="btn-secondary" onclick="fecharModal('modal-pdf')">Cancelar</button>
+        <button class="btn-primary" onclick="gerarPDF()">
+          📥 Gerar PDF
+        </button>
+      </div>
+    </div>
+  </div>
+<!-- ═══════════════════════════════════════════════════════════ -->
+<!-- MODAL 1: GERAR RELATÓRIO (Seleção de Período e Tipo) -->
+<!-- ═══════════════════════════════════════════════════════════ -->
+<div id="modal-gerar-relatorio" class="modal">
+  <div class="modal-overlay" onclick="fecharModal('modal-gerar-relatorio')"></div>
+  <div class="modal-container">
+    <div class="modal-header">
+      <h3>📊 Gerar Relatório de Período</h3>
+      <button class="modal-close" onclick="fecharModal('modal-gerar-relatorio')">✖</button>
+    </div>
+    
+    <div class="modal-content">
+      <div class="form-grid">
+        <div class="form-group">
+          <label for="relatorio-data-inicio">Data Início</label>
+          <input type="date" id="relatorio-data-inicio" required>
+        </div>
+        <div class="form-group">
+          <label for="relatorio-data-fim">Data Fim</label>
+          <input type="date" id="relatorio-data-fim" required>
+        </div>
+      </div>
+      
+      <div class="form-group">
+        <label>Tipo de Relatório</label>
+        <div class="radio-group">
+          <label class="radio-label">
+            <input type="radio" name="tipo-relatorio" value="detalhado" checked>
+            <span>
+              <strong>Detalhado</strong>
+              <small>Lista cada evento + análises completas</small>
+            </span>
+          </label>
+          <label class="radio-label">
+            <input type="radio" name="tipo-relatorio" value="resumido">
+            <span>
+              <strong>Resumido</strong>
+              <small>Apenas análises gerais (sem detalhar eventos)</small>
+            </span>
+          </label>
+        </div>
+      </div>
+      
+      <div class="info-box">
+        <p><strong>ℹ️ Sobre os tipos de relatório:</strong></p>
+        <p><strong>Detalhado:</strong> Mostra lista completa de todos os eventos do período com valores individuais + análises de músicos e terceirizados</p>
+        <p><strong>Resumido:</strong> Mostra apenas resumo executivo e análises gerais (ideal para relatórios gerenciais rápidos)</p>
+      </div>
+    </div>
+    
+    <div class="modal-footer">
+      <button class="btn-secondary" onclick="fecharModal('modal-gerar-relatorio')">Cancelar</button>
+      <button class="btn-primary" onclick="gerarRelatorio()">
+        ⚡ Gerar Relatório
+      </button>
+    </div>
+  </div>
+</div>
+
+<!-- ═══════════════════════════════════════════════════════════ -->
+<!-- ANÁLISE DE CUSTOS E GANHOS (somente leitura) -->
+<!-- ═══════════════════════════════════════════════════════════ -->
+<div id="modal-analise-custos" class="modal modal-large">
+  <div class="modal-overlay" onclick="fecharModal('modal-analise-custos')"></div>
+  <div class="modal-container">
+    <div class="modal-header">
+      <h3>📈 Análise de custos e ganhos</h3>
+      <button class="modal-close" onclick="fecharModal('modal-analise-custos')">✖</button>
+    </div>
+    <div class="modal-content">
+      <p class="analise-ajuda">Consulta histórica: inclui folhas ativas e exclui canceladas ou substituídas. Pendências financeiras permanecem visíveis para auditoria.</p>
+      <div class="form-grid">
+        <div class="form-group">
+          <label for="analise-data-inicio">Data início</label>
+          <input type="date" id="analise-data-inicio">
+        </div>
+        <div class="form-group">
+          <label for="analise-data-fim">Data fim</label>
+          <input type="date" id="analise-data-fim">
+        </div>
+        <div class="form-group">
+          <label for="analise-base-data">Considerar por</label>
+          <select id="analise-base-data">
+            <option value="EVENTO">Data do evento</option>
+            <option value="APROVACAO">Data da aprovação</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label for="analise-visao">Analisar</label>
+          <select id="analise-visao" onchange="atualizarRotulosFiltrosAnaliseFolha()">
+            <option value="INTEGRANTES">Ganhos por integrante</option>
+            <option value="SERVICOS">Gastos por serviço</option>
+            <option value="EVENTOS">Custos por evento</option>
+          </select>
+        </div>
+      </div>
+      <div class="form-grid">
+        <div class="form-group" id="analise-integrante-grupo">
+          <label id="analise-filtro-label" for="analise-filtro">Filtrar integrante</label>
+          <input id="analise-filtro" type="search" placeholder="Ex.: Baixista ou nome do músico">
+        </div>
+        <div class="form-group" id="analise-servico-grupo">
+          <label for="analise-filtro-servico">Filtrar serviço</label>
+          <input id="analise-filtro-servico" type="search" placeholder="Ex.: Transporte">
+        </div>
+      </div>
+      <div id="analise-custos-resultado" class="analise-resultado" aria-live="polite">
+        Escolha o período e solicite a análise.
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn-secondary" onclick="fecharModal('modal-analise-custos')">Fechar</button>
+      <button class="btn-primary" type="button" onclick="gerarAnaliseCustosFolha()">Analisar período</button>
+    </div>
+  </div>
+</div>
+
+<!-- ═══════════════════════════════════════════════════════════ -->
+<!-- MODAL 2: EXIBIR RELATÓRIO (Visualização + Ações) -->
+<!-- ═══════════════════════════════════════════════════════════ -->
+<div id="modal-exibir-relatorio" class="modal modal-large">
+  <div class="modal-overlay" onclick="fecharModal('modal-exibir-relatorio')"></div>
+  <div class="modal-container">
+    <div class="modal-header">
+      <h3 id="relatorio-titulo">Relatório de Custos - Período</h3>
+      <button class="modal-close" onclick="fecharModal('modal-exibir-relatorio')">✖</button>
+    </div>
+    
+    <div class="modal-content">
+      <div class="relatorio-container">
+        <pre id="relatorio-conteudo" class="relatorio-texto"></pre>
+      </div>
+      
+      <div class="info-box success">
+        <p>✅ <strong>Relatório gerado com sucesso!</strong></p>
+        <p>Você pode copiar o texto acima, baixar em PDF ou abrir no Google Drive.</p>
+      </div>
+    </div>
+    
+    <div class="modal-footer modal-footer-actions">
+      <button class="btn-secondary" onclick="fecharModal('modal-exibir-relatorio')">Fechar</button>
+      <div class="action-buttons">
+        <button class="btn-action" onclick="copiarRelatorio()">
+          📋 Copiar Texto
+        </button>
+        <button class="btn-action" onclick="baixarRelatorioPDF()">
+          📥 Baixar PDF
+        </button>
+        <button class="btn-action" onclick="abrirRelatorioDrive()">
+          🔗 Abrir no Drive
+        </button>
+      </div>
+    </div>
+    </div>
+  </div>
+
+  <nav class="bottom-nav">
+    <button class="bnav-item" onclick="window.location.href='index.html?menu=1'">
+      <i data-lucide="layout-grid"></i>
+      <span>Início</span>
+    </button>
+    <button class="bnav-item" onclick="window.location.href='agenda.html'">
+      <i data-lucide="calendar-days"></i>
+      <span>Agenda</span>
+    </button>
+    <button class="bnav-item" onclick="window.location.href='cadastro-evento.html'">
+      <i data-lucide="plus-circle"></i>
+      <span>Novo</span>
+    </button>
+    <button class="bnav-item active">
+      <i data-lucide="calculator"></i>
+      <span>Folha</span>
+    </button>
+    <button class="bnav-item" onclick="window.location.href='central-financeira.html'">
+      <i data-lucide="landmark"></i>
+      <span>Financeiro</span>
+    </button>
+  </nav>
+
+  <span id="user-email" style="display:none"></span>
+  <!-- Scripts -->
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <script src="auth.js?v=20260311b"></script>
+  <script src="folha-custos-app.js?v=20260908d"></script>
+  
+</body>
+</html>
