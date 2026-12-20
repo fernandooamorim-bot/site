@@ -222,6 +222,29 @@
 
     .field.span-2 { grid-column: span 2; }
 
+    .consulta-data {
+      padding: 12px;
+      border: 1px solid #bfdbfe;
+      border-radius: 10px;
+      background: #f8fbff;
+      color: #334155;
+      font-size: 13px;
+      overflow-wrap: anywhere;
+    }
+
+    .consulta-data[hidden], .consulta-data .btn[hidden] { display: none; }
+    .consulta-data h2 { margin: 0; font-size: 14px; color: #1e3a5f; }
+    .consulta-data p, .consulta-data ul { margin: 5px 0; }
+    .consulta-data ul { padding-left: 18px; }
+    #consultaDataResultados { display: grid; gap: 8px; }
+    .consulta-data .btn { margin-top: 8px; }
+
+    .orcamento-revisao .form-grid > :not(.consulta-data-campo):not(.consulta-data),
+    .orcamento-revisao #statusMsg,
+    .orcamento-revisao .actions,
+    .orcamento-revisao #btnHistoryReconcile,
+    .orcamento-revisao .bnav-gravacao { display: none; }
+
     .field label {
       font-size: 12px;
       color: #334155;
@@ -469,8 +492,9 @@
 
     .history-toolbar {
       display: grid;
-      grid-template-columns: minmax(0, 1fr) 190px auto;
+      grid-template-columns: minmax(0, 1fr) minmax(145px, auto) minmax(132px, auto) auto;
       gap: 8px;
+      align-items: center;
     }
 
     .history-search-wrap {
@@ -503,7 +527,7 @@
       box-shadow: 0 0 0 3px rgba(30,58,95,0.12);
     }
 
-    .history-sort {
+    .history-sort, .history-date input {
       width: 100%;
       border: 1px solid #d6deea;
       border-radius: 10px;
@@ -515,7 +539,9 @@
       outline: none;
     }
 
-    .history-sort:focus {
+    .history-date { display: grid; gap: 3px; font-size: 12px; color: #334155; }
+
+    .history-sort:focus, .history-date input:focus {
       border-color: #1e3a5f;
       box-shadow: 0 0 0 3px rgba(30,58,95,0.12);
     }
@@ -848,6 +874,7 @@
   </style>
   <link rel="stylesheet" href="header-profile.css?v=20260728c"/>
   <script src="header-profile.js?v=20260728c" defer></script>
+  <script src="orcamento-consulta-data.js?v=1" defer></script>
 </head>
 <body>
   <div class="global-header">
@@ -892,7 +919,7 @@
             <label for="telefone">Telefone (WhatsApp)</label>
             <input id="telefone" type="text" inputmode="numeric" autocomplete="tel" maxlength="16" placeholder="Ex.: (85) 99999-9999">
           </div>
-          <div class="field">
+          <div class="field consulta-data-campo">
             <label for="dataEvento">Data do evento</label>
             <input id="dataEvento" type="date">
           </div>
@@ -901,6 +928,16 @@
             <input id="local" type="text" autocomplete="organization" required maxlength="60" aria-describedby="localCounter" placeholder="Ex.: Espaço Jardins">
             <span class="field-counter" id="localCounter" aria-live="polite">60 caracteres restantes</span>
           </div>
+          <section class="field span-2 consulta-data" id="consultaDataOrcamento"
+            aria-labelledby="consultaDataTitulo" hidden>
+            <h2 id="consultaDataTitulo">Agenda e propostas nesta data</h2>
+            <p id="consultaDataStatus" role="status"></p>
+            <div id="consultaDataResultados"></div>
+            <div>
+              <button class="btn" id="btnConsultaDataTentar" type="button" hidden>Tentar novamente</button>
+              <button class="btn" id="btnConsultaDataHistorico" type="button" hidden>Ver propostas desta data</button>
+            </div>
+          </section>
           <div class="field span-2">
             <label>Propostas e valores</label>
             <div class="options">
@@ -993,6 +1030,10 @@
             <input class="history-search" id="historySearch" type="search"
               placeholder="Buscar por cliente, número, telefone, local ou proposta">
           </div>
+          <label class="history-date" for="historyDate">
+            Data do evento
+            <input id="historyDate" type="date">
+          </label>
           <select class="history-sort" id="historySort" aria-label="Ordenar propostas">
             <option value="recentes">Mais recentes</option>
             <option value="antigas">Mais antigas</option>
@@ -1032,7 +1073,7 @@
       <i data-lucide="calendar-days"></i>
       <span>Agenda</span>
     </button>
-    <button class="bnav-item" onclick="window.location.href='cadastro-evento.html'">
+    <button class="bnav-item bnav-gravacao" onclick="window.location.href='cadastro-evento.html'">
       <i data-lucide="plus-circle"></i>
       <span>Novo</span>
     </button>
@@ -1082,17 +1123,21 @@
   </div>
 
   <script>
+    const orcamentoSomenteConsulta_ = Auth.somenteConsulta === true;
+    document.documentElement.classList.toggle('orcamento-revisao', orcamentoSomenteConsulta_);
     let __pageLeaving = false;
     let toastTimer_ = null;
     let historyPage_ = 1;
     let historyTotalPages_ = 0;
     const HISTORY_PAGE_SIZE_ = 20;
     const HISTORY_BATCH_SIZE_ = 60;
-    let historyBatchStart_ = -1;
-    let historyBatchItems_ = [];
+    const HISTORY_CACHE_MS_ = 120000;
     let historyBatchKey_ = '';
     let historyTotal_ = 0;
     let historyBatchCache_ = Object.create(null);
+    let historyRequest_ = 0;
+    let historySearchTimer_;
+    let atualizarConsultaDataOrcamento_ = null;
     let pageAuthenticated_ = false;
     let propostaEventoVinculoAtivoHistorico_ = false;
     let propostaVinculoModalAtual_ = '';
@@ -1352,6 +1397,7 @@
     function limparFormulario_() {
       ['nome', 'telefone', 'dataEvento', 'local', 'valorPocket', 'valorGold', 'valorPremium', 'valorDebut', 'observacoes']
         .forEach(id => { const el = document.getElementById(id); if (el) el.value = ''; });
+      atualizarConsultaDataOrcamento_?.();
       atualizarContadorLocal_();
       ['propPocket', 'propGold', 'propPremium', 'propDebut']
         .forEach(id => { const el = document.getElementById(id); if (el) el.checked = false; });
@@ -1492,13 +1538,14 @@
             </div>
             <div class="proposal-data">
               <div class="proposal-field"><span>Data do evento</span><strong>${escapeHtml_(item.dataEvento || '—')}</strong></div>
-              <div class="proposal-field"><span>Telefone</span><strong>${escapeHtml_(item.telefone || '—')}</strong></div>
+              ${orcamentoSomenteConsulta_ ? '' : `<div class="proposal-field"><span>Telefone</span><strong>${escapeHtml_(item.telefone || '—')}</strong></div>`}
               <div class="proposal-field wide"><span>Local</span><strong>${escapeHtml_(item.local || 'Não registrado')}</strong></div>
               <div class="proposal-field wide"><span>Propostas</span><strong>${escapeHtml_(item.propostas || '—')}</strong></div>
-              <div class="proposal-field wide"><span>Observações internas</span><strong>${escapeHtml_(obs || 'Sem observações')}</strong></div>
-              <div class="proposal-field wide"><span>Criado por</span><strong>${escapeHtml_(item.criadoPor || 'Não registrado')}</strong></div>
+              ${orcamentoSomenteConsulta_ ? '' : `
+                <div class="proposal-field wide"><span>Observações internas</span><strong>${escapeHtml_(obs || 'Sem observações')}</strong></div>
+                <div class="proposal-field wide"><span>Criado por</span><strong>${escapeHtml_(item.criadoPor || 'Não registrado')}</strong></div>`}
             </div>
-            <div class="proposal-values">${escapeHtml_(montarValoresOrcamento_(item))}</div>
+            ${orcamentoSomenteConsulta_ ? '' : `<div class="proposal-values">${escapeHtml_(montarValoresOrcamento_(item))}</div>
             <div class="proposal-actions">
               <button class="btn history-open-link" type="button" data-url="${pdf}" ${pdf ? '' : 'disabled'}>
                 <i data-lucide="file-text"></i> Abrir PDF
@@ -1511,7 +1558,7 @@
                   ? `<button class="btn" type="button" onclick="window.location.href='editar-evento.html?id=${encodeURIComponent(String(item.eventoVinculadoId || ''))}'"><i data-lucide="calendar-check"></i> Ver evento</button>`
                   : `<button class="btn history-link-event" type="button" data-numero="${numero}"><i data-lucide="link-2"></i> Vincular a evento</button>`
               ) : ''}
-            </div>
+            </div>`}
           </article>
         `;
       }).join('');
@@ -1663,80 +1710,89 @@
       if (!checkbox.checked) valor.value = '';
     }
 
+    function mostrarLoteHistorico_(lote, pagina) {
+      historyTotal_ = lote.total;
+      const totalPaginas = Math.ceil(lote.total / HISTORY_PAGE_SIZE_);
+      historyPage_ = totalPaginas ? Math.min(pagina, totalPaginas) : 1;
+      const inicio = (historyPage_ - 1) * HISTORY_PAGE_SIZE_ - lote.offset;
+      renderHistorico_(lote.itens.slice(inicio, inicio + HISTORY_PAGE_SIZE_));
+      atualizarPaginacaoHistorico_(lote.total);
+    }
+
     async function carregarHistorico_(pagina, forcarConsulta) {
+      clearTimeout(historySearchTimer_);
       const state = document.getElementById('historyState');
       const list = document.getElementById('historyList');
       const refresh = document.getElementById('btnHistoryRefresh');
-      const busca = document.getElementById('historySearch');
-      const sort = document.getElementById('historySort');
-      if (!state || !list) return;
+      const buscaAtual = document.getElementById('historySearch').value.trim();
+      const dataAtual = document.getElementById('historyDate').value;
+      const ordenacaoAtual = document.getElementById('historySort').value;
+      const chaveAtual = JSON.stringify([buscaAtual, ordenacaoAtual, dataAtual]);
       const paginaSolicitada = Math.max(1, Number(pagina || historyPage_ || 1));
-      const buscaAtual = busca ? busca.value.trim() : '';
-      const ordenacaoAtual = sort ? sort.value : 'recentes';
-      const chaveAtual = buscaAtual + '|' + ordenacaoAtual;
       const indiceInicial = (paginaSolicitada - 1) * HISTORY_PAGE_SIZE_;
       const inicioLote = Math.floor(indiceInicial / HISTORY_BATCH_SIZE_) * HISTORY_BATCH_SIZE_;
       const chaveLote = chaveAtual + '|' + inicioLote;
-      const loteMemoria = historyBatchCache_[chaveLote];
-      const podeUsarMemoria = !forcarConsulta &&
-        loteMemoria &&
-        Array.isArray(loteMemoria.itens);
+      const requisicao = ++historyRequest_;
+      const agora = Date.now();
 
-      if (podeUsarMemoria) {
-        historyPage_ = paginaSolicitada;
+      if (forcarConsulta) historyBatchCache_ = Object.create(null);
+      if (chaveAtual !== historyBatchKey_) {
+        historyPage_ = 1;
+        historyTotal_ = 0;
         historyBatchKey_ = chaveAtual;
-        historyBatchStart_ = loteMemoria.offset;
-        historyBatchItems_ = loteMemoria.itens;
-        historyTotal_ = loteMemoria.total;
-        const inicioLocal = indiceInicial - loteMemoria.offset;
-        renderHistorico_(loteMemoria.itens.slice(inicioLocal, inicioLocal + HISTORY_PAGE_SIZE_));
-        atualizarPaginacaoHistorico_(historyTotal_);
+        list.replaceChildren();
+        atualizarPaginacaoHistorico_(0);
+      }
+
+      const loteMemoria = historyBatchCache_[chaveLote];
+      if (loteMemoria && loteMemoria.expiraEm > agora) {
+        mostrarLoteHistorico_(loteMemoria, paginaSolicitada);
+        refresh.disabled = false;
+        return;
+      }
+
+      // Um lote completo da mesma busca e ordem permite filtrar a data no próprio navegador.
+      const chaveSemData = JSON.stringify([buscaAtual, ordenacaoAtual, '']) + '|0';
+      const loteSemData = historyBatchCache_[chaveSemData];
+      if (dataAtual && loteSemData && loteSemData.expiraEm > agora &&
+          loteSemData.offset === 0 && loteSemData.itens.length === loteSemData.total) {
+        const itens = loteSemData.itens.filter(function (item) {
+          return OrcamentoConsultaData.normalizarData(item.dataEvento) === dataAtual;
+        });
+        mostrarLoteHistorico_({ itens, total: itens.length, offset: 0 }, paginaSolicitada);
+        refresh.disabled = false;
         return;
       }
 
       state.style.display = 'block';
-      state.textContent = list.children.length
-        ? 'Carregando a próxima página... A página atual será mantida.'
-        : 'Carregando propostas enviadas...';
-      if (refresh) refresh.disabled = true;
+      state.textContent = 'Carregando propostas…';
+      refresh.disabled = true;
       try {
         const resp = await Auth.apiCall('listarOrcamentosInternos', {
           busca: buscaAtual,
+          dataEvento: dataAtual || undefined,
           offset: inicioLote,
           limite: HISTORY_BATCH_SIZE_,
-          ordenacao: ordenacaoAtual
+          ordenacao: ordenacaoAtual,
+          atualizar: forcarConsulta ? true : undefined
         });
-        if (!resp || resp.sucesso !== true) {
-          throw new Error(resp && (resp.mensagem || resp.error) ? (resp.mensagem || resp.error) : 'Falha ao consultar propostas');
-        }
-        historyBatchKey_ = chaveAtual;
-        historyBatchStart_ = Number(
-          resp.offset === 0 || resp.offset ? resp.offset : inicioLote
-        );
-        historyBatchItems_ = Array.isArray(resp.orcamentos) ? resp.orcamentos : [];
-        historyTotal_ = Number(resp.total || 0);
-        historyBatchCache_[chaveLote] = {
-          offset: historyBatchStart_,
-          itens: historyBatchItems_,
-          total: historyTotal_
+        if (requisicao !== historyRequest_) return;
+        if (!resp || resp.sucesso !== true) throw new Error('Falha ao consultar propostas');
+        const lote = {
+          offset: Number(resp.offset ?? inicioLote),
+          itens: Array.isArray(resp.orcamentos) ? resp.orcamentos : [],
+          total: Number(resp.total || 0),
+          expiraEm: Date.now() + HISTORY_CACHE_MS_
         };
-        historyTotalPages_ = historyTotal_ ? Math.ceil(historyTotal_ / HISTORY_PAGE_SIZE_) : 0;
-        historyPage_ = historyTotalPages_ ? Math.min(paginaSolicitada, historyTotalPages_) : 1;
-        const inicioLocal = (historyPage_ - 1) * HISTORY_PAGE_SIZE_ - historyBatchStart_;
-        renderHistorico_(historyBatchItems_.slice(inicioLocal, inicioLocal + HISTORY_PAGE_SIZE_));
-        atualizarPaginacaoHistorico_(historyTotal_);
-      } catch (err) {
-        console.error(err);
+        historyBatchCache_[chaveAtual + '|' + lote.offset] = lote;
+        mostrarLoteHistorico_(lote, paginaSolicitada);
+      } catch (_) {
+        if (requisicao !== historyRequest_) return;
         state.style.display = 'block';
-        const motivo = String(err && err.message || '').trim();
-        state.textContent = 'Não foi possível carregar as propostas agora.' +
-          (motivo ? ' Motivo: ' + motivo.slice(0, 140) + '.' : '') +
-          (list.children.length
-            ? ' A página anterior foi mantida. Toque em Próxima ou Atualizar para tentar novamente.'
-            : ' Toque em Atualizar para tentar novamente.');
+        state.textContent = 'Não foi possível carregar as propostas agora. Toque em Atualizar para tentar novamente.';
         atualizarPaginacaoHistorico_(historyTotal_);
       } finally {
-        if (refresh) refresh.disabled = false;
+        if (requisicao === historyRequest_) refresh.disabled = false;
       }
     }
 
@@ -1758,10 +1814,10 @@
           throw new Error(resp && (resp.mensagem || resp.error) ? (resp.mensagem || resp.error) : 'Falha ao gerar orçamento');
         }
         renderResultado_(resp);
+        historyBatchCache_ = Object.create(null);
+        atualizarConsultaDataOrcamento_?.();
         const historyCard = document.getElementById('historyCard');
         if (historyCard && historyCard.open) {
-          historyBatchCache_ = Object.create(null);
-          historyPage_ = 1;
           carregarHistorico_(1, true);
         }
         scrollParaResultadoOrcamento_();
@@ -1790,6 +1846,7 @@
       const resultBox = document.getElementById('resultBox');
       const historyCard = document.getElementById('historyCard');
       const historySearch = document.getElementById('historySearch');
+      const historyDate = document.getElementById('historyDate');
       const historySort = document.getElementById('historySort');
       const btnHistoryRefresh = document.getElementById('btnHistoryRefresh');
       const btnHistoryPrev = document.getElementById('btnHistoryPrev');
@@ -1849,7 +1906,7 @@
         }
       });
 
-      if (btnGerar) btnGerar.addEventListener('click', enviarOrcamento_);
+      if (btnGerar && !orcamentoSomenteConsulta_) btnGerar.addEventListener('click', enviarOrcamento_);
       if (btnLimpar) btnLimpar.addEventListener('click', limparFormulario_);
       if (btnOpenPdf) btnOpenPdf.addEventListener('click', function() {
         const box = document.getElementById('resultBox');
@@ -1892,17 +1949,20 @@
         carregarHistorico_(historyPage_, true);
       });
       if (historySearch) {
+        historySearch.addEventListener('input', function() {
+          clearTimeout(historySearchTimer_);
+          historySearchTimer_ = setTimeout(function () { carregarHistorico_(1); }, 400);
+        });
         historySearch.addEventListener('keydown', function(ev) {
           if (ev.key === 'Enter') {
             ev.preventDefault();
-            historyPage_ = 1;
             carregarHistorico_(1);
           }
         });
       }
+      historyDate.addEventListener('change', function () { carregarHistorico_(1); });
       if (historySort) {
         historySort.addEventListener('change', function() {
-          historyPage_ = 1;
           carregarHistorico_(1);
         });
       }
@@ -1940,9 +2000,37 @@
       if (reconcileModal) reconcileModal.addEventListener('click', function(ev) {
         if (ev.target === reconcileModal) fecharReconciliacaoHistorico_();
       });
-      if (btnHistoryReconcile) btnHistoryReconcile.addEventListener('click', abrirReconciliacaoHistorico_);
+      if (btnHistoryReconcile && !orcamentoSomenteConsulta_) btnHistoryReconcile.addEventListener('click', abrirReconciliacaoHistorico_);
       const acessoOk = inicializarAcessoOrcamento_();
       if (acessoOk) {
+        atualizarConsultaDataOrcamento_ = OrcamentoConsultaData.iniciar({
+          campo: document.getElementById('dataEvento'),
+          painel: document.getElementById('consultaDataOrcamento'),
+          status: document.getElementById('consultaDataStatus'),
+          resultados: document.getElementById('consultaDataResultados'),
+          tentar: document.getElementById('btnConsultaDataTentar'),
+          verPropostas: document.getElementById('btnConsultaDataHistorico'),
+          consultar: function (dataEvento) {
+            return Auth.apiCall('consultarContextoDataOrcamento', { dataEvento });
+          },
+          abrirHistorico: function (data) {
+            historySearch.value = '';
+            historyDate.value = data;
+            historyCard.dataset.loaded = '1';
+            historyCard.open = true;
+            historyCard.scrollIntoView({ block: 'start' });
+            historyDate.focus({ preventScroll: true });
+            carregarHistorico_(1);
+          }
+        });
+        if (orcamentoSomenteConsulta_) {
+          document.querySelector('.global-header-title span').textContent = 'Consulta de propostas';
+          document.querySelector('.card-title').textContent = 'Consultar agenda e propostas';
+          historyCard.querySelector('.history-summary-copy strong').textContent = 'Histórico de propostas';
+          historySearch.placeholder = 'Buscar por cliente, número, local ou proposta';
+          if (window.lucide) window.lucide.createIcons();
+          return;
+        }
         const perfilAtual = normalizarPerfil(localStorage.getItem('pages_auth_perfil') || '');
         if (btnHistoryReconcile) btnHistoryReconcile.hidden = perfilAtual !== 'proprietario';
         try {
