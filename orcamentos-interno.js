@@ -281,10 +281,13 @@ function gerarPdfOrcamentoInterno_(sheet, cols, cfg, rowNum) {
   const pdf = executarRetryOrcamentoInterno_(function () {
     return pasta.createFile(pdfBlob);
   }, 'DRIVE_CREATE_PDF', cfg);
-  executarRetryOrcamentoInterno_(function () {
-    pdf.setSharing(DriveApp.Access.ANYONE_WITH_LINK, DriveApp.Permission.VIEW);
-    return true;
-  }, 'DRIVE_SET_SHARING', cfg);
+  // Os PDFs do projeto de teste ficam acessíveis apenas a quem tem acesso ao Drive de homologação.
+  if (!agendaEhHomologacao_()) {
+    executarRetryOrcamentoInterno_(function () {
+      pdf.setSharing(DriveApp.Access.ANYONE_WITH_LINK, DriveApp.Permission.VIEW);
+      return true;
+    }, 'DRIVE_SET_SHARING', cfg);
+  }
   const linkPdf = pdf.getUrl();
   try { copia.setTrashed(true); } catch (err) {
     Logger.log('ORCAMENTO_WARN_TRASH_COPY: ' + String(err && err.message || err));
