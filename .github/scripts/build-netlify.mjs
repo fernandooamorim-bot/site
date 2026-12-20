@@ -26,7 +26,12 @@ if (process.env.CONTEXT === 'branch-deploy' && process.env.BRANCH === 'espelho')
   const banner = '<aside role="status" style="position:fixed;bottom:calc(4.5rem + env(safe-area-inset-bottom, 0px));left:50%;z-index:10000;transform:translateX(-50%);padding:.35rem .75rem;border-radius:.4rem;background:#713f12;color:#fff;font:600 .75rem system-ui;text-align:center;pointer-events:none">Espelho · dados reais · alterações gravam em produção</aside>';
   for (const file of trackedFiles.filter((path) => path.endsWith('.html'))) {
     const path = join('dist', file);
-    const html = await readFile(path, 'utf8');
+    let html = await readFile(path, 'utf8');
+    if (file === 'form-orcamento.html' && process.env.ESPELHO_BLOQUEAR_PDF === '1') {
+      const gerar = 'async function enviarOrcamento_() {';
+      if (!html.includes(gerar)) throw new Error('Ação de geração de orçamento não encontrada.');
+      html = html.replace(gerar, gerar + "\n      return setStatus_('Geração pausada no Espelho. O Apps Script atual ainda não tem a correção de valores do PDF.', 'err');");
+    }
     await writeFile(path, html.replace(/<body\b[^>]*>/i, (body) => body + '\n' + banner));
   }
 

@@ -3,6 +3,9 @@
   publish = "dist"
   functions = "functions"
 
+[context.espelho.environment]
+  ESPELHO_BLOQUEAR_PDF = "1"
+
 [[headers]]
   for = "/*"
   [headers.values]
