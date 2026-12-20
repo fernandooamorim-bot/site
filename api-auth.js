@@ -32,6 +32,7 @@ function doPost(e) {
   // O contexto em memória vale somente para esta requisição.
   globalThis.REQUEST_EMAIL = '';
   globalThis.REQUEST_USER = null;
+  globalThis.REQUEST_SOMENTE_CONSULTA = false;
 
   let action = '';
   let email = '';
@@ -108,6 +109,14 @@ if (raw && raw.startsWith('{')) {
     emailAutenticado = autenticarRequisicaoComSessao_(params);
     globalThis.REQUEST_EMAIL = emailAutenticado;
 
+    if (globalThis.REQUEST_SOMENTE_CONSULTA && !revisaoPermiteAcao_(action)) {
+      return json({
+        sucesso: false,
+        codigo: 'REVISAO_SOMENTE_CONSULTA',
+        mensagem: 'A revisão permite apenas consultas. Para testar gravações, use a homologação.'
+      });
+    }
+
     if (action === 'atualizarPreferenciaPaginaInicial') {
       return json(atualizarPreferenciaPaginaInicial_(emailAutenticado, params.paginaInicial));
     }
@@ -147,7 +156,9 @@ if (raw && raw.startsWith('{')) {
     // ======================================================
     // 6. CONFIGURAÇÕES
     // ======================================================
-    if (action === 'carregarConfiguracoes') return json(carregarConfiguracoesPublicas());
+    if (action === 'carregarConfiguracoes') {
+      return json(carregarConfiguracoesPublicas({ somenteConsulta: globalThis.REQUEST_SOMENTE_CONSULTA }));
+    }
     if (action === 'listarDuracoesPadrao') return json(listarDuracoesPadrao());
     if (action === 'listarProjetosSugeridos') return json(listarProjetosSugeridos());
     if (action === 'listarTiposEvento') return json(listarTiposEvento());
@@ -719,7 +730,7 @@ if (action === 'obterMetaAnualDashboard') {
   const valor = Number(bruto);
   const metaPct = Number.isFinite(valor) ? Math.max(0, Math.min(200, valor)) : 30;
   const perfil = String(usuario?.PERFIL || '');
-  const podeEditar = perfil === 'Proprietário';
+  const podeEditar = perfil === 'Proprietário' && !globalThis.REQUEST_SOMENTE_CONSULTA;
   return json({ sucesso: true, metaPct: metaPct, podeEditar: podeEditar });
 }
 
@@ -1111,10 +1122,17 @@ if (action === 'obterPrecificadorShowFormulario' || action === 'simularPrecifica
   if (erroDeAutorizacaoPlanilha_(msg)) {
     codigo = 'AUTORIZACAO_PLANILHA_AUSENTE';
     mensagem = 'A autorização interna para acessar a planilha está pendente. Execute a rotina administrativa de autorização do sistema.';
-    registrarFalhaAutorizacaoSistema_({
-      action: action,
-      requestId: requestId
-    });
+    if (!globalThis.REQUEST_SOMENTE_CONSULTA) {
+      registrarFalhaAutorizacaoSistema_({
+        action: action,
+        requestId: requestId
+      });
+    }
+  }
+
+  if (globalThis.REQUEST_SOMENTE_CONSULTA) {
+    Logger.log('[API_REVISAO_ERRO] requestId=' + requestId + ' codigo=' + codigo);
+    return json({ sucesso: false, codigo, mensagem, requestId });
   }
 
   // Observabilidade determinística para rastrear falhas de produção
@@ -1444,9 +1462,10 @@ function verificarUsuario(params) {
     const sessao = validarSessionToken_(sessionToken);
     const userSessao = requireUserByEmail(sessao.e);
     validarVinculoSessaoUsuario_(sessao, userSessao);
-    registrarUltimoAcessoBestEffort_(userSessao);
+    if (!globalThis.REQUEST_SOMENTE_CONSULTA) registrarUltimoAcessoBestEffort_(userSessao);
     return json({
       ok: true,
+      somenteConsulta: globalThis.REQUEST_SOMENTE_CONSULTA,
       user: {
         email: userSessao.EMAIL,
         nome: userSessao.NOME,
@@ -1458,16 +1477,19 @@ function verificarUsuario(params) {
 
   const identidade = validarIdTokenGoogle_(idToken);
   const user = requireUserByEmail(identidade.email);
-  registrarUltimoAcessoBestEffort_(user);
+  if (identidade.somenteConsulta) exigirProprietarioNaRevisao_(user);
+  else registrarUltimoAcessoBestEffort_(user);
   const novoSessionToken = criarSessionToken_({
     email: String(user.EMAIL || '').trim().toLowerCase(),
     nome: String(user.NOME || '').trim(),
     perfil: String(user.PERFIL || '').trim(),
-    versaoSessao: normalizarVersaoSessao_(user.VERSAO_SESSAO)
+    versaoSessao: normalizarVersaoSessao_(user.VERSAO_SESSAO),
+    somenteConsulta: identidade.somenteConsulta
   });
 
   return json({
     ok: true,
+    somenteConsulta: identidade.somenteConsulta,
     sessionToken: novoSessionToken,
     sessionExpiresIn: getSessionTtlSeconds_(),
     user: {
@@ -1526,9 +1548,12 @@ function validarIdTokenGoogle_(idToken) {
   const clientesAceitos = agendaEhHomologacao_()
     ? [AGENDA_HOMOLOGACAO.googleClientId]
     : AUTH_CONFIG.GOOGLE_CLIENT_IDS_ACEITOS;
-  if (clientesAceitos.indexOf(String(data.aud || '').trim()) === -1) {
+  const audience = String(data.aud || '').trim();
+  const somenteConsulta = audience === AGENDA_REVISAO_CLIENT_ID;
+  if (!somenteConsulta && clientesAceitos.indexOf(audience) === -1) {
     throw new Error('GOOGLE_AUDIENCE_MISMATCH');
   }
+  if (somenteConsulta) globalThis.REQUEST_SOMENTE_CONSULTA = true;
 
   if (String(data.email_verified || '').toLowerCase() !== 'true') {
     throw new Error('GOOGLE_EMAIL_NOT_VERIFIED');
@@ -1546,7 +1571,8 @@ function validarIdTokenGoogle_(idToken) {
 
   return {
     email: email,
-    sub: String(data.sub || '').trim()
+    sub: String(data.sub || '').trim(),
+    somenteConsulta: somenteConsulta
   };
 }
 
@@ -1562,6 +1588,7 @@ function criarSessionToken_(user) {
     exp: now + ttlSeconds,
     jti: Utilities.getUuid().replace(/-/g, '')
   };
+  if (user.somenteConsulta === true) payload.modo = 'revisao';
 
   const payloadB64 = base64UrlEncodeString_(JSON.stringify(payload));
   const assinatura = assinarTextoHex_(payloadB64);
@@ -1591,6 +1618,7 @@ function validarSessionToken_(token) {
   } catch (_) {
     throw new Error('SESSION_TOKEN_INVALID');
   }
+  if (payload && payload.modo === 'revisao') globalThis.REQUEST_SOMENTE_CONSULTA = true;
 
   const exp = Number(payload && payload.exp);
   if (!exp || (exp * 1000) <= Date.now()) {
@@ -1606,6 +1634,7 @@ function normalizarVersaoSessao_(valor) {
 }
 
 function validarVinculoSessaoUsuario_(sessao, usuario) {
+  if (sessao && sessao.modo === 'revisao') exigirProprietarioNaRevisao_(usuario);
   const versaoToken = normalizarVersaoSessao_(sessao && sessao.v);
   const versaoAtual = normalizarVersaoSessao_(usuario && usuario.VERSAO_SESSAO);
   if (versaoToken !== versaoAtual) {
