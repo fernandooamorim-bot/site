@@ -1,5 +1,5 @@
 import { execFileSync } from 'node:child_process';
-import { copyFile, mkdir, rm } from 'node:fs/promises';
+import { copyFile, mkdir, readFile, rm, writeFile } from 'node:fs/promises';
 import { dirname, join } from 'node:path';
 
 const trackedFiles = execFileSync('git', ['ls-files', '-z'], { encoding: 'utf8' })
@@ -20,6 +20,22 @@ for (const file of trackedFiles) {
   const destination = join('dist', file);
   await mkdir(dirname(destination), { recursive: true });
   await copyFile(file, destination);
+}
+
+if (process.env.CONTEXT === 'branch-deploy' && process.env.BRANCH === 'espelho') {
+  const banner = '<aside role="status" style="position:fixed;bottom:calc(4.5rem + env(safe-area-inset-bottom, 0px));left:50%;z-index:10000;transform:translateX(-50%);padding:.35rem .75rem;border-radius:.4rem;background:#713f12;color:#fff;font:600 .75rem system-ui;text-align:center;pointer-events:none">Espelho · dados reais · alterações gravam em produção</aside>';
+  for (const file of trackedFiles.filter((path) => path.endsWith('.html'))) {
+    const path = join('dist', file);
+    const html = await readFile(path, 'utf8');
+    await writeFile(path, html.replace(/<body\b[^>]*>/i, (body) => body + '\n' + banner));
+  }
+
+  const manifestPath = join('dist', 'site.webmanifest');
+  const manifest = JSON.parse(await readFile(manifestPath, 'utf8'));
+  manifest.name = 'Agenda FA — Espelho de Produção';
+  manifest.short_name = 'Agenda Espelho';
+  await writeFile(manifestPath, JSON.stringify(manifest, null, 2) + '\n');
+  await writeFile('dist/_headers', '/*\n  X-Robots-Tag: noindex, nofollow\n');
 }
 
 console.log(`Pacote Netlify preparado com ${trackedFiles.length} arquivos.`);
