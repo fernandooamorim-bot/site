@@ -178,8 +178,16 @@ function normalizarListaPropostasOrcamentoInterno_(valor) {
 
 function numeroOuVazioOrcamentoInterno_(valor) {
   if (valor == null || String(valor).trim() === '') return '';
-  const n = Number(String(valor).replace(/\./g, '').replace(',', '.'));
-  return isNaN(n) ? '' : n;
+  const entrada = typeof valor === 'number' ? valor : String(valor).trim().replace(/^R\$\s*/i, '');
+  // Aceita entradas brasileiras e o decimal com ponto já enviado por versões anteriores do formulário.
+  if (typeof entrada === 'string' && !/^(?:\d+|\d{1,3}(?:\.\d{3})+)(?:[,.]\d{1,2})?$/.test(entrada)) {
+    throw new Error('ORCAMENTO_VALOR_INVALIDO: informe um valor com até duas casas decimais.');
+  }
+  const numero = normalizarValorMonetario_(entrada);
+  if (numero === null || !Number.isSafeInteger(Math.round(numero * 100))) {
+    throw new Error('ORCAMENTO_VALOR_INVALIDO: informe um valor válido para a proposta.');
+  }
+  return numero;
 }
 
 function normalizarTelefoneOrcamentoInterno_(valor) {
@@ -304,14 +312,16 @@ function gerarNumeroOrcamentoInterno_(sheet, cols, cfg) {
 }
 
 function substituirValorApresentacaoOrcamentoInterno_(apresentacao, chave, valor) {
-  const vazio = valor === '' || valor === null || typeof valor === 'undefined';
-  apresentacao.replaceAllText(chave, vazio ? 'Sob consulta' : formatarValorOrcamentoInterno_(valor));
+  apresentacao.replaceAllText(chave, formatarValorOrcamentoInterno_(valor) || 'Sob consulta');
 }
 
 function formatarValorOrcamentoInterno_(valor) {
-  const apenasDigitos = String(valor == null ? '' : valor).replace(/\D/g, '');
-  if (!apenasDigitos) return '';
-  return String(parseInt(apenasDigitos, 10)).replace(/\B(?=(\d{3})+(?!\d))/g, '.');
+  const numero = normalizarValorMonetario_(valor);
+  if (numero === null) return '';
+  return numero.toLocaleString('pt-BR', {
+    minimumFractionDigits: Number.isInteger(numero) ? 0 : 2,
+    maximumFractionDigits: 2
+  });
 }
 
 function filtrarSlidesOrcamentoInterno_(apresentacao, propostas) {
