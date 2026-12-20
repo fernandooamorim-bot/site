@@ -7,6 +7,7 @@
  */
 
 function folhaCustosProxy(params, email) {
+  if (agendaEhHomologacao_()) throw new Error('HOMOLOGACAO_FOLHA_EXTERNA_DESATIVADA');
   const cfg = getConfig() || {};
   const endpointDefault = 'https://script.google.com/macros/s/AKfycbz80MmKhqx7DHg2HBWwrznJ4qGHdfWUhCubppjKkxgfbRrjFP5yCCb04J6QJI1sFxrh/exec';
   const endpoint = String(cfg.FOLHA_CUSTOS_WEBHOOK_URL || endpointDefault).trim();

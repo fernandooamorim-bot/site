@@ -5,6 +5,7 @@
  */
 
 function precificadorShowProxy(params, email) {
+  if (agendaEhHomologacao_()) throw new Error('HOMOLOGACAO_PRECIFICADOR_EXTERNO_DESATIVADO');
   const cfg = getConfig() || {};
   const endpointDefault = 'https://script.google.com/macros/s/AKfycbxzmsZnNklGO060mm4QRgpqbV_XSlL4sDJ3heDqBaSHsdOiXPoja35J97BjbDmPVvdt/exec';
   const endpoint = String(cfg.PRECIFICADOR_SHOW_WEBHOOK_URL || endpointDefault).trim();

@@ -40,6 +40,8 @@ function doPost(e) {
   const requestId = 'REQ-' + Utilities.getUuid().slice(0, 8).toUpperCase();
   const startedAt = Date.now();
   try {
+    const emHomologacao = agendaEhHomologacao_();
+    if (emHomologacao) prepararPlanilhaAgendaHomologacao_();
     // ======================================================
     // 1. NORMALIZA ENTRADA (JSON OU FORM)
     // ======================================================
@@ -76,6 +78,7 @@ if (raw && raw.startsWith('{')) {
       possibleWebhook.payment &&
       String(possibleWebhook.event).startsWith('PAYMENT_')
     ) {
+      if (emHomologacao) return json({ error: 'HOMOLOGACAO_WEBHOOK_DESATIVADO' });
       return processarWebhookAsaas(e);
     }
 
@@ -1520,7 +1523,10 @@ function validarIdTokenGoogle_(idToken) {
     throw new Error('GOOGLE_ID_TOKEN_INVALID');
   }
 
-  if (AUTH_CONFIG.GOOGLE_CLIENT_IDS_ACEITOS.indexOf(String(data.aud || '').trim()) === -1) {
+  const clientesAceitos = agendaEhHomologacao_()
+    ? [AGENDA_HOMOLOGACAO.googleClientId]
+    : AUTH_CONFIG.GOOGLE_CLIENT_IDS_ACEITOS;
+  if (clientesAceitos.indexOf(String(data.aud || '').trim()) === -1) {
     throw new Error('GOOGLE_AUDIENCE_MISMATCH');
   }
 
