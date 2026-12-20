@@ -1,0 +1,5288 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta name="robots" content="noindex, nofollow">
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <meta name="theme-color" content="#0f1a2e"/>
+  <meta name="application-name" content="Agenda FA — Gestão de Eventos"/>
+  <meta name="apple-mobile-web-app-title" content="Agenda FA"/>
+  <meta name="apple-mobile-web-app-capable" content="yes"/>
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"/>
+  <meta name="mobile-web-app-capable" content="yes"/>
+  <meta name="msapplication-TileColor" content="#0f1a2e"/>
+  <link rel="manifest" href="site.webmanifest"/>
+  <link rel="icon" type="image/x-icon" href="img/favicon.ico"/>
+  <link rel="icon" type="image/png" sizes="16x16" href="img/favicon-16.png"/>
+  <link rel="icon" type="image/png" sizes="32x32" href="img/favicon-32.png"/>
+  <link rel="icon" type="image/png" sizes="48x48" href="img/favicon-48.png"/>
+  <link rel="icon" type="image/png" sizes="96x96" href="img/favicon-96x96.png"/>
+  <link rel="apple-touch-icon" sizes="180x180" href="img/apple-touch-icon.png"/>
+  <title>Agenda • FA Produções</title>
+  <script src="https://accounts.google.com/gsi/client" async defer></script>
+  <script src="auth.js" defer></script>
+  <script src="status-formatters.js" defer></script>
+
+  <!-- Lucide Icons -->
+  <script src="https://unpkg.com/lucide@latest/dist/umd/lucide.min.js" defer></script>
+
+  <!-- Google Fonts - Inter -->
+  <link rel="preconnect" href="https://fonts.googleapis.com"/>
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin/>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet"/>
+
+  <style>
+    /* ============================================
+       DESIGN SYSTEM — FA PRODUÇÕES
+       Página: Agenda de Eventos
+       ============================================ */
+
+    :root {
+      /* Core Navy */
+      --navy-900: #0a1628;
+      --navy-800: #0f1a2e;
+      --navy-700: #142240;
+      --navy-600: #1e3a5f;
+      --navy-500: #264a7a;
+      --navy-400: #3a6098;
+
+      /* Gold Accent */
+      --gold-600: #b8903e;
+      --gold-500: #d4a853;
+      --gold-400: #e0bc6a;
+      --gold-300: #ebd08c;
+
+      /* Neutrals */
+      --gray-50: #f8f9fc;
+      --gray-100: #f1f3f8;
+      --gray-200: #e2e6ef;
+      --gray-300: #cdd3e0;
+      --gray-400: #9ca3b8;
+      --gray-500: #6b7490;
+      --gray-600: #4a5268;
+      --gray-700: #374151;
+      --gray-800: #1f2937;
+      --gray-900: #111827;
+
+      /* Semantic */
+      --success-color: #10b981;
+      --warning-color: #f59e0b;
+      --danger-color: #ef4444;
+      --info-color: #3b82f6;
+
+      /* Primary mapped to navy+gold */
+      --primary-color: var(--navy-600);
+      --primary-dark: var(--navy-700);
+      --secondary-color: var(--gold-500);
+
+      /* Surfaces */
+      --bg-app: var(--gray-50);
+      --bg-card: #ffffff;
+      --bg-header: var(--navy-800);
+
+      /* Shadows */
+      --shadow-sm: 0 1px 3px rgba(10,22,40,0.06);
+      --shadow: 0 2px 8px rgba(10,22,40,0.08);
+      --shadow-md: 0 4px 16px rgba(10,22,40,0.1);
+      --shadow-lg: 0 8px 32px rgba(10,22,40,0.14);
+      --shadow-gold: 0 4px 24px rgba(212,168,83,0.18);
+
+      /* Typography */
+      --font: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+
+      /* Layout */
+      --header-height: 68px;
+      --bottom-nav-height: 68px;
+      --radius-sm: 8px;
+      --radius-md: 12px;
+      --radius-lg: 16px;
+      --radius-xl: 20px;
+      --radius-full: 999px;
+      --transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+    }
+
+    /* ============================================
+       RESET
+       ============================================ */
+    *, *::before, *::after {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    html {
+      -webkit-font-smoothing: antialiased;
+      -moz-osx-font-smoothing: grayscale;
+      text-rendering: optimizeLegibility;
+    }
+
+    body {
+      font-family: var(--font);
+      background: var(--bg-app);
+      color: var(--gray-900);
+      line-height: 1.5;
+      padding-bottom: calc(var(--bottom-nav-height) + env(safe-area-inset-bottom) + 12px);
+      min-height: 100vh;
+      min-height: 100dvh;
+    }
+
+    /* ============================================
+       HEADER
+       ============================================ */
+    .header {
+      background: var(--bg-header);
+      color: white;
+      padding: 0;
+      position: sticky;
+      top: 0;
+      z-index: 100;
+      border-bottom: 1px solid rgba(255,255,255,0.06);
+    }
+
+    .header-content {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 0;
+    }
+
+    .header-left {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      min-width: 0;
+    }
+
+    .header-home-btn {
+      width: 32px;
+      height: 32px;
+      border-radius: var(--radius-sm);
+      border: 1px solid rgba(255,255,255,0.12);
+      background: rgba(255,255,255,0.08);
+      color: var(--gold-400);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      flex-shrink: 0;
+      transition: var(--transition);
+    }
+
+    .header-home-btn:hover {
+      background: rgba(212,168,83,0.18);
+    }
+
+    .header-right {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .header-user {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 4px 10px 4px 4px;
+      background: rgba(255,255,255,0.06);
+      border-radius: var(--radius-full);
+      border: 1px solid rgba(255,255,255,0.12);
+      min-width: 0;
+    }
+
+    .header-user-avatar {
+      width: 28px;
+      height: 28px;
+      border-radius: 50%;
+      background: linear-gradient(135deg, var(--navy-600), var(--navy-500));
+      color: var(--gold-400);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 11px;
+      font-weight: 700;
+      text-transform: uppercase;
+      flex-shrink: 0;
+    }
+
+    .header-user-meta {
+      display: flex;
+      flex-direction: column;
+      min-width: 0;
+      line-height: 1.15;
+    }
+
+    .header-user-name {
+      color: rgba(255,255,255,0.9);
+      font-size: 12px;
+      font-weight: 600;
+      max-width: 100px;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .header h1 {
+      font-size: 18px;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      letter-spacing: -0.3px;
+    }
+
+    .header-logout {
+      width: 32px;
+      height: 32px;
+      border-radius: var(--radius-sm);
+      border: 1px solid rgba(255,255,255,0.12);
+      background: rgba(255,255,255,0.08);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      transition: var(--transition);
+      flex-shrink: 0;
+    }
+
+    .header-logout i,
+    .header-logout svg {
+      width: 16px;
+      height: 16px;
+      color: rgba(255,255,255,0.85);
+    }
+
+    .header-logout:hover {
+      background: rgba(239,68,68,0.2);
+      border-color: rgba(239,68,68,0.35);
+    }
+
+    .agenda-status-bar {
+      min-height: 44px;
+      padding: 8px clamp(16px, 3vw, 32px);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      background: rgba(255,255,255,.96);
+      border-bottom: 1px solid var(--gray-200);
+      color: var(--gray-500);
+      box-shadow: 0 1px 3px rgba(10,22,40,.035);
+    }
+
+    .agenda-status-main {
+      min-width: 0;
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 11px;
+      font-weight: 600;
+      white-space: nowrap;
+    }
+
+    .agenda-status-dot {
+      width: 7px;
+      height: 7px;
+      flex: 0 0 auto;
+      border-radius: 50%;
+      background: var(--success);
+      box-shadow: 0 0 0 3px rgba(16,185,129,.11);
+    }
+
+    .agenda-status-meta {
+      display: inline-flex;
+      align-items: center;
+      justify-content: flex-end;
+      gap: 6px;
+      position: relative;
+    }
+
+    .agenda-status-chip,
+    .agenda-status-count {
+      min-height: 26px;
+      padding: 0 9px;
+      display: inline-flex;
+      align-items: center;
+      border: 1px solid var(--gray-200);
+      border-radius: var(--radius-full);
+      background: var(--gray-50);
+      color: var(--gray-600);
+      font-size: 10px;
+      font-weight: 700;
+      white-space: nowrap;
+    }
+
+    .agenda-status-count {
+      color: var(--navy-600);
+      background: #fff;
+      cursor: pointer;
+      user-select: none;
+      list-style: none;
+      transition: border-color .18s ease, background .18s ease, box-shadow .18s ease;
+    }
+
+    .agenda-status-count::-webkit-details-marker {
+      display: none;
+    }
+
+    .agenda-status-count:hover,
+    .agenda-count-details[open] .agenda-status-count {
+      border-color: var(--gray-300);
+      background: var(--gray-50);
+      box-shadow: var(--shadow-sm);
+    }
+
+    .agenda-count-chevron {
+      width: 7px;
+      height: 7px;
+      margin: -3px 1px 0 3px;
+      border-right: 1.5px solid currentColor;
+      border-bottom: 1.5px solid currentColor;
+      transform: rotate(45deg);
+      transition: transform .18s ease, margin .18s ease;
+    }
+
+    .agenda-count-details[open] .agenda-count-chevron {
+      margin-top: 3px;
+      transform: rotate(225deg);
+    }
+
+    .agenda-count-details {
+      position: relative;
+    }
+
+    .agenda-count-popover {
+      position: absolute;
+      top: calc(100% + 8px);
+      right: 0;
+      z-index: 180;
+      width: min(250px, calc(100vw - 24px));
+      padding: 8px;
+      border: 1px solid var(--gray-200);
+      border-radius: var(--radius-lg);
+      background: #fff;
+      box-shadow: var(--shadow-lg);
+      color: var(--gray-700);
+    }
+
+    .agenda-count-popover-title {
+      padding: 7px 8px 9px;
+      border-bottom: 1px solid var(--gray-100);
+      color: var(--gray-500);
+      font-size: 10px;
+      font-weight: 800;
+      letter-spacing: .6px;
+      text-transform: uppercase;
+    }
+
+    .agenda-count-breakdown {
+      padding-top: 5px;
+      display: grid;
+      gap: 2px;
+    }
+
+    .agenda-count-row {
+      min-height: 34px;
+      padding: 0 8px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      border-radius: 9px;
+      font-size: 12px;
+      font-weight: 600;
+    }
+
+    .agenda-count-row:hover {
+      background: var(--gray-50);
+    }
+
+    .agenda-count-value {
+      min-width: 26px;
+      color: var(--navy-600);
+      font-weight: 800;
+      text-align: right;
+    }
+
+    .agenda-title-short {
+      display: none;
+    }
+
+    .user-badge {
+      background: rgba(212,168,83,0.15);
+      color: var(--gold-400);
+      padding: 4px 12px;
+      border-radius: var(--radius-full);
+      font-size: 11px;
+      font-weight: 700;
+      border: 1px solid rgba(212,168,83,0.25);
+    }
+
+    /* ============================================
+       FILTERS BAR
+       ============================================ */
+    .filters-container {
+      background: var(--bg-card);
+      border-bottom: 1px solid var(--gray-200);
+      position: sticky;
+      top: 62px;
+      z-index: 90;
+      box-shadow: var(--shadow-sm);
+    }
+
+    .agenda-sync-status {
+      display: none;
+      position: sticky;
+      top: var(--header-height);
+      z-index: 95;
+      margin: 0;
+      padding: 8px 14px;
+      background: rgba(248, 250, 252, 0.96);
+      border-bottom: 1px solid var(--gray-200);
+      color: var(--navy-700);
+      font-size: 12px;
+      font-weight: 600;
+      align-items: center;
+      gap: 8px;
+      backdrop-filter: blur(4px);
+      -webkit-backdrop-filter: blur(4px);
+    }
+
+    .pages_integral_agenda-offline-status {
+      display: none;
+      position: sticky;
+      top: var(--header-height);
+      z-index: 96;
+      margin: 0;
+      padding: 8px 14px;
+      background: #fff7ed;
+      border-bottom: 1px solid #fed7aa;
+      color: #9a3412;
+      font-size: 12px;
+      font-weight: 700;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .pages_integral_agenda-offline-status.show {
+      display: flex;
+    }
+
+    .agenda-sync-status.show {
+      display: flex;
+    }
+
+    .agenda-sync-status.success {
+      background: rgba(236, 253, 245, 0.96);
+      border-bottom-color: rgba(16, 185, 129, 0.2);
+      color: #065f46;
+    }
+
+    .agenda-sync-status.slow {
+      background: rgba(255, 251, 235, 0.96);
+      border-bottom-color: rgba(245, 158, 11, 0.22);
+      color: #92400e;
+    }
+
+    .agenda-sync-status-icon {
+      width: 14px;
+      height: 14px;
+      border-radius: 50%;
+      border: 2px solid rgba(30, 58, 95, 0.2);
+      border-top-color: var(--navy-600);
+      animation: agendaSyncSpin 0.9s linear infinite;
+      flex-shrink: 0;
+    }
+
+    .agenda-sync-status.success .agenda-sync-status-icon,
+    .agenda-sync-status.slow .agenda-sync-status-icon {
+      animation: none;
+      border: none;
+      width: 14px;
+      height: 14px;
+      position: relative;
+    }
+
+    .agenda-sync-status.success .agenda-sync-status-icon::before {
+      content: '';
+      position: absolute;
+      left: 3px;
+      top: 1px;
+      width: 5px;
+      height: 9px;
+      border: solid #059669;
+      border-width: 0 2px 2px 0;
+      transform: rotate(45deg);
+    }
+
+    .agenda-sync-status.slow .agenda-sync-status-icon::before {
+      content: '';
+      position: absolute;
+      left: 6px;
+      top: 1px;
+      width: 2px;
+      height: 8px;
+      border-radius: 2px;
+      background: #b45309;
+    }
+
+    .agenda-sync-status.slow .agenda-sync-status-icon::after {
+      content: '';
+      position: absolute;
+      left: 6px;
+      bottom: 1px;
+      width: 2px;
+      height: 2px;
+      border-radius: 50%;
+      background: #b45309;
+    }
+
+    @keyframes agendaSyncSpin {
+      to { transform: rotate(360deg); }
+    }
+
+    .filters-quick {
+      display: flex;
+      gap: 8px;
+      padding: 12px 16px;
+      overflow-x: auto;
+      scrollbar-width: none;
+      -ms-overflow-style: none;
+    }
+
+    .historico-recorte-info {
+      display: none;
+      margin: -4px 16px 10px;
+      font-size: 12px;
+      color: var(--gray-500);
+      line-height: 1.35;
+    }
+
+    .historico-recorte-info.show {
+      display: block;
+    }
+
+    .filters-quick::-webkit-scrollbar {
+      display: none;
+    }
+
+    .mobile-more-options {
+      display: none;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      width: 100%;
+      padding: 10px 16px;
+      border: none;
+      border-top: 1px solid var(--gray-200);
+      background: var(--bg-card);
+      color: var(--navy-600);
+      font-family: var(--font);
+      font-size: 13px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: var(--transition);
+    }
+
+    .mobile-more-options:hover {
+      background: var(--gray-50);
+      color: var(--navy-700);
+    }
+
+    .view-toolbar {
+      display: none;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 10px 16px 12px;
+      border-top: 1px solid var(--gray-200);
+      background: var(--gray-50);
+    }
+
+    .view-toolbar.show {
+      display: flex;
+    }
+
+    .view-mode {
+      display: inline-flex;
+      background: var(--bg-card);
+      border: 1.5px solid var(--gray-300);
+      border-radius: var(--radius-full);
+      padding: 2px;
+      gap: 2px;
+    }
+
+    .view-mode-btn {
+      border: none;
+      background: transparent;
+      color: var(--gray-600);
+      border-radius: var(--radius-full);
+      padding: 7px 12px;
+      font-size: 12px;
+      font-weight: 700;
+      font-family: var(--font);
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      cursor: pointer;
+      transition: var(--transition);
+    }
+
+    .view-mode-btn.active {
+      background: var(--navy-600);
+      color: #fff;
+      box-shadow: 0 2px 8px rgba(30,58,95,0.2);
+    }
+
+    .view-actions {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .btn-export {
+      border: 1.5px solid var(--gray-300);
+      background: var(--bg-card);
+      color: var(--gray-700);
+      border-radius: var(--radius-full);
+      padding: 7px 11px;
+      font-size: 12px;
+      font-weight: 700;
+      font-family: var(--font);
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      cursor: pointer;
+      transition: var(--transition);
+    }
+
+    .btn-export:hover {
+      border-color: var(--navy-500);
+      color: var(--navy-600);
+    }
+
+    .filter-btn {
+      padding: 8px 16px;
+      border: 1.5px solid var(--gray-300);
+      background: var(--bg-card);
+      color: var(--gray-600);
+      border-radius: var(--radius-full);
+      font-family: var(--font);
+      font-size: 13px;
+      font-weight: 600;
+      white-space: nowrap;
+      cursor: pointer;
+      transition: var(--transition);
+      flex-shrink: 0;
+    }
+
+    .filter-btn:hover {
+      border-color: var(--navy-500);
+      color: var(--navy-600);
+      background: var(--gray-50);
+    }
+
+    .filter-btn.active {
+      background: var(--navy-600);
+      color: white;
+      border-color: var(--navy-600);
+      box-shadow: 0 2px 8px rgba(30,58,95,0.25);
+    }
+
+    .filter-btn:active {
+      transform: scale(0.97);
+    }
+
+    .filters-advanced {
+      padding: 16px;
+      border-top: 1px solid var(--gray-200);
+      display: none;
+      background: var(--gray-50);
+    }
+
+    .filters-advanced.show {
+      display: block;
+    }
+
+    .filters-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+      gap: 12px;
+    }
+
+    .filter-group {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .filter-label {
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--gray-500);
+      text-transform: uppercase;
+      letter-spacing: 0.8px;
+    }
+
+    .filter-input,
+    .filter-select {
+      padding: 10px 12px;
+      border: 1.5px solid var(--gray-300);
+      border-radius: var(--radius-sm);
+      font-family: var(--font);
+      font-size: 14px;
+      color: var(--gray-800);
+      background: var(--bg-card);
+      transition: var(--transition);
+      width: 100%;
+    }
+
+    .filter-input:focus,
+    .filter-select:focus {
+      outline: none;
+      border-color: var(--navy-500);
+      box-shadow: 0 0 0 3px rgba(30,58,95,0.1);
+    }
+
+    .filter-actions {
+      display: flex;
+      gap: 8px;
+      margin-top: 14px;
+    }
+
+    .btn-filter {
+      flex: 1;
+      padding: 10px;
+      border: none;
+      border-radius: var(--radius-sm);
+      font-family: var(--font);
+      font-size: 14px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: var(--transition);
+    }
+
+    .btn-primary {
+      background: var(--navy-600);
+      color: white;
+    }
+
+    .btn-primary:hover {
+      background: var(--navy-700);
+      box-shadow: var(--shadow);
+    }
+
+    .btn-secondary {
+      background: var(--bg-card);
+      color: var(--gray-700);
+      border: 1.5px solid var(--gray-300);
+    }
+
+    .btn-secondary:hover {
+      background: var(--gray-100);
+    }
+
+    .toggle-filters {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      padding: 10px 16px;
+      background: var(--gray-50);
+      border: none;
+      border-top: 1px solid var(--gray-200);
+      width: 100%;
+      font-family: var(--font);
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--navy-500);
+      cursor: pointer;
+      transition: var(--transition);
+    }
+
+    .toggle-filters:hover {
+      background: var(--gray-100);
+      color: var(--navy-600);
+    }
+
+    /* ============================================
+       EVENTS CONTAINER
+       ============================================ */
+    .eventos-container {
+      padding: 16px;
+      max-width: 900px;
+      margin: 0 auto;
+    }
+
+    .eventos-list {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .eventos-list-agrupada {
+      gap: 14px;
+    }
+    .cards-mes-grupo {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .cards-mes-titulo {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      background: linear-gradient(90deg, #eef3ff 0%, #f7f9fe 100%);
+      color: var(--navy-700);
+      font-size: 11px;
+      font-weight: 800;
+      letter-spacing: 0.6px;
+      text-transform: uppercase;
+      border: 1px solid var(--gray-200);
+      border-radius: 10px;
+      padding: 8px 10px;
+    }
+    .cards-mes-count {
+      font-size: 10px;
+      font-weight: 700;
+      color: var(--gray-600);
+      background: #ffffff;
+      border: 1px solid var(--gray-200);
+      border-radius: var(--radius-full);
+      padding: 2px 8px;
+      text-transform: none;
+      letter-spacing: 0;
+    }
+    .cards-mes-list {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .agenda-planilha {
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .planilha-mes-card {
+      background: var(--bg-card);
+      border: 1px solid var(--gray-200);
+      border-radius: var(--radius-md);
+      box-shadow: var(--shadow-sm);
+      overflow: hidden;
+    }
+
+    .planilha-mes-titulo {
+      background: linear-gradient(90deg, #eef3ff 0%, #f7f9fe 100%);
+      color: var(--navy-700);
+      font-size: 12px;
+      font-weight: 800;
+      letter-spacing: 0.6px;
+      text-transform: uppercase;
+      padding: 10px 12px;
+      border-bottom: 1px solid var(--gray-200);
+    }
+
+    .planilha-scroll {
+      overflow-x: auto;
+      -webkit-overflow-scrolling: touch;
+    }
+
+    .planilha-table {
+      width: 100%;
+      min-width: 980px;
+      border-collapse: collapse;
+      background: var(--bg-card);
+    }
+
+    .planilha-table th,
+    .planilha-table td {
+      padding: 8px 10px;
+      border-bottom: 1px solid var(--gray-200);
+      font-size: 12px;
+      vertical-align: top;
+      text-align: left;
+    }
+
+    .planilha-table thead th {
+      font-size: 11px;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.6px;
+      color: var(--gray-600);
+      background: #fafbff;
+      position: sticky;
+      top: 0;
+      z-index: 1;
+    }
+
+    .planilha-table tbody tr:hover {
+      background: #f9fbff;
+    }
+
+    .planilha-past {
+      opacity: 0.75;
+    }
+
+    .planilha-tipo-chip {
+      display: inline-block;
+      font-size: 11px;
+      font-weight: 700;
+      border-radius: 999px;
+      padding: 3px 8px;
+      background: #eaf0ff;
+      color: #1f3a72;
+    }
+
+    .planilha-acoes {
+      display: inline-flex;
+      gap: 6px;
+    }
+
+    .planilha-acoes .btn-action {
+      padding: 6px 10px;
+      font-size: 11px;
+    }
+
+    /* ============================================
+       EVENT CARDS
+       ============================================ */
+    .evento-card {
+      background: var(--bg-card);
+      border-radius: 12px;
+      padding: 10px;
+      border: 1px solid var(--gray-200);
+      box-shadow: var(--shadow-sm);
+      transition: var(--transition);
+      cursor: pointer;
+      position: relative;
+      overflow: hidden;
+      display: grid;
+      grid-template-columns: 42px 1fr 24px;
+      gap: 10px;
+      align-items: center;
+    }
+
+    .evento-card:hover {
+      border-color: var(--gray-300);
+      box-shadow: var(--shadow);
+    }
+
+    .evento-card.bloqueio {
+      border-color: rgba(239, 68, 68, 0.25);
+    }
+
+    .evento-card.reuniao {
+      border-color: rgba(59, 130, 246, 0.25);
+    }
+
+    .evento-card.reserva {
+      border-color: rgba(245, 158, 11, 0.32);
+      background: linear-gradient(180deg, #fffdf8 0%, #ffffff 100%);
+    }
+
+    .evento-card.compromisso {
+      border-color: rgba(124,58,237,0.28);
+      background: linear-gradient(180deg, #fbfaff 0%, #ffffff 100%);
+    }
+
+    .evento-card.passado {
+      opacity: 0.62;
+      background: var(--gray-100);
+    }
+
+    .evento-card.hoje {
+      border-color: rgba(16, 185, 129, 0.55);
+      box-shadow: 0 0 0 1px rgba(16, 185, 129, 0.16), var(--shadow-sm);
+    }
+
+    .evento-card.hoje::before {
+      content: '';
+      position: absolute;
+      left: 0;
+      top: 0;
+      bottom: 0;
+      width: 4px;
+      background: #10b981;
+      border-radius: 12px 0 0 12px;
+    }
+
+    .evento-icon {
+      width: 34px;
+      height: 34px;
+      border-radius: var(--radius-full);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 15px;
+      font-weight: 700;
+      margin-top: 0;
+      background: rgba(30,58,95,0.08);
+      color: var(--navy-700);
+    }
+    .evento-icon .evento-icon-glyph {
+      width: 16px;
+      height: 16px;
+      stroke-width: 2.2;
+    }
+
+    .evento-card.bloqueio .evento-icon {
+      background: rgba(239,68,68,0.12);
+      color: var(--danger-color);
+    }
+
+    .evento-card.reuniao .evento-icon {
+      background: rgba(59,130,246,0.12);
+      color: var(--info-color);
+    }
+
+    .evento-card.reserva .evento-icon {
+      background: rgba(245,158,11,0.14);
+      color: #b45309;
+    }
+
+    .evento-card.compromisso .evento-icon {
+      background: rgba(124,58,237,0.12);
+      color: #6d28d9;
+    }
+
+    .evento-main {
+      min-width: 0;
+    }
+
+    .evento-topline {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 12px;
+      color: var(--gray-500);
+      margin-bottom: 4px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .evento-titulo-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      min-width: 0;
+      margin-bottom: 2px;
+    }
+
+    .evento-titulo {
+      font-size: 15px;
+      font-weight: 800;
+      color: #16213a;
+      line-height: 1.22;
+      flex: 1;
+      min-width: 0;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      margin: 0;
+    }
+
+    .evento-projeto-chip {
+      flex-shrink: 0;
+      font-size: 10px;
+      font-weight: 700;
+      padding: 2px 8px;
+      border-radius: var(--radius-full);
+      border: 1px solid var(--gray-300);
+      background: var(--gray-100);
+      color: var(--gray-700);
+      max-width: 48%;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .evento-bottomline {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      font-size: 11px;
+      color: var(--gray-500);
+    }
+
+    .evento-local {
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      min-width: 0;
+      max-width: 70%;
+    }
+
+    .status-badge {
+      padding: 2px 8px;
+      border-radius: var(--radius-full);
+      font-size: 10px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+      white-space: nowrap;
+    }
+
+    .status-pendente {
+      background: rgba(245,158,11,0.12);
+      color: #b45309;
+    }
+
+    .status-pago {
+      background: rgba(16,185,129,0.12);
+      color: #047857;
+    }
+
+    .status-parcial {
+      background: rgba(59,130,246,0.12);
+      color: #1d4ed8;
+    }
+
+    .status-reserva {
+      background: rgba(245,158,11,0.14);
+      color: #9a3412;
+    }
+
+    .today-badge {
+      display: inline-flex;
+      align-items: center;
+      font-size: 10px;
+      font-weight: 800;
+      line-height: 1;
+      letter-spacing: 0.3px;
+      text-transform: uppercase;
+      color: #047857;
+      background: #ecfdf5;
+      border: 1px solid #a7f3d0;
+      border-radius: var(--radius-full);
+      padding: 3px 7px;
+      margin-left: auto;
+      flex-shrink: 0;
+    }
+
+    .conflict-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      background: rgba(245,158,11,0.1);
+      color: #b45309;
+      border: 1px solid rgba(245,158,11,0.3);
+      padding: 2px 8px;
+      border-radius: var(--radius-full);
+      font-size: 10px;
+      font-weight: 700;
+      white-space: nowrap;
+    }
+
+    .evento-expand-toggle {
+      border: 0;
+      background: transparent;
+      color: var(--gray-400);
+      font-size: 13px;
+      cursor: pointer;
+      margin-top: 0;
+      opacity: 0.72;
+      transition: transform 0.2s ease;
+    }
+    .evento-card:hover .evento-expand-toggle {
+      opacity: 1;
+      color: var(--gray-600);
+    }
+
+    .evento-card.open .evento-expand-toggle {
+      transform: rotate(180deg);
+      opacity: 1;
+      color: var(--gray-600);
+    }
+
+    .evento-details {
+      display: none;
+      grid-column: 1 / -1;
+      margin-top: 10px;
+      padding: 12px;
+      border-top: 1px solid var(--gray-200);
+      background: linear-gradient(180deg, #fbfdff 0%, #f8fafc 100%);
+      border-radius: 10px;
+    }
+
+    .evento-card.open .evento-details {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .evento-detail-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+      gap: 8px 12px;
+    }
+
+    .evento-detail-section { display: grid; gap: 8px; }
+    .evento-detail-section + .evento-detail-section { padding-top: 10px; border-top: 1px solid #e7edf5; }
+    .evento-detail-section-title { display: flex; align-items: center; gap: 6px; color: #64748b; font-size: 10px; font-weight: 800; letter-spacing: .06em; text-transform: uppercase; }
+
+    .evento-detail-item {
+      font-size: 12px;
+      color: var(--gray-700);
+      line-height: 1.35;
+      min-width: 0;
+    }
+
+    .evento-detail-label {
+      font-weight: 600;
+      color: var(--gray-500);
+    }
+
+    .evento-conflitos-lista {
+      background: var(--gray-50);
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--gray-200);
+      padding: 8px;
+    }
+
+    .evento-dentro-item {
+      margin-bottom: 4px;
+      font-size: 12px;
+      color: var(--gray-700);
+    }
+
+    .evento-dentro-item:last-child {
+      margin-bottom: 0;
+    }
+
+    .evento-actions {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+      margin-top: 4px;
+      padding-top: 10px;
+      border-top: 1px solid #e7edf5;
+    }
+    .evento-actions.audit-actions .audit-action {
+      width: 100%;
+      min-height: 38px;
+    }
+    .evento-actions.record-actions {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(112px, 1fr));
+    }
+    .evento-actions.record-actions .btn-action {
+      min-height: 38px;
+    }
+    .evento-actions .btn-action {
+      padding: 6px 10px;
+      border-width: 1px;
+      font-size: 11px;
+      font-weight: 700;
+      border-radius: 9px;
+      background: #f8fafc;
+      color: #374151;
+      border-color: #dbe3ef;
+      box-shadow: none;
+    }
+    .evento-actions .btn-action:hover {
+      background: #f1f5f9;
+      border-color: #cbd5e1;
+      transform: translateY(-1px);
+    }
+    .evento-actions .btn-action.primary {
+      background: #eaf0ff;
+      color: #1f3a8a;
+      border-color: #bfdbfe;
+    }
+    .evento-actions .btn-action.audit-action {
+      background: #17375e;
+      color: #fff;
+      border-color: #17375e;
+    }
+    .evento-actions .btn-action.audit-action:hover {
+      background: #0f2745;
+      border-color: #0f2745;
+    }
+    .evento-actions .btn-action.primary:hover {
+      background: #dbeafe;
+      border-color: #93c5fd;
+    }
+    .evento-actions .btn-action.danger {
+      background: #fff5f6;
+      color: #b42318;
+      border-color: #fecdd3;
+    }
+    .evento-actions .btn-action.danger:hover {
+      background: #ffe9ec;
+      border-color: #fda4af;
+    }
+
+    .agenda-audit-panel {
+      display: grid;
+      gap: 12px;
+      margin-top: 4px;
+      padding: 12px;
+      border: 1px solid #dbe3ef;
+      border-radius: 12px;
+      background: #f8fafc;
+      color: #26364d;
+    }
+    .agenda-audit-panel[hidden] { display: none; }
+    .agenda-audit-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+    .agenda-audit-head strong { font-size: 12px; letter-spacing: .04em; color: #1e3a5f; }
+    .agenda-audit-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(155px, 1fr)); gap: 8px 12px; }
+    .agenda-audit-metric small, .agenda-audit-section h4 { display: block; margin: 0 0 3px; color: #64748b; font-size: 10px; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; }
+    .agenda-audit-metric strong { font-size: 13px; color: #1f2937; }
+    .agenda-audit-section { border-top: 1px solid #e2e8f0; padding-top: 10px; }
+    .agenda-audit-section-intro { display: grid; gap: 3px; margin-bottom: 9px; }
+    .agenda-audit-list { display: grid; gap: 5px; margin: 0; padding-left: 18px; font-size: 12px; }
+    .agenda-audit-mov { display: grid; grid-template-columns: 82px minmax(0, 1fr) auto; gap: 8px; font-size: 11px; padding: 5px 0; border-bottom: 1px solid #edf2f7; }
+    .agenda-audit-warning { color: #9a3412; background: #fff7ed; border: 1px solid #fed7aa; border-radius: 8px; padding: 7px 9px; font-size: 12px; }
+    .agenda-audit-projection-options { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 9px; }
+    .agenda-audit-projection-option { display: grid; align-content: start; gap: 8px; padding: 10px; border: 1px solid #d9e3f0; border-radius: 10px; background: #fff; }
+    .agenda-audit-projection-option h5 { margin: 0; color: #1e3a5f; font-size: 12px; }
+    .agenda-audit-projection-option .btn-action { width: 100%; min-height: 36px; }
+    .agenda-audit-manual-form { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 7px; align-items: end; }
+    .agenda-audit-manual-label { display: grid; gap: 4px; color: #526275; font-size: 11px; font-weight: 700; }
+    .agenda-audit-input { width: 100%; min-width: 0; padding: 8px 9px; border: 1px solid #cbd5e1; border-radius: 7px; background: #fff; color: #26364d; font: inherit; }
+    .agenda-audit-projection { display: grid; gap: 7px; margin-top: 9px; background: #eff6ff; border: 1px solid #bfdbfe; border-radius: 10px; padding: 10px; }
+    .agenda-audit-projection.manual { background: #fffbeb; border-color: #fde68a; }
+    .agenda-audit-projection.registered { background: #f0fdf4; border-color: #bbf7d0; }
+    .agenda-audit-projection h4 { margin: 0; }
+    .agenda-audit-muted { color: #64748b; font-size: 12px; margin: 0; }
+    .agenda-audit-loading { display: grid; grid-template-columns: 34px 1fr; gap: 10px; align-items: center; padding: 14px; border: 1px solid #cfe0f5; border-radius: 12px; background: linear-gradient(135deg, #f8fbff, #edf5ff); color: #1e3a5f; }
+    .agenda-audit-loading-spinner { width: 26px; height: 26px; border: 3px solid #c7d9f3; border-top-color: #2563a7; border-radius: 50%; animation: agenda-audit-spin .8s linear infinite; }
+    .agenda-audit-loading strong, .agenda-audit-loading span { display: block; }
+    .agenda-audit-loading strong { font-size: 12px; }
+    .agenda-audit-loading span { margin-top: 2px; color: #64748b; font-size: 11px; }
+    @keyframes agenda-audit-spin { to { transform: rotate(360deg); } }
+    @media (max-width: 520px) {
+      .agenda-audit-mov { grid-template-columns: 72px minmax(0, 1fr); }
+      .agenda-audit-mov span:last-child { grid-column: 2; }
+      .agenda-audit-panel { padding: 10px; gap: 10px; }
+      .agenda-audit-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 9px; }
+      .agenda-audit-projection-options { grid-template-columns: 1fr; }
+      .agenda-audit-manual-form { grid-template-columns: 1fr; }
+      .evento-actions.record-actions { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    }
+
+    .btn-action {
+      padding: 7px 10px;
+      border: 1.5px solid var(--gray-300);
+      background: var(--bg-card);
+      color: var(--gray-700);
+      border-radius: var(--radius-sm);
+      font-family: var(--font);
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: var(--transition);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+    }
+
+    .btn-action.primary {
+      background: var(--navy-600);
+      color: white;
+      border-color: var(--navy-600);
+    }
+
+    .btn-action.primary:hover {
+      background: var(--navy-700);
+    }
+
+    .btn-action.danger {
+      background: #fff1f2;
+      color: #b42318;
+      border-color: #fecdd3;
+    }
+
+    .btn-action.danger:hover {
+      background: #ffe4e6;
+      border-color: #fda4af;
+    }
+
+    /* ============================================
+       MODAL
+       ============================================ */
+    .modal-overlay {
+      position: fixed;
+      top: 0;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      background: rgba(10,22,40,0.6);
+      backdrop-filter: blur(6px);
+      display: none;
+      justify-content: center;
+      align-items: center;
+      z-index: 1000;
+      padding: 20px;
+      overflow-y: auto;
+      animation: fadeIn 0.2s ease-out;
+    }
+
+    .modal-overlay.show {
+      display: flex;
+    }
+
+    @keyframes fadeIn {
+      from { opacity: 0; }
+      to { opacity: 1; }
+    }
+
+    .modal-content {
+      background: var(--bg-card);
+      border-radius: var(--radius-xl);
+      max-width: 600px;
+      width: 100%;
+      margin-top: 40px;
+      box-shadow: var(--shadow-lg);
+      animation: slideUp 0.3s ease-out;
+      overflow: hidden;
+    }
+
+    @keyframes slideUp {
+      from { transform: translateY(20px); opacity: 0; }
+      to { transform: translateY(0); opacity: 1; }
+    }
+
+    .modal-header {
+      background: var(--bg-header);
+      color: white;
+      padding: 20px 24px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .modal-title {
+      font-size: 18px;
+      font-weight: 700;
+    }
+
+    .modal-close {
+      background: rgba(255,255,255,0.1);
+      border: none;
+      color: white;
+      font-size: 22px;
+      width: 34px;
+      height: 34px;
+      border-radius: 50%;
+      cursor: pointer;
+      transition: var(--transition);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .modal-close:hover {
+      background: rgba(255,255,255,0.2);
+      transform: rotate(90deg);
+    }
+
+    .modal-body {
+      padding: 24px;
+      max-height: 65vh;
+      overflow-y: auto;
+    }
+
+    .detail-section {
+      margin-bottom: 24px;
+    }
+
+    .detail-section:last-child {
+      margin-bottom: 0;
+    }
+
+    .detail-section-title {
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--gray-500);
+      text-transform: uppercase;
+      letter-spacing: 1px;
+      margin-bottom: 14px;
+      padding-bottom: 8px;
+      border-bottom: 2px solid var(--gray-200);
+    }
+
+    .detail-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+      gap: 14px;
+    }
+
+    .detail-item {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .detail-label {
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--gray-400);
+      text-transform: uppercase;
+      letter-spacing: 0.3px;
+    }
+
+    .detail-value {
+      font-size: 15px;
+      font-weight: 600;
+      color: var(--gray-800);
+    }
+
+    .detail-value.money {
+      color: var(--success-color);
+      font-size: 16px;
+    }
+
+    .modal-actions {
+      padding: 16px 24px;
+      background: var(--gray-50);
+      display: flex;
+      gap: 12px;
+      border-top: 1px solid var(--gray-200);
+    }
+
+    .btn-modal {
+      flex: 1;
+      padding: 12px;
+      border: none;
+      border-radius: var(--radius-sm);
+      font-family: var(--font);
+      font-size: 14px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: var(--transition);
+    }
+
+    .btn-modal.primary {
+      background: var(--navy-600);
+      color: white;
+    }
+
+    .btn-modal.primary:hover {
+      background: var(--navy-700);
+      box-shadow: var(--shadow);
+    }
+
+    .btn-modal.secondary {
+      background: var(--bg-card);
+      color: var(--gray-700);
+      border: 1.5px solid var(--gray-300);
+    }
+
+    .btn-modal.secondary:hover {
+      background: var(--gray-100);
+    }
+
+    /* ============================================
+       STATES: Loading, Empty, Error
+       ============================================ */
+    .loading-container {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 80px 20px;
+      gap: 16px;
+    }
+
+    .loading-spinner {
+      width: 40px;
+      height: 40px;
+      border: 3px solid var(--gray-200);
+      border-top-color: var(--gold-500);
+      border-radius: 50%;
+      animation: spin 0.8s linear infinite;
+    }
+
+    @keyframes spin {
+      to { transform: rotate(360deg); }
+    }
+
+    .loading-text {
+      font-size: 14px;
+      color: var(--gray-500);
+      font-weight: 600;
+    }
+
+    .empty-state {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 80px 20px;
+      text-align: center;
+      gap: 12px;
+    }
+
+    .empty-icon {
+      font-size: 48px;
+      opacity: 0.3;
+    }
+
+    .empty-title {
+      font-size: 17px;
+      font-weight: 700;
+      color: var(--gray-700);
+    }
+
+    .empty-text {
+      font-size: 14px;
+      color: var(--gray-500);
+      max-width: 360px;
+      line-height: 1.5;
+    }
+
+    .error-state {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 80px 20px;
+      text-align: center;
+      gap: 12px;
+    }
+
+    .error-icon {
+      font-size: 48px;
+      color: var(--danger-color);
+    }
+
+    .error-title {
+      font-size: 17px;
+      font-weight: 700;
+      color: var(--danger-color);
+    }
+
+    .error-text {
+      font-size: 14px;
+      color: var(--gray-500);
+      max-width: 360px;
+      line-height: 1.5;
+    }
+
+    /* ============================================
+       BOTTOM NAVIGATION
+       ============================================ */
+    .footer-nav {
+      position: fixed;
+      bottom: 0;
+      left: 0;
+      right: 0;
+      height: calc(var(--bottom-nav-height) + env(safe-area-inset-bottom) + 10px);
+      background: var(--bg-header);
+      border-top: 1px solid rgba(255,255,255,0.08);
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-evenly;
+      z-index: 50;
+      padding: 0 8px calc(env(safe-area-inset-bottom) + 16px);
+      border-radius: 0;
+    }
+
+    .footer-btn {
+      background: none;
+      border: none;
+      color: rgba(255,255,255,0.9);
+      font-size: 20px;
+      padding: 2px 10px 8px;
+      min-height: 52px;
+      min-width: 62px;
+      cursor: pointer;
+      transition: var(--transition);
+      border-radius: 14px;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+      gap: 4px;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    .footer-btn i,
+    .footer-btn svg {
+      color: currentColor;
+      stroke: currentColor;
+      fill: none;
+    }
+
+    .footer-btn:hover {
+      color: var(--gold-400);
+      background: rgba(212,168,83,0.08);
+    }
+
+    .footer-btn:active {
+      transform: scale(0.95);
+    }
+
+    .footer-btn-label {
+      font-family: var(--font);
+      font-size: 11px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+      line-height: 1;
+    }
+
+    /* ============================================
+       RESPONSIVE
+       ============================================ */
+    @media (max-width: 640px) {
+      .filters-container {
+        top: 0;
+      }
+
+      .mobile-more-options {
+        display: inline-flex;
+      }
+
+      .filters-container.mobile-secondary-collapsed .view-toolbar,
+      .filters-container.mobile-secondary-collapsed .toggle-filters,
+      .filters-container.mobile-secondary-collapsed .filters-advanced {
+        display: none !important;
+      }
+
+      .filters-container.mobile-secondary-open .view-toolbar.show {
+        display: flex !important;
+      }
+
+      .filters-container.mobile-secondary-open .toggle-filters {
+        display: flex !important;
+      }
+
+      .filters-container.mobile-secondary-open .filters-advanced.show {
+        display: block !important;
+      }
+
+      .view-toolbar {
+        flex-direction: column;
+        align-items: stretch;
+      }
+
+      .view-mode {
+        width: 100%;
+      }
+
+      .view-mode-btn {
+        flex: 1;
+        justify-content: center;
+      }
+
+      .view-actions {
+        width: 100%;
+      }
+
+      .btn-export {
+        flex: 1;
+        justify-content: center;
+      }
+
+      .header h1 {
+        font-size: 16px;
+      }
+
+      .header-left {
+        gap: 8px;
+      }
+
+      .header-user-name {
+        max-width: 74px;
+      }
+
+      .agenda-title-full {
+        display: none;
+      }
+
+      .agenda-title-short {
+        display: inline;
+      }
+
+      .agenda-status-chip {
+        display: none;
+      }
+
+      .filters-grid {
+        grid-template-columns: 1fr;
+      }
+
+      .evento-projeto-chip {
+        max-width: 42%;
+      }
+
+      .modal-content {
+        margin-top: 16px;
+      }
+
+      .detail-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    @media (min-width: 641px) {
+      .header.fa-system-header {
+        position: sticky !important;
+        top: 0;
+      }
+
+      .agenda-status-bar {
+        position: sticky;
+        top: 72px;
+        z-index: 100;
+      }
+
+      .filters-container {
+        top: 116px;
+      }
+    }
+
+    @media (min-width: 768px) {
+      .footer-nav {
+        display: none;
+      }
+
+      body {
+        padding-bottom: 24px;
+      }
+
+      .eventos-container {
+        padding: 24px;
+      }
+
+      .header {
+        padding: 0;
+      }
+    }
+
+    @media print {
+      .header,
+      .filters-container,
+      .footer-nav,
+      .view-toolbar,
+      .evento-actions,
+      .planilha-acoes {
+        display: none !important;
+      }
+
+      body {
+        background: #fff;
+        color: #111;
+        padding: 0;
+      }
+
+      .eventos-container {
+        max-width: none;
+        margin: 0;
+        padding: 0;
+      }
+
+      .planilha-mes-card {
+        border: none;
+        box-shadow: none;
+        page-break-inside: avoid;
+      }
+    }
+
+    /* ============================================
+       UTILITIES
+       ============================================ */
+    .hidden {
+      display: none !important;
+    }
+
+    .text-center {
+      text-align: center;
+    }
+
+    .mt-2 {
+      margin-top: 8px;
+    }
+
+    .mb-2 {
+      margin-bottom: 8px;
+    }
+  </style>
+  <link rel="stylesheet" href="header-profile.css?v=20260728c"/>
+  <script src="header-profile.js?v=20260728c" defer></script>
+</head>
+
+<body><div style="background:#102a43;color:#fff;text-align:center;padding:6px;font:600 12px system-ui">GitHub Pages · teste integral · dados fictícios</div>
+  <!-- Header -->
+  <div class="header">
+    <div class="header-content">
+      <div class="header-left">
+        <button class="header-home-btn" onclick="irParaHome()" title="Voltar ao Início">
+          <i data-lucide="arrow-left" style="width:16px;height:16px"></i>
+        </button>
+        <h1>
+          <i data-lucide="calendar-days" style="width:22px;height:22px;color:var(--gold-400)"></i>
+          <span class="agenda-title-full">Agenda de Eventos</span>
+          <span class="agenda-title-short">Agenda</span>
+        </h1>
+      </div>
+      <div class="header-right">
+        <div class="header-user">
+          <div class="header-user-avatar" id="headerUserAvatar">--</div>
+          <div class="header-user-meta">
+            <div class="header-user-name" id="headerUserName">Carregando...</div>
+          </div>
+        </div>
+        <button class="header-logout" onclick="Auth.logout()" title="Sair">
+          <i data-lucide="log-out"></i>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <div class="agenda-status-bar" aria-live="polite">
+    <div class="agenda-status-main">
+      <span class="agenda-status-dot" aria-hidden="true"></span>
+      <span id="headerInfo">Carregando agenda...</span>
+    </div>
+    <div class="agenda-status-meta">
+      <span class="agenda-status-chip" id="agendaFilterSummary">Próximos</span>
+      <span class="agenda-status-chip" id="agendaViewSummary">Cards</span>
+      <details class="agenda-count-details" id="agendaCountDetails">
+        <summary class="agenda-status-count" aria-label="Ver composição dos registros">
+          <span id="eventoCount">-</span>
+          <span class="agenda-count-chevron" aria-hidden="true"></span>
+        </summary>
+        <div class="agenda-count-popover">
+          <div class="agenda-count-popover-title">Composição exibida</div>
+          <div class="agenda-count-breakdown" id="agendaCountBreakdown"></div>
+        </div>
+      </details>
+    </div>
+  </div>
+
+  <div class="pages_integral_agenda-offline-status" id="agendaOfflineStatus" aria-live="polite">
+    <span>Modo offline: consulta da agenda com último cache salvo.</span>
+  </div>
+
+  <div class="agenda-sync-status" id="agendaSyncStatus" aria-live="polite">
+    <span class="agenda-sync-status-icon" aria-hidden="true"></span>
+    <span id="agendaSyncStatusText"></span>
+  </div>
+
+  <!-- Filtros -->
+  <div class="filters-container">
+    <!-- Filtros rápidos -->
+    <div class="filters-quick" id="filtersQuick">
+      <button class="filter-btn" data-filter="proximos">Próximos</button>
+      <button class="filter-btn" data-filter="hoje">Hoje</button>
+      <button class="filter-btn" data-filter="proximos7">Próximos 7 dias</button>
+      <button class="filter-btn" data-filter="mesAtual">Mês Atual</button>
+      <button class="filter-btn" data-filter="todos">Todos</button>
+      <button class="filter-btn" data-filter="novidades" id="btnFiltroNovidades" style="display:none">Novidades</button>
+    </div>
+    <div class="historico-recorte-info" id="historicoRecorteInfo"></div>
+
+    <button class="mobile-more-options" id="mobileMoreOptions" aria-expanded="false">
+      <i data-lucide="sliders-horizontal" style="width:14px;height:14px"></i>
+      <span id="mobileMoreOptionsText">Mais opções</span>
+    </button>
+
+    <div class="view-toolbar" id="viewToolbar">
+      <div class="view-mode">
+        <button class="view-mode-btn active" id="btnModoCards" data-view-mode="cards">
+          <i data-lucide="layout-grid" style="width:14px;height:14px"></i>
+          Cards
+        </button>
+        <button class="view-mode-btn" id="btnModoPlanilha" data-view-mode="planilha">
+          <i data-lucide="table-2" style="width:14px;height:14px"></i>
+          Planilha
+        </button>
+      </div>
+
+      <div class="view-actions">
+        <button class="btn-export" id="btnExportarCsv" title="Exportar visão atual para CSV">
+          <i data-lucide="file-spreadsheet" style="width:14px;height:14px"></i>
+          CSV
+        </button>
+        <button class="btn-export" id="btnExportarPdf" title="Exportar visão atual para PDF">
+          <i data-lucide="file-text" style="width:14px;height:14px"></i>
+          PDF
+        </button>
+      </div>
+    </div>
+
+    <!-- Toggle filtros avançados -->
+    <button class="toggle-filters" id="toggleAdvanced">
+      <span id="toggleIcon">▼</span>
+      <span id="toggleText">Filtros Avançados</span>
+    </button>
+
+    <!-- Filtros avançados -->
+    <div class="filters-advanced" id="filtersAdvanced">
+      <div class="filters-grid">
+        <div class="filter-group">
+          <label class="filter-label">Data Início</label>
+          <input type="date" class="filter-input" id="filterDataInicio">
+        </div>
+        <div class="filter-group">
+          <label class="filter-label">Data Fim</label>
+          <input type="date" class="filter-input" id="filterDataFim">
+        </div>
+        <div class="filter-group">
+          <label class="filter-label">Tipo de Evento</label>
+          <select class="filter-select" id="filterTipoEvento">
+            <option value="">Todos os tipos</option>
+          </select>
+        </div>
+        <div class="filter-group">
+          <label class="filter-label">Status</label>
+          <select class="filter-select" id="filterStatus">
+            <option value="">Todos os status</option>
+            <option value="EM_ABERTO">Em aberto</option>
+            <option value="PARCIAL">Parcial</option>
+            <option value="QUITADO">Quitado</option>
+            <option value="N/A">Não se aplica</option>
+          </select>
+        </div>
+        <div class="filter-group">
+          <label class="filter-label">Local</label>
+          <select class="filter-select" id="filterLocal">
+            <option value="">Todos os locais</option>
+          </select>
+        </div>
+        <div class="filter-group" id="filterTipoRegistroGroup" style="display: none;">
+          <label class="filter-label">Tipo de Registro</label>
+          <select class="filter-select" id="filterTipoRegistro">
+            <option value="">Todos os tipos</option>
+            <option value="Evento">Eventos</option>
+            <option value="Reserva">Reservas</option>
+            <option value="Bloqueio">Bloqueios</option>
+            <option value="Reunião">Reuniões</option>
+            <option value="Compromisso">Compromissos</option>
+          </select>
+        </div>
+        <div class="filter-group" id="filterStatusGeralGroup" style="display: none;">
+          <label class="filter-label">Situação do Registro</label>
+          <select class="filter-select" id="filterStatusGeral">
+            <option value="">Ativos (padrão)</option>
+            <option value="CANCELADO">Cancelados</option>
+          </select>
+        </div>
+        <div class="filter-group">
+          <label class="filter-label">Buscar</label>
+          <input type="text" class="filter-input" id="filterBusca" placeholder="Nome, contratante...">
+        </div>
+      </div>
+      <div class="filter-actions">
+        <button class="btn-filter btn-primary" id="btnAplicarFiltros">
+          Aplicar Filtros
+        </button>
+        <button class="btn-filter btn-secondary" id="btnLimparFiltros">
+          Limpar
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Container de eventos -->
+  <div class="eventos-container" id="eventosContainer">
+    <div class="loading-container">
+      <div class="loading-spinner"></div>
+      <div class="loading-text">Carregando eventos...</div>
+    </div>
+  </div>
+
+  <!-- Bottom Navigation -->
+  <div class="footer-nav">
+    <button class="footer-btn" onclick="irParaHome()">
+      <i data-lucide="layout-grid" style="width:22px;height:22px"></i>
+      <span class="footer-btn-label">Home</span>
+    </button>
+    <button class="footer-btn" id="btnRecarregar">
+      <i data-lucide="refresh-cw" style="width:22px;height:22px"></i>
+      <span class="footer-btn-label">Atualizar</span>
+    </button>
+    <button class="footer-btn" id="btnToggleFilters">
+      <i data-lucide="search" style="width:22px;height:22px"></i>
+      <span class="footer-btn-label">Filtros</span>
+    </button>
+  </div>
+
+  <!-- ============================================
+       JAVASCRIPT (INTOCADO — cópia exata do original)
+       ============================================ -->
+  <script>
+    // ========================================
+    // DEBUG ATIVO
+    // ========================================
+    console.log('🚀 AgendaVisual.html iniciando...');
+
+    // ========================================
+    // SESSÃO FRONTEND (VINDO DO INDEX)
+    // ========================================
+    const AUTH = {
+      email: localStorage.getItem('pages_integral_auth_email'),
+      nome: localStorage.getItem('pages_integral_auth_nome'),
+      perfil: localStorage.getItem('pages_integral_auth_perfil'),
+      session: localStorage.getItem('pages_integral_auth_session')
+    };
+
+
+   // 🔐 Proteção de sessão
+if (!AUTH.email || !AUTH.session) {
+  window.location.href = 'index.html?menu=1';
+}
+
+
+
+    // ========================================
+    // CONFIGURAÇÕES E CONSTANTES
+    // ========================================
+    const APP_CONFIG = {
+      debug: true, // DEBUG ATIVO
+      cacheTimeout: 300000, // 5 minutos
+      maxEventosExibidos: 500
+    };
+
+    // Estado da aplicação
+    const AppState = {
+
+      // Sistema de virtualização
+  virtualizacao: {
+  enabled: true,
+  threshold: 100,     // ← ADICIONAR
+  itemHeight: 140,
+  buffer: 50,         // ← MUDAR de 30 para 50
+  debug: false,       // ← ADICIONAR
+  viewport: { start: 0, end: 0 }
+},
+
+  // Configurações globais
+  config: {
+    AGENDA_FILTRO_PADRAO: 'proximos',
+    AGENDA_CACHE_TIMEOUT: 300000,
+    AGENDA_CACHE_INSTANT_BOOT: true,
+    AGENDA_CACHE_NOTIFY_UPDATE: true,
+    AGENDA_OFFLINE_ATIVO: false,
+    AGENDA_CORES_PERSONALIZADAS: true,
+    AGENDA_LIMITE_TODOS: 200,
+    AGENDA_TITULO_CASE_MODE: 'TITLE_PT',
+    AGENDA_TITULO_STOPWORDS_PT: 'de,da,do,das,dos,e,com,para,por,na,no,nas,nos'
+  },
+
+  // Cache de eventos
+  cache: {
+    timestamp: 0,
+    dados: null,
+    syncVersion: ''
+  },
+      parseDataCache: {},
+      filtrosAvancadosPopulados: false,
+      eventos: [],
+      eventosFiltrados: [],
+      todosLimiteAtual: 0,
+      usuario: null,
+      modoVisualizacao: 'cards',
+      filtroAtivo: 'todos',
+      ultimaAtualizacao: null,
+      loading: false,
+      mobileSecondaryOpen: false,
+      syncEmAndamento: false,
+      syncRunId: 0,
+      offlineAtivo: false,
+      offlineListenersSet: false,
+      listenersRegistrados: false,
+      novidades: {
+        ids: {},
+        total: 0
+      }
+
+    };
+
+    const AGENDA_CACHE_KEY_PREFIX = 'pages_integral_agenda_cache_v2:';
+    const AGENDA_OFFLINE_CONFIG_CACHE_KEY = 'agenda_offline_config_v1';
+    const AGENDA_NOVIDADES_KEY_PREFIX = 'pages_integral_agenda_novidades_v1:';
+
+    function isMusico() {
+      if (!AppState.usuario) return false;
+      return normalizarPerfilAgenda_(AppState.usuario.perfil) === 'musico';
+    }
+    function isProducao() {
+      if (!AppState.usuario) return false;
+      return normalizarPerfilAgenda_(AppState.usuario.perfil) === 'producao';
+    }
+    function isPerfilRestritoAgenda() {
+      return isMusico() || isProducao();
+    }
+
+    function isGestorAgenda() {
+      if (!AppState.usuario || !AppState.usuario.perfil) return false;
+      return ehPerfilGestorAgenda_(AppState.usuario.perfil);
+    }
+    function isProprietarioAgenda() {
+      if (!AppState.usuario || !AppState.usuario.perfil) return false;
+      return normalizarPerfilAgenda_(AppState.usuario.perfil) === 'proprietario';
+    }
+
+    function normalizarPerfilAgenda_(perfil) {
+      return String(perfil || '')
+        .normalize('NFD')
+        .replace(/[\u0300-\u036f]/g, '')
+        .trim()
+        .toLowerCase();
+    }
+
+    function escaparHtmlAuditoriaAgenda_(valor) {
+      return String(valor ?? '').replace(/[&<>'"]/g, function (char) {
+        return ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', "'": '&#39;', '"': '&quot;' })[char];
+      });
+    }
+
+    function moedaAuditoriaAgenda_(valor) {
+      return Utils.formatarMoeda(Number(valor) || 0);
+    }
+
+    function dataAuditoriaAgenda_(timestamp) {
+      if (!Number.isFinite(Number(timestamp)) || Number(timestamp) <= 0) return 'Não informado';
+      const data = new Date(Number(timestamp));
+      return isNaN(data.getTime()) ? 'Não informado' : data.toLocaleDateString('pt-BR');
+    }
+
+    function percentualAuditoriaAgenda_(valor) {
+      return Number.isFinite(Number(valor)) ? `${Number(valor).toFixed(1).replace('.', ',')}%` : '—';
+    }
+
+    function carregamentoAuditoriaAgenda_() {
+      return `<div class="agenda-audit-loading" role="status" aria-live="polite"><div class="agenda-audit-loading-spinner" aria-hidden="true"></div><div><strong>Preparando auditoria</strong><span>Consultando somente os dados deste evento…</span></div></div>`;
+    }
+
+    function projetarAuditoriaAgenda_(dados, folha, origem, detalhe) {
+      const financeiro = dados.financeiro || {};
+      const contrato = Number(financeiro.contrato) || 0;
+      const antesFolha = Number(financeiro.lucroAntesFolha) || 0;
+      const lucro = antesFolha - (Number(folha) || 0);
+      const margem = contrato > 0 ? lucro / contrato * 100 : null;
+      const classe = origem === 'MANUAL' ? 'manual' : (origem === 'REGISTRADA' ? 'registered' : '');
+      const titulo = origem === 'MANUAL'
+        ? 'Cenário com estimativa informada'
+        : (origem === 'REGISTRADA' ? 'Cenário atual com folha registrada' : 'Cenário com referência histórica');
+      return `<div class="agenda-audit-projection ${classe}">
+        <h4>${titulo}</h4>
+        <div class="agenda-audit-grid"><div class="agenda-audit-metric"><small>Folha usada</small><strong>${moedaAuditoriaAgenda_(folha)}</strong></div><div class="agenda-audit-metric"><small>Lucro projetado</small><strong>${moedaAuditoriaAgenda_(lucro)}</strong></div><div class="agenda-audit-metric"><small>Margem projetada</small><strong>${margem === null ? '—' : margem.toFixed(1).replace('.', ',') + '%'}</strong></div></div>
+        <p class="agenda-audit-muted">${escaparHtmlAuditoriaAgenda_(detalhe || 'Simulação não registrada no financeiro.')}</p>
+      </div>`;
+    }
+
+    function renderizarAuditoriaAgenda_(painel, dados) {
+      const f = dados.financeiro || {};
+      const registro = dados.registro || {};
+      const movimentos = Array.isArray(dados.movimentos) ? dados.movimentos : [];
+      const alertas = Array.isArray(dados.alertas) ? dados.alertas : [];
+      const resultado = f.resultado || {};
+      const situacaoResultado = resultado.consolidado
+        ? 'Consolidado após execução'
+        : resultado.situacao === 'EM_APURACAO' ? 'Em apuração após execução' : 'Projeção em andamento';
+      const antecedencia = Number.isFinite(Number(registro.diasAntecedencia))
+        ? `${Number(registro.diasAntecedencia)} dias antes da execução`
+        : 'Antecedência indisponível';
+      painel.hidden = false;
+      painel.innerHTML = `<div class="agenda-audit-head"><strong>🔎 AUDITORIA DO EVENTO</strong><button type="button" class="btn-action" data-audit-refresh>Atualizar</button></div>
+        <div class="agenda-audit-section"><h4>Registro do evento</h4><div class="agenda-audit-grid"><div class="agenda-audit-metric"><small>Registrado em</small><strong>${dataAuditoriaAgenda_(registro.criadoEm)}</strong></div><div class="agenda-audit-metric"><small>Antecedência</small><strong>${antecedencia}</strong></div><div class="agenda-audit-metric"><small>Criado por</small><strong>${escaparHtmlAuditoriaAgenda_(registro.criadoPor || 'Não informado')}</strong></div><div class="agenda-audit-metric"><small>Última edição</small><strong>${dataAuditoriaAgenda_(registro.ultimaEdicao)}</strong></div></div></div>
+        <div class="agenda-audit-section"><h4>Caixa e contrato</h4><div class="agenda-audit-grid"><div class="agenda-audit-metric"><small>Contrato</small><strong>${moedaAuditoriaAgenda_(f.contrato)}</strong></div><div class="agenda-audit-metric"><small>Recebido processado</small><strong>${moedaAuditoriaAgenda_(f.recebido)}</strong></div><div class="agenda-audit-metric"><small>A receber</small><strong>${moedaAuditoriaAgenda_(f.aReceber)}</strong></div><div class="agenda-audit-metric"><small>Caixa líquido atual</small><strong>${moedaAuditoriaAgenda_(f.caixaLiquidoAtual)}</strong></div></div><p class="agenda-audit-muted">Caixa = recebido processado menos saídas já pagas; compromissos pendentes não são descontados aqui.</p></div>
+        <div class="agenda-audit-section"><h4>Resultado e margem</h4><div class="agenda-audit-grid"><div class="agenda-audit-metric"><small>Lucro após custos conhecidos</small><strong>${moedaAuditoriaAgenda_(resultado.lucroAposCustosConhecidos)}</strong></div><div class="agenda-audit-metric"><small>Margem após custos conhecidos</small><strong>${percentualAuditoriaAgenda_(resultado.margemAposCustosConhecidos)}</strong></div><div class="agenda-audit-metric"><small>Situação</small><strong>${situacaoResultado}</strong></div></div><p class="agenda-audit-muted">Considera comissão, BV, NF, folha registrada e outras saídas. Só fica consolidado quando o evento ocorreu e não há pendências.</p></div>
+        <div class="agenda-audit-section"><h4>Compromissos definidos no evento</h4><div class="agenda-audit-grid"><div class="agenda-audit-metric"><small>Comissão (prev./paga)</small><strong>${moedaAuditoriaAgenda_(f.comissao?.prevista)} / ${moedaAuditoriaAgenda_(f.comissao?.paga)}</strong></div><div class="agenda-audit-metric"><small>Comissão pendente</small><strong>${moedaAuditoriaAgenda_(f.comissao?.pendente)}</strong></div><div class="agenda-audit-metric"><small>BV (prev./pago)</small><strong>${moedaAuditoriaAgenda_(f.bv?.prevista)} / ${moedaAuditoriaAgenda_(f.bv?.paga)}</strong></div><div class="agenda-audit-metric"><small>NF (prev./paga)</small><strong>${moedaAuditoriaAgenda_(f.nf?.prevista)} / ${moedaAuditoriaAgenda_(f.nf?.paga)}</strong></div><div class="agenda-audit-metric"><small>Folha registrada</small><strong>${moedaAuditoriaAgenda_(f.folha?.conhecida)}</strong></div></div></div>
+        <div class="agenda-audit-section"><div class="agenda-audit-section-intro"><h4>${Number(f.folha?.conhecida) > 0 ? 'Cenários alternativos de lucro' : 'Simular cenário de lucro'}</h4><p class="agenda-audit-muted">Resultado antes da folha: ${moedaAuditoriaAgenda_(f.lucroAntesFolha)}. A simulação usa os compromissos deste evento e nunca altera a folha ou o financeiro.</p></div>${Number(f.folha?.conhecida) > 0 ? projetarAuditoriaAgenda_(dados, f.folha.conhecida, 'REGISTRADA', 'Folha já registrada neste evento; este é o cenário usado no resultado e na margem atuais.') : ''}<div class="agenda-audit-projection-options" data-audit-projection-controls><section class="agenda-audit-projection-option"><h5>Referência histórica</h5><p class="agenda-audit-muted">Busca somente eventos realmente comparáveis, com folha já processada.</p><button type="button" class="btn-action primary" data-audit-history>Usar referência histórica</button></section><section class="agenda-audit-projection-option"><h5>Estimativa informada</h5><p class="agenda-audit-muted">Use quando você já tem uma previsão específica de custo.</p><div class="agenda-audit-manual-form"><label class="agenda-audit-manual-label">Folha estimada<input class="agenda-audit-input" data-audit-manual type="number" min="0" step="0.01" inputmode="decimal" placeholder="R$ 0,00"></label><button type="button" class="btn-action" data-audit-manual-button>Simular</button></div></section></div><div data-audit-projection-result aria-live="polite"></div></div>
+        ${alertas.length ? `<div class="agenda-audit-section"><h4>Alertas</h4>${alertas.map(function (alerta) { return `<div class="agenda-audit-warning">⚠ ${escaparHtmlAuditoriaAgenda_(alerta)}</div>`; }).join('')}</div>` : ''}
+        <div class="agenda-audit-section"><h4>Últimas movimentações</h4>${movimentos.length ? movimentos.map(function (movimento) { return `<div class="agenda-audit-mov"><span>${dataAuditoriaAgenda_(movimento.data)}</span><span>${escaparHtmlAuditoriaAgenda_(movimento.tipo)}</span><span>${moedaAuditoriaAgenda_(movimento.valor)} · ${escaparHtmlAuditoriaAgenda_(movimento.status)}</span></div>`; }).join('') : '<p class="agenda-audit-muted">Sem movimentações vinculadas.</p>'}</div>`;
+      painel.querySelector('[data-audit-refresh]').addEventListener('click', function () { abrirAuditoriaEventoAgenda(dados.idEvento, painel.closest('.evento-card'), true); });
+      painel.querySelector('[data-audit-manual-button]').addEventListener('click', function () {
+        const entrada = painel.querySelector('[data-audit-manual]');
+        const valor = Number(entrada.value);
+        const resultado = painel.querySelector('[data-audit-projection-result]');
+        if (!Number.isFinite(valor) || valor < 0) { resultado.innerHTML = '<p class="agenda-audit-muted">Informe uma folha válida para simular.</p>'; return; }
+        resultado.innerHTML = projetarAuditoriaAgenda_(dados, valor, 'MANUAL', 'Simulação local; não altera o evento, a folha ou o financeiro.');
+      });
+      painel.querySelector('[data-audit-history]').addEventListener('click', async function (event) {
+        const botao = event.currentTarget;
+        const resultado = painel.querySelector('[data-audit-projection-result]');
+        botao.disabled = true; botao.textContent = 'Analisando base histórica…';
+        try {
+          const base = await Auth.apiCall('obterProjecaoFolhaAuditoriaEventoAgenda', { idEvento: dados.idEvento });
+          if (!base || base.sucesso === false || !base.disponivel) { resultado.innerHTML = `<p class="agenda-audit-muted">${escaparHtmlAuditoriaAgenda_(base?.motivo || 'Base histórica indisponível para este evento.')}</p>`; return; }
+          resultado.innerHTML = projetarAuditoriaAgenda_(dados, base.mediana, 'HISTORICO', `${base.amostra} eventos comparáveis · faixa ${moedaAuditoriaAgenda_(base.p25)}–${moedaAuditoriaAgenda_(base.p75)} · confiança ${String(base.confianca || '').toLowerCase()}. ${base.criterio || ''}`);
+        } catch (erro) { resultado.innerHTML = `<p class="agenda-audit-muted">Não foi possível calcular a projeção: ${escaparHtmlAuditoriaAgenda_(erro.message || erro)}</p>`; }
+        finally { botao.disabled = false; botao.textContent = 'Usar referência histórica'; }
+      });
+    }
+
+    async function abrirAuditoriaEventoAgenda(idEvento, cardEl, forcarAtualizacao) {
+      if (!isProprietarioAgenda() || !idEvento || !cardEl) return;
+      const painel = cardEl.querySelector('[data-agenda-audit]');
+      const botao = cardEl.querySelector('[data-audit-open]');
+      if (!painel || painel.dataset.loading === '1') return;
+      if (!forcarAtualizacao && painel.dataset.loaded === '1') { painel.hidden = !painel.hidden; return; }
+      painel.hidden = false; painel.dataset.loading = '1'; painel.innerHTML = carregamentoAuditoriaAgenda_();
+      if (botao) { botao.disabled = true; botao.textContent = 'Carregando…'; }
+      try {
+        const dados = await Auth.apiCall('obterAuditoriaEventoAgenda', { idEvento: idEvento });
+        if (!dados || dados.sucesso === false) throw new Error(dados?.mensagem || 'Auditoria indisponível');
+        painel.dataset.loaded = '1'; renderizarAuditoriaAgenda_(painel, dados);
+      } catch (erro) {
+        painel.innerHTML = `<p class="agenda-audit-muted">Não foi possível carregar a auditoria: ${escaparHtmlAuditoriaAgenda_(erro.message || erro)}</p>`;
+      } finally {
+        painel.dataset.loading = '0';
+        if (botao) { botao.disabled = false; botao.textContent = '🔎 Auditar evento'; }
+      }
+    }
+
+    window.acionarAuditoriaEventoAgenda = function (event, botao, idEvento) {
+      if (event) {
+        event.preventDefault();
+        event.stopPropagation();
+      }
+      abrirAuditoriaEventoAgenda(idEvento, botao && botao.closest('.evento-card'), false);
+      return false;
+    };
+
+    function ehPerfilGestorAgenda_(perfil) {
+      const p = normalizarPerfilAgenda_(perfil);
+      return p === 'proprietario' || p === 'socio' || p === 'administrador' || p === 'admin';
+    }
+
+    function aplicarFallbackLucideAgenda_() {
+      const mapa = {
+        'arrow-left': '←',
+        'calendar-days': '📅',
+        'log-out': '↪',
+        'sliders-horizontal': '≡',
+        'layout-grid': '▦',
+        'table-2': '☷',
+        'file-spreadsheet': '▤',
+        'file-text': '📄',
+        'refresh-cw': '↻',
+        'search': '⌕',
+        'music-2': '♪',
+        'ban': '⛔',
+        'calendar': '🗓',
+        'bookmark': '🔖',
+        'calendar-check': '✓',
+        'pencil': '✎',
+        'refresh-ccw': '↺'
+      };
+
+      document.querySelectorAll('[data-lucide]').forEach((el) => {
+        if ((el.textContent || '').trim()) return;
+        const nome = String(el.getAttribute('data-lucide') || '').trim();
+        el.textContent = mapa[nome] || '•';
+        el.style.fontStyle = 'normal';
+        el.style.fontSize = '14px';
+        el.style.lineHeight = '1';
+        el.style.display = 'inline-flex';
+        el.style.alignItems = 'center';
+        el.style.justifyContent = 'center';
+      });
+    }
+
+    function renderizarIconesSeguroAgenda_() {
+      if (window.lucide && typeof window.lucide.createIcons === 'function') {
+        window.lucide.createIcons();
+        return;
+      }
+      aplicarFallbackLucideAgenda_();
+    }
+
+    function isMobileAgenda_() {
+      return window.matchMedia('(max-width: 640px)').matches;
+    }
+
+    function perfilExibicaoAgenda_(perfil) {
+      const p = normalizarPerfilAgenda_(perfil);
+      if (p === 'socio' || p === 'administrador' || p === 'admin') return 'Administrador';
+      return perfil || 'Usuário';
+    }
+
+    // ========================================
+    // UTILITÁRIOS
+    // ========================================
+    const Utils = {
+      log(...args) {
+        console.log('[AgendaVisual]', ...args);
+      },
+
+      error(...args) {
+        console.error('[AgendaVisual]', ...args);
+      },
+
+      formatarData(data) {
+        if (!data) return '';
+
+        try {
+          let dataObj;
+          if (data instanceof Date) {
+            dataObj = data;
+          } else if (typeof data === 'string') {
+            // Tenta DD/MM/YYYY
+            if (data.includes('/')) {
+              const [dia, mes, ano] = data.split('/');
+              dataObj = new Date(ano, mes - 1, dia, 12, 0, 0);
+            }
+            // Tenta YYYY-MM-DD
+            else if (data.includes('-')) {
+              dataObj = new Date(data + 'T12:00:00');
+            } else {
+              dataObj = new Date(data);
+            }
+          } else {
+            dataObj = new Date(data);
+          }
+
+          if (isNaN(dataObj.getTime())) return '';
+
+          return dataObj.toLocaleDateString('pt-BR', {
+            weekday: 'short',
+            day: '2-digit',
+            month: '2-digit',
+            year: 'numeric'
+          });
+        } catch (e) {
+          Utils.error('Erro ao formatar data:', e);
+          return '';
+        }
+      },
+
+      formatarHora(hora) {
+        if (!hora) return '';
+
+        try {
+          if (hora instanceof Date) {
+            return hora.toLocaleTimeString('pt-BR', {
+              hour: '2-digit',
+              minute: '2-digit'
+            });
+          }
+
+          return hora.toString();
+        } catch (e) {
+          Utils.error('Erro ao formatar hora:', e);
+          return '';
+        }
+      },
+
+      formatarMoeda(valor) {
+        if (!valor && valor !== 0) return 'R$ 0,00';
+
+        try {
+          return new Intl.NumberFormat('pt-BR', {
+            style: 'currency',
+            currency: 'BRL'
+          }).format(valor);
+        } catch (e) {
+          Utils.error('Erro ao formatar moeda:', e);
+          return 'R$ 0,00';
+        }
+      },
+
+     /**
+       * Parse robusto de data DD/MM/YYYY
+       * Valida formato, componentes e data real
+       */
+      parseData(dataStr) {
+        if (!dataStr) return null;
+
+        try {
+          let cacheKey = '';
+          if (dataStr instanceof Date) {
+            if (isNaN(dataStr.getTime())) return null;
+            cacheKey = 'date:' + dataStr.getTime();
+          } else {
+            cacheKey = 'str:' + String(dataStr).trim();
+          }
+
+          const cache = AppState.parseDataCache || {};
+          if (Object.prototype.hasOwnProperty.call(cache, cacheKey)) {
+            const msCached = cache[cacheKey];
+            return msCached ? new Date(msCached) : null;
+          }
+
+          let dataObj = null;
+
+          if (dataStr instanceof Date) {
+            dataObj = new Date(dataStr.getTime());
+          } else {
+            const str = String(dataStr).trim();
+
+            if (str.includes('/')) {
+              const regex = /^(\d{1,2})\/(\d{1,2})\/(\d{4})$/;
+              const match = str.match(regex);
+              if (!match) {
+                cache[cacheKey] = 0;
+                return null;
+              }
+
+              const dia = parseInt(match[1], 10);
+              const mes = parseInt(match[2], 10) - 1;
+              const ano = parseInt(match[3], 10);
+
+              if (ano < 1900 || ano > 2100 || mes < 0 || mes > 11 || dia < 1 || dia > 31) {
+                cache[cacheKey] = 0;
+                return null;
+              }
+
+              dataObj = new Date(ano, mes, dia, 12, 0, 0, 0);
+              if (isNaN(dataObj.getTime())) {
+                cache[cacheKey] = 0;
+                return null;
+              }
+              if (dataObj.getDate() !== dia || dataObj.getMonth() !== mes || dataObj.getFullYear() !== ano) {
+                cache[cacheKey] = 0;
+                return null;
+              }
+            } else if (str.includes('-')) {
+              dataObj = new Date(str + 'T12:00:00');
+              if (isNaN(dataObj.getTime())) {
+                cache[cacheKey] = 0;
+                return null;
+              }
+            } else {
+              cache[cacheKey] = 0;
+              return null;
+            }
+          }
+
+          const ms = dataObj && !isNaN(dataObj.getTime()) ? dataObj.getTime() : 0;
+          cache[cacheKey] = ms;
+          AppState.parseDataCache = cache;
+
+          if (Object.keys(cache).length > 5000) {
+            AppState.parseDataCache = {};
+          }
+
+          return ms ? new Date(ms) : null;
+        } catch (e) {
+          return null;
+        }
+      },
+
+      classificarEvento(dataEvento) {
+        try {
+          const hoje = new Date();
+          hoje.setHours(0, 0, 0, 0);
+
+          const data = Utils.parseData(dataEvento);
+          if (!data) return 'futuro';
+
+          data.setHours(0, 0, 0, 0);
+
+          if (data < hoje) return 'passado';
+          if (data.getTime() === hoje.getTime()) return 'hoje';
+
+          const proximos7 = new Date(hoje);
+          proximos7.setDate(hoje.getDate() + 7);
+
+          if (data <= proximos7) return 'proximo';
+
+          return 'futuro';
+        } catch (e) {
+          Utils.error('Erro ao classificar evento:', e);
+          return 'futuro';
+        }
+      },
+      getStatusCode(status, evento) {
+        const opts = evento && typeof evento === 'object'
+          ? {
+              valorRecebido: evento.valorRecebido,
+              valorPendente: evento.valorPendente,
+              valorTotal: evento.valor
+            }
+          : {};
+        if (window.StatusFormatters && typeof window.StatusFormatters.normalizeStatusRecebimento === 'function') {
+          return window.StatusFormatters.normalizeStatusRecebimento(status, opts);
+        }
+        const s = String(status || '').trim().toUpperCase();
+        if (s === 'PAGO' || s === 'PROCESSADO') return 'QUITADO';
+        if (s === 'ABERTO' || s === 'PENDENTE') return 'EM_ABERTO';
+        return s || 'EM_ABERTO';
+      },
+
+      getStatusBadge(status) {
+        // Mantém o padrão visual anterior da agenda: um único estilo de cor para status financeiro.
+        return 'status-pendente';
+      },
+
+      getStatusLabel(status) {
+        if (window.StatusFormatters && typeof window.StatusFormatters.labelStatusRecebimento === 'function') {
+          return window.StatusFormatters.labelStatusRecebimento(this.getStatusCode(status));
+        }
+        const labels = {
+          'Pendente': 'Pendente',
+          'Pago': 'Pago',
+          'Parcial': 'Parcial',
+          'Parcialmente Pago': 'Parcial',
+          'EM_ABERTO': 'Em aberto',
+          'QUITADO': 'Quitado',
+          'N/A': 'Não se aplica'
+        };
+        return labels[status] || status;
+      },
+
+      limparEspacosTituloAgenda(texto) {
+        return String(texto || '').replace(/\s+/g, ' ').trim();
+      },
+
+      obterStopwordsTituloAgenda_() {
+        const fallback = 'de,da,do,das,dos,e,com,para,por,na,no,nas,nos';
+        const bruto = String(AppState.config?.AGENDA_TITULO_STOPWORDS_PT || fallback);
+        return new Set(
+          bruto
+            .split(/[\n,;|]/)
+            .map((s) => s.trim().toLocaleLowerCase('pt-BR'))
+            .filter(Boolean)
+        );
+      },
+
+      capitalizarPalavraPt_(palavra, isInicioSegmento, stopwords) {
+        const match = String(palavra || '').match(/^([^A-Za-zÀ-ÿ0-9]*)([A-Za-zÀ-ÿ0-9]+)([^A-Za-zÀ-ÿ0-9]*)$/u);
+        if (!match) return palavra;
+        const prefixo = match[1] || '';
+        const mioloOriginal = match[2] || '';
+        const sufixo = match[3] || '';
+
+        const mioloLower = mioloOriginal.toLocaleLowerCase('pt-BR');
+        if (!isInicioSegmento && stopwords.has(mioloLower)) {
+          return `${prefixo}${mioloLower}${sufixo}`;
+        }
+        const capitalizado = mioloLower.charAt(0).toLocaleUpperCase('pt-BR') + mioloLower.slice(1);
+        return `${prefixo}${capitalizado}${sufixo}`;
+      },
+
+      toTitlePtAgenda(texto) {
+        const limpo = this.limparEspacosTituloAgenda(texto);
+        if (!limpo) return limpo;
+        const stopwords = this.obterStopwordsTituloAgenda_();
+        const tokens = limpo.split(' ');
+        const separadoresSegmento = new Set(['-', '–', '—', ':', '|', '→']);
+        let inicioSegmento = true;
+
+        const out = tokens.map((token) => {
+          if (separadoresSegmento.has(token)) {
+            inicioSegmento = true;
+            return token;
+          }
+          const partes = token.split('-');
+          const partesFmt = partes.map((parte, idx) => {
+            const fmt = this.capitalizarPalavraPt_(parte, inicioSegmento || idx > 0, stopwords);
+            inicioSegmento = false;
+            return fmt;
+          });
+          return partesFmt.join('-');
+        });
+        return out.join(' ');
+      },
+
+      formatarTituloAgenda(texto) {
+        const limpo = this.limparEspacosTituloAgenda(texto);
+        if (!limpo) return limpo;
+        const modo = String(AppState.config?.AGENDA_TITULO_CASE_MODE || 'TITLE_PT').trim().toUpperCase();
+        if (modo === 'UPPER') return limpo.toLocaleUpperCase('pt-BR');
+        if (modo === 'ORIGINAL') return limpo;
+        return this.toTitlePtAgenda(limpo);
+      },
+calcularDiasIntervalo(dataInicio, dataFim) {
+    try {
+      const inicio = Utils.parseData(dataInicio);
+      const fim = Utils.parseData(dataFim);
+
+      if (!inicio || !fim) return 0;
+
+      const diff = fim - inicio;
+      const dias = Math.ceil(diff / (1000 * 60 * 60 * 24)) + 1;
+
+      return dias;
+    } catch (e) {
+      return 0;
+    }
+  },
+
+  formatarDataCurta(data) {
+    if (!data) return '';
+
+    try {
+      let dataObj;
+      if (data instanceof Date) {
+        dataObj = data;
+      } else if (typeof data === 'string') {
+        if (data.includes('/')) {
+          const [dia, mes, ano] = data.split('/');
+          dataObj = new Date(ano, mes - 1, dia, 12, 0, 0);
+        } else if (data.includes('-')) {
+          dataObj = new Date(data + 'T12:00:00');
+        } else {
+          dataObj = new Date(data);
+        }
+      } else {
+        dataObj = new Date(data);
+      }
+
+      if (isNaN(dataObj.getTime())) return '';
+
+      return dataObj.toLocaleDateString('pt-BR', {
+        day: '2-digit',
+        month: '2-digit'
+      });
+    } catch (e) {
+      return '';
+    }
+  }
+
+    };
+
+    // ========================================
+    // GERENCIADOR DE INTERFACE
+    // ========================================
+    const UI = {
+      deveUsarVirtualizacao_(eventos) {
+        // Os cards possuem alturas variáveis conforme tipo, título, etiquetas e
+        // detalhes. A virtualização antiga pressupunha altura fixa e produzia
+        // lacunas durante a rolagem. Mantemos o método por compatibilidade, mas
+        // cards passam a usar renderização normal/progressiva.
+        return false;
+      },
+
+      showLoading() {
+        Utils.log('Mostrando loading...');
+        const container = document.getElementById('eventosContainer');
+        if (container) {
+          container.innerHTML = `
+            <div class="loading-container">
+              <div class="loading-spinner"></div>
+              <div class="loading-text">Carregando eventos...</div>
+            </div>
+          `;
+        }
+      },
+
+      showEmpty(mensagem = 'Nenhum evento encontrado', icone = '📅') {
+        Utils.log('Mostrando empty state...');
+        const container = document.getElementById('eventosContainer');
+        if (container) {
+          container.innerHTML = `
+            <div class="empty-state">
+              <div class="empty-icon">${icone}</div>
+              <div class="empty-title">${mensagem}</div>
+              <div class="empty-text">
+                ${AppState.filtroAtivo !== 'todos'
+                  ? 'Tente ajustar os filtros ou criar um novo evento.'
+                  : 'Cadastre novos eventos para visualizá-los aqui.'}
+              </div>
+            </div>
+          `;
+        }
+      },
+
+      showError(mensagem = 'Erro ao carregar eventos') {
+        Utils.error('Mostrando erro:', mensagem);
+        const container = document.getElementById('eventosContainer');
+        if (container) {
+          container.innerHTML = `
+            <div class="error-state">
+              <div class="error-icon">⚠️</div>
+              <div class="error-title">Ops! Algo deu errado</div>
+              <div class="error-text">${mensagem}</div>
+              <button class="btn-filter btn-primary" onclick="AgendaController.init()">
+                Tentar Novamente
+              </button>
+            </div>
+          `;
+        }
+      },
+
+      showToast(mensagem, tipo = 'info', duracaoMs = 3200) {
+        try {
+          const antigo = document.getElementById('agenda-toast-sync');
+          if (antigo) antigo.remove();
+
+          const cores = {
+            info: { bg: '#1e3a8a', fg: '#ffffff' },
+            success: { bg: '#065f46', fg: '#ffffff' },
+            warning: { bg: '#92400e', fg: '#ffffff' }
+          };
+          const paleta = cores[tipo] || cores.info;
+
+          const el = document.createElement('div');
+          el.id = 'agenda-toast-sync';
+          el.textContent = String(mensagem || '');
+          el.style.cssText = `
+            position: fixed;
+            top: 78px;
+            left: 50%;
+            transform: translateX(-50%);
+            z-index: 9999;
+            background: ${paleta.bg};
+            color: ${paleta.fg};
+            border-radius: 10px;
+            padding: 10px 14px;
+            box-shadow: 0 6px 20px rgba(0,0,0,0.2);
+            font-size: 13px;
+            font-weight: 600;
+            max-width: 92vw;
+            text-align: center;
+          `;
+          document.body.appendChild(el);
+
+          setTimeout(() => {
+            el.style.transition = 'opacity 0.25s ease';
+            el.style.opacity = '0';
+            setTimeout(() => el.remove(), 260);
+          }, Math.max(900, Number(duracaoMs) || 3200));
+        } catch (_) {}
+      },
+
+      showSyncStatus(mensagem, tipo = 'info') {
+        const el = document.getElementById('agendaSyncStatus');
+        const txt = document.getElementById('agendaSyncStatusText');
+        if (!el || !txt) return;
+
+        txt.textContent = String(mensagem || '');
+        el.classList.remove('success', 'slow');
+        if (tipo === 'success') el.classList.add('success');
+        if (tipo === 'slow') el.classList.add('slow');
+        el.classList.add('show');
+      },
+
+      hideSyncStatus() {
+        const el = document.getElementById('agendaSyncStatus');
+        if (!el) return;
+        el.classList.remove('show', 'success', 'slow');
+      },
+
+      atualizarStatusOffline() {
+        const el = document.getElementById('agendaOfflineStatus');
+        if (!el) return;
+        el.classList.toggle('show', !!AppState.offlineAtivo);
+      },
+
+      atualizarAvisoRecorteHistorico_(filtroAtivo) {
+        const el = document.getElementById('historicoRecorteInfo');
+        if (!el) return;
+        const filtro = String(filtroAtivo || '').trim();
+        if (filtro !== 'todos') {
+          el.classList.remove('show');
+          el.textContent = '';
+          return;
+        }
+        const diasRaw = Number(String(AppState.config?.AGENDA_PASSADO_DIAS_BOOT || '').trim());
+        const dias = (!isNaN(diasRaw) && diasRaw >= 0 && diasRaw <= 3650) ? Math.floor(diasRaw) : 90;
+        el.textContent = `Agenda mostra eventos passados até ${dias} dias.`;
+        el.classList.add('show');
+      },
+
+      atualizarEstadoControlesMobile_() {
+        const container = document.querySelector('.filters-container');
+        const btn = document.getElementById('mobileMoreOptions');
+        const txt = document.getElementById('mobileMoreOptionsText');
+        if (!container || !btn) return;
+
+        if (!isGestorAgenda() || !isMobileAgenda_()) {
+          container.classList.remove('mobile-secondary-open', 'mobile-secondary-collapsed');
+          btn.style.display = isGestorAgenda() ? '' : 'none';
+          btn.setAttribute('aria-expanded', 'false');
+          if (txt) txt.textContent = 'Mais opções';
+          return;
+        }
+
+        container.classList.toggle('mobile-secondary-open', !!AppState.mobileSecondaryOpen);
+        container.classList.toggle('mobile-secondary-collapsed', !AppState.mobileSecondaryOpen);
+        btn.setAttribute('aria-expanded', AppState.mobileSecondaryOpen ? 'true' : 'false');
+        if (txt) txt.textContent = AppState.mobileSecondaryOpen ? 'Ocultar opções' : 'Mais opções';
+      },
+
+      alternarControlesMobile_() {
+        AppState.mobileSecondaryOpen = !AppState.mobileSecondaryOpen;
+        UI.atualizarEstadoControlesMobile_();
+      },
+
+      atualizarHeader() {
+        const count = AppState.eventosFiltrados.length;
+        const countEl = document.getElementById('eventoCount');
+        if (countEl) {
+          const limiteTodos = Math.max(
+            1,
+            Number(AppState.config?.AGENDA_LIMITE_TODOS) || 200
+          );
+          const exibidosTodos = AppState.filtroAtivo === 'todos'
+            ? Math.min(count, Math.max(AppState.todosLimiteAtual || limiteTodos, limiteTodos))
+            : count;
+          countEl.textContent = AppState.filtroAtivo === 'todos' && exibidosTodos < count
+            ? `${exibidosTodos} de ${count} registros`
+            : `${count} registro${count !== 1 ? 's' : ''}`;
+        }
+
+        const composicaoEl = document.getElementById('agendaCountBreakdown');
+        if (composicaoEl) {
+          const composicao = {
+            Evento: 0,
+            Reunião: 0,
+            Reserva: 0,
+            Bloqueio: 0,
+            Compromisso: 0,
+            Outros: 0
+          };
+
+          AppState.eventosFiltrados.forEach((registro) => {
+            const tipo = String(registro?.tipo || 'Evento')
+              .normalize('NFD')
+              .replace(/[\u0300-\u036f]/g, '')
+              .trim()
+              .toLowerCase();
+
+            if (tipo === 'evento') composicao.Evento++;
+            else if (tipo === 'reuniao') composicao.Reunião++;
+            else if (tipo === 'reserva' || tipo.includes('reserva')) composicao.Reserva++;
+            else if (tipo === 'bloqueio') composicao.Bloqueio++;
+            else if (tipo === 'compromisso') composicao.Compromisso++;
+            else composicao.Outros++;
+          });
+
+          const rotulos = {
+            Evento: ['evento', 'eventos'],
+            Reunião: ['reunião', 'reuniões'],
+            Reserva: ['reserva', 'reservas'],
+            Bloqueio: ['bloqueio', 'bloqueios'],
+            Compromisso: ['compromisso', 'compromissos'],
+            Outros: ['outro registro', 'outros registros']
+          };
+
+          const linhasComposicao = Object.entries(composicao)
+            .filter(([, quantidade]) => quantidade > 0);
+
+          composicaoEl.innerHTML = linhasComposicao.length
+            ? linhasComposicao.map(([tipo, quantidade]) => `
+              <div class="agenda-count-row">
+                <span>${quantidade === 1 ? rotulos[tipo][0] : rotulos[tipo][1]}</span>
+                <span class="agenda-count-value">${quantidade}</span>
+              </div>
+            `).join('')
+            : '<div class="agenda-count-row"><span>Nenhum registro exibido</span><span class="agenda-count-value">0</span></div>';
+        }
+
+        if (AppState.usuario) {
+          const nome = String(AppState.usuario.nome || '').trim();
+          const nomeExibicao = nome ? nome.split(' ')[0] : 'Usuário';
+          const nomeEl = document.getElementById('headerUserName');
+          if (nomeEl) nomeEl.textContent = nomeExibicao;
+
+          const avatarEl = document.getElementById('headerUserAvatar');
+          if (avatarEl) {
+            const partes = nome ? nome.split(' ') : [];
+            if (partes.length >= 2) {
+              avatarEl.textContent = (partes[0][0] + partes[partes.length - 1][0]).toUpperCase();
+            } else if (partes.length === 1) {
+              avatarEl.textContent = partes[0].slice(0, 2).toUpperCase();
+            } else {
+              avatarEl.textContent = 'US';
+            }
+          }
+        }
+
+        let statusAtualizacao = 'Agenda pronta';
+
+        if (AppState.ultimaAtualizacao) {
+          const tempo = new Date(AppState.ultimaAtualizacao).toLocaleTimeString('pt-BR', {
+            hour: '2-digit',
+            minute: '2-digit'
+          });
+          statusAtualizacao = `Atualizado às ${tempo}`;
+        }
+
+        const infoEl = document.getElementById('headerInfo');
+        if (infoEl) infoEl.textContent = statusAtualizacao;
+
+        const filtroResumoEl = document.getElementById('agendaFilterSummary');
+        if (filtroResumoEl) {
+          const filtro = String(AppState.filtroAtivo || 'todos');
+          filtroResumoEl.textContent = filtro.charAt(0).toUpperCase() + filtro.slice(1);
+        }
+
+        const modoResumoEl = document.getElementById('agendaViewSummary');
+        if (modoResumoEl) {
+          modoResumoEl.textContent = AppState.modoVisualizacao === 'planilha' ? 'Planilha' : 'Cards';
+          modoResumoEl.style.display = isGestorAgenda() ? '' : 'none';
+        }
+      },
+
+       renderizarEventos(eventos) {
+    Utils.log('📋 Renderizando eventos:', eventos.length);
+
+    const container = document.getElementById('eventosContainer');
+
+    if (!eventos || eventos.length === 0) {
+      container.innerHTML = `
+        <div class="empty-state">
+          <div class="empty-icon">📭</div>
+          <div class="empty-title">Nenhum evento encontrado</div>
+          <div class="empty-text">Tente ajustar os filtros ou adicionar novos eventos.</div>
+        </div>
+      `;
+      return;
+    }
+
+    if (AppState.modoVisualizacao === 'planilha' && isGestorAgenda()) {
+      this.renderizarEventosPlanilha(eventos);
+      document.getElementById('eventoCount').textContent = `${eventos.length} registro${eventos.length !== 1 ? 's' : ''}`;
+      return;
+    }
+
+    let eventosParaRenderizar = eventos;
+    let totalCompleto = eventos.length;
+    let exibicaoProgressiva = false;
+
+    if (AppState.filtroAtivo === 'todos') {
+      const tamanhoLote = Math.max(1, Number(AppState.config?.AGENDA_LIMITE_TODOS) || 200);
+      if (AppState.todosLimiteAtual <= 0) {
+        AppState.todosLimiteAtual = tamanhoLote;
+      }
+
+      if (eventos.length > AppState.todosLimiteAtual) {
+        exibicaoProgressiva = true;
+        eventosParaRenderizar = eventos.slice(
+          Math.max(0, eventos.length - AppState.todosLimiteAtual)
+        );
+      }
+    }
+
+    this.renderizarEventosNormal(eventosParaRenderizar);
+
+    if (exibicaoProgressiva) {
+      this.renderizarControleTodosProgressivo_(
+        eventosParaRenderizar.length,
+        totalCompleto
+      );
+    }
+
+    // Atualiza contador
+    const countEl = document.getElementById('eventoCount');
+    if (countEl) {
+      countEl.textContent = exibicaoProgressiva
+        ? `${eventosParaRenderizar.length} de ${totalCompleto} registros`
+        : `${totalCompleto} registro${totalCompleto !== 1 ? 's' : ''}`;
+    }
+  },
+
+  renderizarControleTodosProgressivo_(quantidadeExibida, total) {
+    const container = document.getElementById('eventosContainer');
+    if (!container || quantidadeExibida >= total) return;
+
+    const tamanhoLote = Math.max(1, Number(AppState.config?.AGENDA_LIMITE_TODOS) || 200);
+    const restantes = total - quantidadeExibida;
+    const proximoLote = Math.min(tamanhoLote, restantes);
+
+    const controle = document.createElement('div');
+    controle.className = 'todos-progressivo-controle';
+    controle.style.cssText = `
+      margin: 0 0 14px;
+      padding: 14px 16px;
+      border: 1px solid #d8e1ef;
+      border-radius: 14px;
+      background: #f8fafc;
+      color: #42526b;
+      text-align: center;
+      font-size: 13px;
+      line-height: 1.45;
+    `;
+
+    const texto = document.createElement('div');
+    texto.textContent = `Mostrando os ${quantidadeExibida} registros mais recentes de ${total}.`;
+    controle.appendChild(texto);
+
+    const botao = document.createElement('button');
+    botao.type = 'button';
+    botao.className = 'btn-secondary';
+    botao.style.cssText = 'margin-top:10px; min-height:40px;';
+    botao.textContent = `Carregar ${proximoLote} registro${proximoLote !== 1 ? 's' : ''} anterior${proximoLote !== 1 ? 'es' : ''}`;
+    botao.addEventListener('click', () => this.carregarMaisTodos_());
+    controle.appendChild(botao);
+
+    container.insertBefore(controle, container.firstChild);
+  },
+
+  carregarMaisTodos_() {
+    if (AppState.filtroAtivo !== 'todos') return;
+    const tamanhoLote = Math.max(1, Number(AppState.config?.AGENDA_LIMITE_TODOS) || 200);
+    AppState.todosLimiteAtual += tamanhoLote;
+    this.renderizarEventos(AppState.eventosFiltrados || []);
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  },
+
+      obterChaveMesAno(dataEvento) {
+        const data = Utils.parseData(dataEvento);
+        if (!data) return null;
+        return `${data.getFullYear()}-${String(data.getMonth() + 1).padStart(2, '0')}`;
+      },
+
+      obterLabelMesAno(chaveMesAno) {
+        if (!chaveMesAno || !chaveMesAno.includes('-')) return 'Sem mês';
+        const [anoStr, mesStr] = chaveMesAno.split('-');
+        const ano = Number(anoStr);
+        const mes = Number(mesStr) - 1;
+        const data = new Date(ano, mes, 1);
+        return data.toLocaleDateString('pt-BR', { month: 'long', year: 'numeric' });
+      },
+
+      criarLinhaPlanilha(evento) {
+        const classe = Utils.classificarEvento(evento.data) === 'passado' ? 'planilha-past' : '';
+        const tipo = evento.tipo || 'Evento';
+        const tipoEvento = evento.tipoEvento || '-';
+        const intervaloData = evento.dataFim ? `${evento.data} a ${evento.dataFim}` : (evento.data || '-');
+        const horario = evento.horaFim
+          ? `${evento.hora || '-'} → ${evento.horaFim}${evento.duracao ? ` (${evento.duracao})` : ''}`
+          : `${evento.hora || '-'}${evento.duracao ? ` (${evento.duracao})` : ''}`;
+        const valor = evento.valor || evento.valor === 0 ? Utils.formatarMoeda(Number(evento.valor) || 0) : '-';
+        const status = Utils.getStatusLabel(evento.status || '-');
+        const podeEditarLinha = !evento.compromissoPessoalOcupado;
+
+        return `
+          <tr class="${classe}">
+            <td>${intervaloData}</td>
+            <td>${horario}</td>
+            <td><span class="planilha-tipo-chip">${tipo}</span></td>
+            <td>${tipoEvento}</td>
+            <td>${evento.contratante || '-'}</td>
+            <td>${evento.local || '-'}</td>
+            <td>${evento.projeto || '-'}</td>
+            <td>${status}</td>
+            <td>${valor}</td>
+            <td>
+              <div class="planilha-acoes">
+                ${podeEditarLinha ? `<button class="btn-action primary" onclick="editarEvento('${evento.id}');">Editar</button>` : ''}
+                ${podeEditarLinha && evento.tipo === 'Reserva'
+                  ? `<button class="btn-action btn-secondary" onclick="converterReserva('${evento.id}');">Converter</button>`
+                  : ''}
+              </div>
+            </td>
+          </tr>
+        `;
+      },
+
+      renderizarEventosPlanilha(eventos) {
+        const container = document.getElementById('eventosContainer');
+        const grupos = {};
+
+        eventos.forEach(evento => {
+          const chave = this.obterChaveMesAno(evento.data) || 'sem-data';
+          if (!grupos[chave]) grupos[chave] = [];
+          grupos[chave].push(evento);
+        });
+
+        const chavesOrdenadas = Object.keys(grupos).sort((a, b) => {
+          if (a === 'sem-data') return 1;
+          if (b === 'sem-data') return -1;
+          return a.localeCompare(b);
+        });
+
+        let html = '<div class="agenda-planilha">';
+
+        chavesOrdenadas.forEach(chave => {
+          const labelMes = chave === 'sem-data' ? 'Sem data definida' : this.obterLabelMesAno(chave);
+          const linhas = grupos[chave].map(evento => this.criarLinhaPlanilha(evento)).join('');
+
+          html += `
+            <section class="planilha-mes-card">
+              <div class="planilha-mes-titulo">${labelMes}</div>
+              <div class="planilha-scroll">
+                <table class="planilha-table">
+                  <thead>
+                    <tr>
+                      <th>Data</th>
+                      <th>Horário</th>
+                      <th>Registro</th>
+                      <th>Tipo Evento</th>
+                      <th>Contratante</th>
+                      <th>Local</th>
+                      <th>Formação</th>
+                      <th>Status</th>
+                      <th>Valor</th>
+                      <th>Ações</th>
+                    </tr>
+                  </thead>
+                  <tbody>${linhas}</tbody>
+                </table>
+              </div>
+            </section>
+          `;
+        });
+
+        html += '</div>';
+        container.innerHTML = html;
+      },
+
+      toggleDetalhesCard(cardEl) {
+        if (!cardEl) return;
+        const estavaAberto = cardEl.classList.contains('open');
+        document.querySelectorAll('.evento-card.open').forEach(c => c.classList.remove('open'));
+        if (!estavaAberto) {
+          cardEl.classList.add('open');
+        }
+      },
+
+      /**
+ * ========================================
+ * MODIFICAÇÃO 5: FUNÇÃO criarCardEvento()
+ * ========================================
+ *
+ * LOCALIZAÇÃO: Busque por "criarCardEvento(evento) {" no arquivo
+ * AÇÃO: SUBSTITUIR toda a função antiga por esta
+ *
+ * Esta é a função mais longa - ~150 linhas
+ * Suporta: Eventos, Bloqueios, Reuniões e Intervalos
+ */
+
+criarCardEvento(evento) {
+  const classificacao = Utils.classificarEvento(evento.data);
+  const podeVerValor = AppState.usuario && ehPerfilGestorAgenda_(AppState.usuario.perfil);
+  const podeVerObservacaoInterna = AppState.usuario && ehPerfilGestorAgenda_(AppState.usuario.perfil);
+  const podeEditar = AppState.usuario && ehPerfilGestorAgenda_(AppState.usuario.perfil);
+  const statusGeral = String(evento.statusGeral || 'ATIVO').trim().toUpperCase();
+  const ehCancelado = statusGeral === 'CANCELADO';
+  const podeEditarRegistro = !!podeEditar && !ehCancelado && !evento.compromissoPessoalOcupado;
+
+  let classeExtra = '';
+  let iconeLucide = 'music-2';
+  if (evento.tipo === 'Bloqueio') {
+    classeExtra = 'bloqueio';
+    iconeLucide = 'ban';
+  } else if (evento.tipo === 'Reunião') {
+    classeExtra = 'reuniao';
+    iconeLucide = 'calendar';
+  } else if (evento.tipo === 'Reserva') {
+    classeExtra = 'reserva';
+    iconeLucide = 'bookmark';
+  } else if (evento.tipo === 'Compromisso') {
+    classeExtra = 'compromisso';
+    iconeLucide = 'calendar-check';
+  }
+
+  const dataResumo = evento.dataFim
+    ? `${Utils.formatarData(evento.data)} → ${Utils.formatarData(evento.dataFim)}`
+    : Utils.formatarData(evento.data);
+
+  let horarioResumo = 'Sem horário';
+  if (evento.hora && evento.horaFim && evento.duracao) {
+    horarioResumo = `${evento.hora} → ${evento.horaFim} • ${evento.duracao}`;
+  } else if (evento.hora && evento.duracao) {
+    horarioResumo = `${evento.hora} • ${evento.duracao}`;
+  } else if (evento.hora) {
+    horarioResumo = evento.hora;
+  } else if (evento.dataFim) {
+    const diasIntervalo = Utils.calcularDiasIntervalo(evento.data, evento.dataFim);
+    horarioResumo = `${diasIntervalo} ${diasIntervalo === 1 ? 'dia' : 'dias'}`;
+  }
+
+  const tipoRegistro = String(evento.tipo || '').trim();
+  const isReuniao = tipoRegistro === 'Reunião';
+  const isBloqueio = tipoRegistro === 'Bloqueio';
+  const isReserva = tipoRegistro === 'Reserva';
+  const isEvento = tipoRegistro === 'Evento';
+  const isCompromisso = tipoRegistro === 'Compromisso';
+  const observacaoRaw = String(evento.observacoes || '').trim();
+  const observacaoTecnicaLegado = /^\[LEGADO\]/i.test(observacaoRaw) || /arquivo=|aba=|linha=|conf=|issues=/i.test(observacaoRaw);
+  const observacaoParaTitulo = observacaoTecnicaLegado ? '' : observacaoRaw;
+  const limparDuplicacaoPrefixo = (texto, prefixo) => {
+    const bruto = String(texto || '').trim();
+    const tipo = String(prefixo || '').trim();
+    if (!bruto || !tipo) return bruto;
+    const escaped = tipo.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    if (bruto.toLocaleLowerCase('pt-BR') === tipo.toLocaleLowerCase('pt-BR')) return '';
+    return bruto.replace(new RegExp(`^${escaped}\\b\\s*[-:|–—]?\\s*`, 'i'), '').trim();
+  };
+  const limparDuplicacaoPrefixoLista = (texto, prefixos = []) => {
+    let valor = String(texto || '').trim();
+    for (const p of prefixos) {
+      if (!valor) break;
+      valor = limparDuplicacaoPrefixo(valor, p);
+    }
+    return valor;
+  };
+  const normalizarSeparadoresTitulo = (texto) => String(texto || '')
+    .replace(/\s{2,}/g, ' ')
+    .replace(/^\s*[-:|–—]+\s*/g, '')
+    .replace(/\s*[-:|–—]+\s*$/g, '')
+    .replace(/\s{2,}/g, ' ')
+    .trim();
+  const limparDuplicacaoTermoNoTexto = (texto, termo) => {
+    const base = String(texto || '').trim();
+    const alvo = String(termo || '').trim();
+    if (!base || !alvo) return base;
+    const escaped = alvo.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    const semDuplicacao = base.replace(new RegExp(`\\b${escaped}\\b`, 'ig'), ' ');
+    return normalizarSeparadoresTitulo(semDuplicacao);
+  };
+  const contemTexto = (textoBase, textoBusca) => {
+    const base = String(textoBase || '').trim().toLocaleLowerCase('pt-BR');
+    const busca = String(textoBusca || '').trim().toLocaleLowerCase('pt-BR');
+    return !!base && !!busca && base.includes(busca);
+  };
+  const normalizarMotivoReuniao = (texto) => {
+    const base = String(texto || '').trim();
+    if (!base) return 'Reunião';
+    if (/^reuni[aã]o\b/i.test(base)) return base;
+    return `Reunião - ${base}`;
+  };
+  const limparPrefixoReserva = (texto) => limparDuplicacaoPrefixoLista(texto, [
+    'Pré-Reserva',
+    'Pré Reserva',
+    'Pre-Reserva',
+    'Pre Reserva',
+    'Reserva'
+  ]);
+  const limparDuplicacaoReservaNoTexto = (texto) => {
+    const base = String(texto || '').trim();
+    if (!base) return '';
+    const semMarcador = base
+      .replace(/\bpr[ée]\s*[- ]?\s*reserva\b/ig, ' ')
+      .replace(/\breserva\b/ig, ' ');
+    return normalizarSeparadoresTitulo(semMarcador);
+  };
+
+  const tipoEvento = String(evento.tipoEvento || '').trim();
+  const contratante = String(evento.contratante || '').trim();
+  const nomeEventoProprioGeral = String(evento.nomeEventoProprio || '').trim();
+  const tipoEventoGenerico = !tipoEvento || /^evento$/i.test(tipoEvento);
+
+  const motivoReuniao = normalizarMotivoReuniao(observacaoParaTitulo || tipoEvento);
+  const pessoaReuniao = String(evento.contratante || '').trim();
+  const pessoaDiferenteDoMotivo = pessoaReuniao
+    && !contemTexto(motivoReuniao, pessoaReuniao);
+  const conteudoReservaRaw = String(contratante || observacaoParaTitulo || tipoEvento || 'Sem detalhes').trim();
+  const conteudoReserva = limparDuplicacaoReservaNoTexto(limparPrefixoReserva(conteudoReservaRaw)) || 'Sem detalhes';
+
+  const baseBloqueio = limparDuplicacaoPrefixo(
+    observacaoParaTitulo || contratante || tipoEvento || '',
+    'Bloqueio'
+  );
+
+  let tituloEventoRaw = '-';
+  if (evento.compromissoPessoalOcupado) {
+    tituloEventoRaw = String(evento.nomeEvento || contratante || 'Ocupado').trim();
+  } else if (nomeEventoProprioGeral) {
+    // Registros novos já chegam com o título canônico resolvido pelo backend.
+    // Evita uma segunda composição no navegador e mantém card, push e conflitos iguais.
+    tituloEventoRaw = String(evento.nomeEvento || nomeEventoProprioGeral).trim();
+  } else if (isReuniao) {
+    tituloEventoRaw = `${motivoReuniao}${pessoaDiferenteDoMotivo ? ' - ' + pessoaReuniao : ''}`;
+  } else if (isBloqueio) {
+    tituloEventoRaw = `Bloqueio${baseBloqueio ? ' - ' + baseBloqueio : ''}`;
+  } else if (isReserva) {
+    tituloEventoRaw = `Reserva - ${conteudoReserva}`;
+  } else if (isEvento) {
+    if (tipoEventoGenerico) {
+      tituloEventoRaw = contratante || 'Evento';
+    } else {
+      const contratanteSemPrefixo = limparDuplicacaoPrefixo(contratante, tipoEvento);
+      const contratanteSemDuplicacao = limparDuplicacaoTermoNoTexto(contratanteSemPrefixo, tipoEvento) || contratanteSemPrefixo;
+      tituloEventoRaw = contratanteSemDuplicacao
+        ? `${tipoEvento} - ${contratanteSemDuplicacao}`
+        : (contratante ? `${tipoEvento} - ${contratante}` : tipoEvento);
+    }
+  } else if (isCompromisso) {
+    const nomeCompromisso = contratante || 'Compromisso';
+    const nomeSemTipoInicial = tipoEvento
+      ? limparDuplicacaoPrefixo(nomeCompromisso, tipoEvento)
+      : nomeCompromisso;
+    if (!tipoEvento) {
+      tituloEventoRaw = nomeCompromisso;
+    } else if (!nomeSemTipoInicial) {
+      tituloEventoRaw = tipoEvento;
+    } else if (nomeSemTipoInicial !== nomeCompromisso) {
+      // O nome já começa com a categoria: preserva a frase natural sem
+      // repetir "Entrevista - Entrevista...", "Ensaio - Ensaio..." etc.
+      tituloEventoRaw = nomeCompromisso;
+    } else {
+      tituloEventoRaw = `${tipoEvento} - ${nomeCompromisso}`;
+    }
+  } else {
+    const baseTitulo = observacaoParaTitulo || contratante || tipoEvento || '';
+    tituloEventoRaw = `${tipoRegistro || 'Registro'}${baseTitulo ? ' - ' + baseTitulo : ''}`;
+  }
+
+  // Blindagem: evento com tipo específico não deve perder o prefixo de tipo no título.
+  if (isEvento && !String(evento.nomeEventoProprio || '').trim() && !tipoEventoGenerico && tipoEvento) {
+    const tituloLower = String(tituloEventoRaw || '').toLocaleLowerCase('pt-BR');
+    const tipoLower = tipoEvento.toLocaleLowerCase('pt-BR');
+    if (!tituloLower.includes(tipoLower)) {
+      const baseSemDuplicacao = limparDuplicacaoPrefixo(String(tituloEventoRaw || contratante || '').trim(), tipoEvento)
+        || contratante
+        || 'Sem detalhes';
+      tituloEventoRaw = `${tipoEvento} - ${baseSemDuplicacao}`;
+    }
+  }
+
+  const tituloEvento = Utils.formatarTituloAgenda(tituloEventoRaw);
+  const exibirStatusFinanceiroNoCard = (evento.tipo === 'Evento') && !isProducao();
+  const exibirStatusNoCard = exibirStatusFinanceiroNoCard || evento.tipo === 'Reserva';
+  const statusLabel = evento.tipo === 'Reserva'
+    ? 'Reserva'
+    : (exibirStatusNoCard && evento.status ? Utils.getStatusLabel(evento.status) : '');
+  const statusClass = evento.tipo === 'Reserva'
+    ? 'status-reserva'
+    : (exibirStatusNoCard && evento.status ? Utils.getStatusBadge(evento.status) : '');
+  const temConflitos = Array.isArray(evento.eventosDentro) && evento.eventosDentro.length > 0;
+  const ehHoje = classificacao === 'hoje';
+
+  const detalhesOperacionais = [];
+  const detalhesFinanceiros = [];
+  const addDetalhe = (grupo, label, valor) => {
+    if (valor === null || typeof valor === 'undefined' || String(valor).trim() === '') return;
+    grupo.push(`
+      <div class="evento-detail-item">
+        <span class="evento-detail-label">${label}:</span> ${valor}
+      </div>
+    `);
+  };
+  const numeroFinanceiroValido = (valor) => {
+    if (valor === null || typeof valor === 'undefined' || String(valor).trim() === '') return false;
+    return !isNaN(Number(valor)) && Number(valor) > 0;
+  };
+  const formatarValorFinanceiro = (valor) => Utils.formatarMoeda(Number(valor) || 0);
+  const statusObrigacaoFinanceira = (status) => {
+    const s = String(status || '').trim().toUpperCase();
+    if (!s || s === 'N/A' || s === 'NA') return '';
+    if (s === 'PROCESSADO' || s === 'QUITADO' || s === 'PAGO') return 'Pago';
+    if (s === 'PENDENTE' || s === 'EM_ABERTO') return 'Pendente';
+    if (s === 'PARCIAL') return 'Parcial';
+    return status;
+  };
+
+  addDetalhe(detalhesOperacionais, 'Tipo de Evento', evento.tipoEvento || evento.tipo || '-');
+  addDetalhe(detalhesOperacionais, 'Projeto / Formação', evento.projeto);
+  addDetalhe(detalhesOperacionais, 'Data', dataResumo);
+  addDetalhe(detalhesOperacionais, 'Horário', horarioResumo);
+  addDetalhe(detalhesOperacionais, 'Contratante', evento.contratante);
+  addDetalhe(detalhesOperacionais, 'Local', evento.local);
+  addDetalhe(detalhesOperacionais, 'Cerimonialista', evento.cerimonialista);
+  addDetalhe(detalhesOperacionais, 'Look', evento.look);
+  addDetalhe(detalhesOperacionais, 'Som Responsável', evento.somResponsavel);
+  if (podeVerObservacaoInterna) {
+    addDetalhe(detalhesOperacionais, 'Observações', evento.observacoes);
+  }
+
+  if (podeVerValor && evento.tipo === 'Evento') {
+    addDetalhe(detalhesFinanceiros, 'Valor Total', evento.valor ? Utils.formatarMoeda(evento.valor) : '-');
+    if (numeroFinanceiroValido(evento.valorRecebido)) {
+      addDetalhe(detalhesFinanceiros, 'Valor Já Pago', formatarValorFinanceiro(evento.valorRecebido));
+    }
+    if (numeroFinanceiroValido(evento.valorPendente)) {
+      addDetalhe(detalhesFinanceiros, 'Valor Pendente', formatarValorFinanceiro(evento.valorPendente));
+    }
+    addDetalhe(detalhesFinanceiros, 'Status Financeiro', Utils.getStatusLabel(evento.status || '-'));
+    if (numeroFinanceiroValido(evento.valorNF)) {
+      const statusNF = statusObrigacaoFinanceira(evento.statusNF) || 'Pago';
+      addDetalhe(detalhesFinanceiros, 'Nota Fiscal', `${formatarValorFinanceiro(evento.valorNF)} • ${statusNF}`);
+    }
+    if (numeroFinanceiroValido(evento.valorBV)) {
+      const statusBV = statusObrigacaoFinanceira(evento.statusBV) || 'Pendente';
+      addDetalhe(detalhesFinanceiros, 'BV', `${formatarValorFinanceiro(evento.valorBV)} • ${statusBV}`);
+    }
+  }
+
+  const conflitosHtml = temConflitos
+    ? `
+      <div class="evento-conflitos-lista">
+        ${evento.eventosDentro.map(e => `
+          <div class="evento-dentro-item">
+            📅 ${Utils.formatarData(e.data)} ${e.hora || ''} — ${e.nomeEvento || (e.tipoEvento + (e.contratante ? ' ' + e.contratante : ''))}
+          </div>
+        `).join('')}
+      </div>
+    `
+    : '';
+
+  return `
+    <article class="evento-card ${classificacao} ${classeExtra}" data-evento-id="${evento.id}" onclick="if (!event.target.closest('button, a, input, select, textarea, label, [data-no-card-toggle]')) UI.toggleDetalhesCard(this)">
+      <div class="evento-icon"><i data-lucide="${iconeLucide}" class="evento-icon-glyph"></i></div>
+
+      <div class="evento-main">
+        <div class="evento-topline">
+          <span>${dataResumo}</span>
+          <span>•</span>
+          <span>${horarioResumo}</span>
+          ${ehHoje ? '<span class="today-badge">Hoje</span>' : ''}
+        </div>
+
+        <div class="evento-titulo-row">
+          <div class="evento-titulo">${tituloEvento}</div>
+          ${evento.projeto ? `<span class="evento-projeto-chip">${evento.projeto}</span>` : ''}
+        </div>
+
+        <div class="evento-bottomline">
+          <span class="evento-local">${evento.local || 'Local não informado'}</span>
+          <span>
+            ${ehCancelado ? `<span class="status-badge status-reserva">Cancelado</span>` : ''}
+            ${statusLabel ? `<span class="status-badge ${statusClass}">${statusLabel}</span>` : ''}
+            ${temConflitos ? `<span class="conflict-badge">⚠ ${evento.eventosDentro.length} conflito${evento.eventosDentro.length > 1 ? 's' : ''}</span>` : ''}
+          </span>
+        </div>
+      </div>
+
+      <button class="evento-expand-toggle" type="button" onclick="event.stopPropagation(); UI.toggleDetalhesCard(this.closest('.evento-card'))">▼</button>
+
+      <div class="evento-details">
+        ${detalhesOperacionais.length ? `<section class="evento-detail-section"><div class="evento-detail-section-title">Informações do evento</div><div class="evento-detail-grid">${detalhesOperacionais.join('')}</div></section>` : ''}
+        ${detalhesFinanceiros.length ? `<section class="evento-detail-section"><div class="evento-detail-section-title">Financeiro do evento</div><div class="evento-detail-grid">${detalhesFinanceiros.join('')}</div></section>` : ''}
+        ${conflitosHtml}
+        ${isProprietarioAgenda() && isEvento ? `
+          <div class="evento-actions audit-actions">
+            <button class="btn-action audit-action" type="button" data-audit-open data-audit-event-id="${encodeURIComponent(String(evento.id || ''))}" onclick="return acionarAuditoriaEventoAgenda(event, this, decodeURIComponent(this.dataset.auditEventId || ''));">
+              <i data-lucide="search" style="width:14px;height:14px"></i>
+              Auditar evento
+            </button>
+          </div>
+          <div class="agenda-audit-panel" data-agenda-audit hidden></div>
+        ` : ''}
+        ${podeEditarRegistro ? `
+          <div class="evento-actions record-actions">
+            <button class="btn-action primary" onclick="editarEvento('${evento.id}'); event.stopPropagation();">
+              <i data-lucide="pencil" style="width:13px;height:13px"></i>
+              Editar
+            </button>
+            ${evento.tipo === 'Reserva' ? `
+              <button class="btn-action btn-secondary" onclick="converterReserva('${evento.id}'); event.stopPropagation();">
+                <i data-lucide="refresh-ccw" style="width:13px;height:13px"></i>
+                Converter
+              </button>
+            ` : ''}
+            <button class="btn-action danger" onclick="cancelarRegistro('${evento.id}'); event.stopPropagation();">
+              <i data-lucide="ban" style="width:13px;height:13px"></i>
+              Cancelar
+            </button>
+          </div>
+        ` : ''}
+      </div>
+    </article>
+  `;
+},
+  /**
+   * Renderiza eventos com virtualização
+   */
+  renderizarEventosVirtualizados(eventos) {
+    Utils.log('Renderizando com virtualização:', eventos.length);
+
+    if (!AppState.virtualizacao.enabled || eventos.length < AppState.virtualizacao.threshold) {
+
+      return this.renderizarEventosNormal(eventos);
+    }
+
+    // Calcula viewport
+    const scrollTop = window.pageYOffset || document.documentElement.scrollTop;
+    const viewportHeight = window.innerHeight;
+
+    const itemHeight = AppState.virtualizacao.itemHeight;
+    const buffer = AppState.virtualizacao.buffer;
+
+    // Índices visíveis
+      const startIndexRaw = Math.max(0, Math.floor(scrollTop / itemHeight) - buffer);
+      const endIndex = Math.min(
+      eventos.length,
+      Math.ceil((scrollTop + viewportHeight) / itemHeight) + buffer
+    );
+      const startIndex = Math.min(startIndexRaw, Math.max(0, endIndex - 1));
+
+    AppState.virtualizacao.viewport = { start: startIndex, end: endIndex };
+
+    Utils.log(`Viewport: ${startIndex} → ${endIndex} de ${eventos.length}`);
+
+    // Container
+    const container = document.getElementById('eventosContainer');
+
+    // Altura total (para manter scroll)
+    const totalHeight = eventos.length * itemHeight;
+
+    // Offset do primeiro item
+    const offsetY = startIndex * itemHeight;
+
+    let html = `
+      <div style="height: ${totalHeight}px; position: relative;">
+        <div class="eventos-list" style="position: absolute; top: ${offsetY}px; left: 0; right: 0;">
+    `;
+
+    // Renderiza apenas eventos visíveis
+    for (let i = startIndex; i < endIndex; i++) {
+      html += this.criarCardEvento(eventos[i]);
+    }
+
+    html += `
+        </div>
+      </div>
+    `;
+
+    container.innerHTML = html;
+    renderizarIconesSeguroAgenda_();
+
+    // Debug info (apenas se habilitado).
+    if (AppState.virtualizacao.debug) {
+      this.mostrarDebugVirtualizacao(startIndex, endIndex, eventos.length);
+    }
+  },
+
+  /**
+   * Renderiza eventos normalmente (sem virtualização)
+   */
+  renderizarEventosNormal(eventos) {
+    Utils.log('Renderizando normalmente:', eventos.length);
+
+    const container = document.getElementById('eventosContainer');
+    const grupos = {};
+
+    eventos.forEach(evento => {
+      const chave = this.obterChaveMesAno(evento.data) || 'sem-data';
+      if (!grupos[chave]) grupos[chave] = [];
+      grupos[chave].push(evento);
+    });
+
+    const chavesOrdenadas = Object.keys(grupos).sort((a, b) => {
+      if (a === 'sem-data') return 1;
+      if (b === 'sem-data') return -1;
+      return a.localeCompare(b);
+    });
+
+    let html = '<div class="eventos-list eventos-list-agrupada">';
+    chavesOrdenadas.forEach(chave => {
+      const labelMes = chave === 'sem-data' ? 'Sem data definida' : this.obterLabelMesAno(chave);
+      const lista = grupos[chave] || [];
+      const cards = lista.map(evento => this.criarCardEvento(evento)).join('');
+      html += `
+        <section class="cards-mes-grupo">
+          <div class="cards-mes-titulo">
+            <span>${labelMes}</span>
+            <span class="cards-mes-count">${lista.length} evento${lista.length !== 1 ? 's' : ''}</span>
+          </div>
+          <div class="cards-mes-list">
+            ${cards}
+          </div>
+        </section>
+      `;
+    });
+
+    html += '</div>';
+
+    container.innerHTML = html;
+    renderizarIconesSeguroAgenda_();
+  },
+  mostrarDebugVirtualizacao(start, end, total) {
+  // Remove info anterior
+  const oldInfo = document.getElementById('virtualizacao-debug');
+  if (oldInfo) oldInfo.remove();
+
+  // Cria container principal
+  const info = document.createElement('div');
+  info.id = 'virtualizacao-debug';
+  info.style.cssText = `
+    position: fixed;
+    bottom: 100px;
+    right: 20px;
+    background: rgba(0,0,0,0.85);
+    color: white;
+    padding: 12px 16px;
+    border-radius: 8px;
+    font-size: 11px;
+    font-family: monospace;
+    z-index: 9999;
+    box-shadow: 0 4px 12px rgba(0,0,0,0.3);
+    min-width: 200px;
+  `;
+
+  // Calcula valores
+  const renderizados = end - start;
+  const percentual = ((renderizados / total) * 100).toFixed(1);
+
+  // Título
+  const titulo = document.createElement('div');
+  titulo.style.cssText = 'margin-bottom: 8px; font-weight: bold; color: #4ade80;';
+  titulo.textContent = '⚡ VIRTUALIZAÇÃO';
+  info.appendChild(titulo);
+
+  // Total
+  const totalDiv = document.createElement('div');
+  totalDiv.textContent = `📊 Total: ${total} eventos`;
+  info.appendChild(totalDiv);
+
+  // Visíveis
+  const visiveisDiv = document.createElement('div');
+  visiveisDiv.textContent = `👁️ Visíveis: ${start}→${end}`;
+  info.appendChild(visiveisDiv);
+
+  // Renderizados
+  const renderizadosDiv = document.createElement('div');
+  renderizadosDiv.textContent = `🎨 Renderizados: ${renderizados} (${percentual}%)`;
+  info.appendChild(renderizadosDiv);
+
+  // Separador
+  const separador = document.createElement('div');
+  separador.style.cssText = 'margin-top: 8px; padding-top: 8px; border-top: 1px solid rgba(255,255,255,0.2);';
+
+  // Config
+  const configDiv = document.createElement('div');
+  configDiv.style.cssText = 'font-size: 10px; color: #fbbf24;';
+  configDiv.textContent = `⚙️ Config: threshold=${AppState.virtualizacao.threshold}, buffer=${AppState.virtualizacao.buffer}`;
+  separador.appendChild(configDiv);
+
+  info.appendChild(separador);
+
+  // Texto scroll
+  const scrollDiv = document.createElement('div');
+  scrollDiv.style.cssText = 'margin-top: 4px; font-size: 10px; color: #aaa;';
+  scrollDiv.textContent = 'Scroll para atualizar';
+  info.appendChild(scrollDiv);
+
+  // Adiciona ao body
+  document.body.appendChild(info);
+},
+renderizarEventosDentro(evento) {
+  return '';
+},
+
+      popularFiltrosAvancados() {
+        Utils.log('Populando filtros avançados...');
+
+        try {
+          // Tipos de evento únicos
+          const tipos = [...new Set(AppState.eventos.map(e => e.tipoEvento))].filter(Boolean).sort();
+          const selectTipo = document.getElementById('filterTipoEvento');
+          if (selectTipo) {
+            // Limpa opções existentes (exceto a primeira)
+            while (selectTipo.options.length > 1) {
+              selectTipo.remove(1);
+            }
+            // Adiciona novas opções
+            tipos.forEach(tipo => {
+              const option = document.createElement('option');
+              option.value = tipo;
+              option.textContent = tipo;
+              selectTipo.appendChild(option);
+            });
+          }
+
+          // Locais únicos
+          const locais = [...new Set(AppState.eventos.map(e => e.local))].filter(Boolean).sort();
+          const selectLocal = document.getElementById('filterLocal');
+          if (selectLocal) {
+            // Limpa opções existentes (exceto a primeira)
+            while (selectLocal.options.length > 1) {
+              selectLocal.remove(1);
+            }
+            // Adiciona novas opções
+            locais.forEach(local => {
+              const option = document.createElement('option');
+              option.value = local;
+              option.textContent = local;
+              selectLocal.appendChild(option);
+            });
+          }
+        } catch (e) {
+          Utils.error('Erro ao popular filtros avançados:', e);
+        }
+      }
+    };
+
+    // ========================================
+    // GERENCIADOR DE FILTROS
+    // ========================================
+    const FiltroManager = {
+      obterHoraViradaMadrugada() {
+        const bruto = Number(String(AppState.config?.AGENDA_HORA_VIRADA_MADRUGADA || '').trim());
+        if (!isNaN(bruto) && bruto >= 0 && bruto <= 12) return Math.floor(bruto);
+        return 6;
+      },
+
+      horaParaOrdemAgenda(horaStr) {
+        const str = String(horaStr || '').trim();
+        const match = str.match(/^(\d{1,2}):(\d{2})$/);
+        if (!match) return 99 * 60;
+        const h = Number(match[1]);
+        const m = Number(match[2]);
+        if (isNaN(h) || isNaN(m) || h < 0 || h > 23 || m < 0 || m > 59) return 99 * 60;
+
+        let total = (h * 60) + m;
+        if (h < this.obterHoraViradaMadrugada()) total += 24 * 60;
+        return total;
+      },
+
+      ordenarEventosAgenda(eventos) {
+        return [...(eventos || [])].sort((a, b) => {
+          const da = Utils.parseData(a?.data);
+          const db = Utils.parseData(b?.data);
+
+          if (da && db) {
+            da.setHours(0, 0, 0, 0);
+            db.setHours(0, 0, 0, 0);
+            if (da.getTime() !== db.getTime()) return da - db;
+            return this.horaParaOrdemAgenda(a?.hora) - this.horaParaOrdemAgenda(b?.hora);
+          }
+
+          if (da && !db) return -1;
+          if (!da && db) return 1;
+          return this.horaParaOrdemAgenda(a?.hora) - this.horaParaOrdemAgenda(b?.hora);
+        });
+      },
+
+      filtrarPorPerfil(eventos) {
+    Utils.log('Filtrando eventos por perfil...');
+
+    if (!AppState.usuario) {
+      Utils.log('Sem usuário, retornando array vazio');
+      return [];
+    }
+
+    const perfil = AppState.usuario.perfil;
+    Utils.log('Perfil do usuário:', perfil);
+
+    // Proprietário e Administrador veem TUDO
+    if (ehPerfilGestorAgenda_(perfil)) {
+      Utils.log('Gestor: mostrando todos os eventos');
+
+      // Mostra filtro de tipo de registro
+      const filterGroup = document.getElementById('filterTipoRegistroGroup');
+      if (filterGroup) {
+        filterGroup.style.display = 'flex';
+      }
+
+      return eventos;
+    }
+
+    if (isProducao()) {
+      Utils.log('Produção: aplicando registros já autorizados pelo backend');
+      return eventos.filter(e => {
+        const tipo = String(e?.tipo || '').trim().toLowerCase();
+        return (
+          tipo === 'evento' ||
+          tipo === 'bloqueio' ||
+          tipo === 'reserva' ||
+          tipo === 'compromisso' ||
+          tipo.includes('reserva')
+        );
+      });
+    }
+
+    // Músicos veem APENAS Eventos
+    Utils.log('Músico: filtrando apenas tipo Evento');
+    return eventos.filter(e => e.tipo === 'Evento');
+  },
+      aplicarFiltroRapido(tipo) {
+        Utils.log('Aplicando filtro rápido:', tipo);
+
+        if (isMusico() && tipo === 'todos') {
+          tipo = 'proximos';
+        }
+        if (tipo === 'novidades' && !isProprietarioAgenda()) {
+          tipo = isPerfilRestritoAgenda() ? 'proximos' : 'todos';
+        }
+
+        AppState.filtroAtivo = tipo;
+        AppState.todosLimiteAtual = 0;
+
+        const hoje = new Date();
+        hoje.setHours(0, 0, 0, 0);
+
+        let eventosFiltrados = [...AppState.eventos];
+
+        eventosFiltrados = eventosFiltrados.filter(e =>
+          String(e.statusGeral || 'ATIVO').trim().toUpperCase() !== 'CANCELADO'
+        );
+
+        switch (tipo) {
+          case 'todos':
+            // "Todos" mantém o conjunto completo. O frontend exibe os registros
+            // em lotes, começando pelos mais recentes, sem descartar resultados.
+            break;
+
+          case 'hoje':
+            eventosFiltrados = eventosFiltrados.filter(e => {
+              const data = Utils.parseData(e.data);
+              if (!data) return false;
+              data.setHours(0, 0, 0, 0);
+              return data.getTime() === hoje.getTime();
+            });
+            break;
+
+          case 'proximos7':
+            const proximos7 = new Date(hoje);
+            proximos7.setDate(hoje.getDate() + 7);
+            eventosFiltrados = eventosFiltrados.filter(e => {
+              const data = Utils.parseData(e.data);
+              if (!data) return false;
+              data.setHours(0, 0, 0, 0);
+              return data >= hoje && data <= proximos7;
+            });
+            break;
+
+          case 'mesAtual':
+            const mesAtual = hoje.getMonth();
+            const anoAtual = hoje.getFullYear();
+            eventosFiltrados = eventosFiltrados.filter(e => {
+              const data = Utils.parseData(e.data);
+              if (!data) return false;
+              return data.getMonth() === mesAtual && data.getFullYear() === anoAtual;
+            });
+            break;
+
+          case 'proximos':
+            eventosFiltrados = eventosFiltrados.filter(e => {
+              const data = Utils.parseData(e.data);
+              if (!data) return false;
+              data.setHours(0, 0, 0, 0);
+              return data >= hoje;
+            });
+            break;
+
+          case 'novidades':
+            eventosFiltrados = eventosFiltrados.filter(e => {
+              const id = String((e && e.id) || '').trim();
+              return !!(id && AppState.novidades && AppState.novidades.ids && AppState.novidades.ids[id]);
+            });
+            break;
+
+          default:
+            if (typeof tipo === 'string' && /^ano_\d{4}$/.test(tipo)) {
+              const anoAlvo = Number(tipo.replace('ano_', ''));
+              eventosFiltrados = eventosFiltrados.filter(e => {
+                const data = Utils.parseData(e.data);
+                if (!data) return false;
+                return data.getFullYear() === anoAlvo;
+              });
+            }
+            break;
+        }
+
+        if (isMusico()) {
+          const limiteMusico = new Date(hoje);
+          limiteMusico.setMonth(limiteMusico.getMonth() + 1);
+          limiteMusico.setHours(23, 59, 59, 999);
+
+          eventosFiltrados = eventosFiltrados.filter(e => {
+            const data = Utils.parseData(e.data);
+            if (!data) return false;
+            data.setHours(0, 0, 0, 0);
+            return data >= hoje && data <= limiteMusico;
+          });
+        }
+        if (isProducao()) {
+          eventosFiltrados = eventosFiltrados.filter(e => {
+            const data = Utils.parseData(e.data);
+            if (!data) return false;
+            data.setHours(0, 0, 0, 0);
+            return data >= hoje;
+          });
+        }
+
+        Utils.log('Eventos filtrados:', eventosFiltrados.length);
+
+        const eventosOrdenados = this.ordenarEventosAgenda(eventosFiltrados);
+        AppState.eventosFiltrados = eventosOrdenados;
+        UI.renderizarEventos(eventosOrdenados);
+        UI.atualizarAvisoRecorteHistorico_(tipo);
+        UI.atualizarHeader();
+      },
+
+      aplicarFiltrosAvancados() {
+        Utils.log('Aplicando filtros avançados...');
+
+        try {
+          const dataInicio = document.getElementById('filterDataInicio')?.value || '';
+          const dataFim = document.getElementById('filterDataFim')?.value || '';
+          const tipoEvento = document.getElementById('filterTipoEvento')?.value || '';
+          const tipoRegistro = document.getElementById('filterTipoRegistro')?.value || '';
+          const status = document.getElementById('filterStatus')?.value || '';
+          const statusGeral = document.getElementById('filterStatusGeral')?.value || '';
+          const local = document.getElementById('filterLocal')?.value || '';
+          const busca = (document.getElementById('filterBusca')?.value || '').toLowerCase();
+
+          let eventosFiltrados = [...AppState.eventos];
+          if (statusGeral === 'CANCELADO') {
+            eventosFiltrados = eventosFiltrados.filter(e =>
+              String(e.statusGeral || 'ATIVO').trim().toUpperCase() === 'CANCELADO'
+            );
+          } else {
+            eventosFiltrados = eventosFiltrados.filter(e =>
+              String(e.statusGeral || 'ATIVO').trim().toUpperCase() !== 'CANCELADO'
+            );
+          }
+
+          // Filtro de data início
+          if (dataInicio) {
+            const dataInicioObj = new Date(dataInicio + 'T00:00:00');
+            eventosFiltrados = eventosFiltrados.filter(e => {
+              const data = Utils.parseData(e.data);
+              return data >= dataInicioObj;
+            });
+          }
+
+          // Filtro de data fim
+          if (dataFim) {
+            const dataFimObj = new Date(dataFim + 'T23:59:59');
+            eventosFiltrados = eventosFiltrados.filter(e => {
+              const data = Utils.parseData(e.data);
+              return data <= dataFimObj;
+            });
+          }
+
+          // Filtro de tipo
+          if (tipoEvento) {
+            eventosFiltrados = eventosFiltrados.filter(e => e.tipoEvento === tipoEvento);
+          }
+
+          // Filtro de tipo de registro
+          if (tipoRegistro) {
+            eventosFiltrados = eventosFiltrados.filter(e => e.tipo === tipoRegistro);
+          }
+
+          // Filtro de status
+          if (status) {
+            eventosFiltrados = eventosFiltrados.filter(e => Utils.getStatusCode(e.status, e) === status);
+          }
+
+          // Filtro de local
+          if (local) {
+            eventosFiltrados = eventosFiltrados.filter(e => e.local === local);
+          }
+
+          // Busca textual
+          if (busca) {
+            eventosFiltrados = eventosFiltrados.filter(e => {
+              const texto = `${e.nomeEvento || ''} ${e.tipoEvento} ${e.contratante} ${e.local} ${e.projeto}`.toLowerCase();
+              return texto.includes(busca);
+            });
+          }
+
+          Utils.log('Eventos filtrados (avançado):', eventosFiltrados.length);
+
+          const eventosOrdenados = this.ordenarEventosAgenda(eventosFiltrados);
+          AppState.filtroAtivo = 'personalizado';
+          AppState.eventosFiltrados = eventosOrdenados;
+          UI.renderizarEventos(eventosOrdenados);
+          UI.atualizarAvisoRecorteHistorico_('personalizado');
+          UI.atualizarHeader();
+
+          // Fecha filtros avançados
+          const filtersAdvanced = document.getElementById('filtersAdvanced');
+          if (filtersAdvanced) {
+            filtersAdvanced.classList.remove('show');
+          }
+          const toggleIcon = document.getElementById('toggleIcon');
+          if (toggleIcon) {
+            toggleIcon.textContent = '▼';
+          }
+          const toggleText = document.getElementById('toggleText');
+          if (toggleText) {
+            toggleText.textContent = 'Filtros Avançados';
+          }
+        } catch (e) {
+          Utils.error('Erro ao aplicar filtros avançados:', e);
+        }
+      },
+
+      limparFiltros() {
+        Utils.log('Limpando filtros...');
+
+        const campos = [
+          'filterDataInicio',
+          'filterDataFim',
+          'filterTipoEvento',
+          'filterTipoRegistro',
+          'filterStatus',
+          'filterStatusGeral',
+          'filterLocal',
+          'filterBusca'
+        ];
+
+        campos.forEach(id => {
+          const el = document.getElementById(id);
+          if (el) {
+            el.value = '';
+          }
+        });
+
+        FiltroManager.aplicarFiltroRapido('todos');
+      }
+    };
+
+    // ========================================
+    // CONTROLADOR PRINCIPAL
+    // ========================================
+    const AgendaController = {
+      async init() {
+        Utils.log('🚀 Inicializando Agenda Visual...');
+
+        try {
+          // 1. Carrega usuário
+          await AgendaController.carregarUsuario();
+          AgendaController.aplicarRestricoesPerfil();
+          AgendaController.hidratarConfigLocalRapida_();
+
+          // 1.1 Renderização instantânea com cache (se existir)
+          const renderizouCacheInstantaneo = AgendaController.bootstrapInstantaneoComCache();
+          if (!renderizouCacheInstantaneo) {
+            UI.showLoading();
+          }
+
+          // Validação não-bloqueante: mantém boot instantâneo e encerra sessão inválida rapidamente.
+          AgendaController.validarSessaoEmSegundoPlano();
+
+          // 2. Carrega config e eventos em paralelo para reduzir tempo de boot.
+          await Promise.all([
+            AgendaController.carregarConfiguracoes(),
+            AgendaController.carregarEventosComCache()
+          ]);
+          await AgendaController.inicializarOfflineAgenda();
+
+          // 3. Aplica configurações visuais
+          AgendaController.aplicarConfigVirtualizacao();
+          if (AppState.config.AGENDA_CORES_PERSONALIZADAS) {
+            AgendaController.aplicarCoresPersonalizadas();
+          }
+
+          // 4. Configura event listeners
+          AgendaController.setupEventListeners();
+
+          // 5. Aplica filtro padrão da CONFIG
+          const filtroPadrao = isPerfilRestritoAgenda()
+            ? 'proximos'
+            : (AppState.config.AGENDA_FILTRO_PADRAO || 'todos');
+          Utils.log('Aplicando filtro padrão:', filtroPadrao);
+          FiltroManager.aplicarFiltroRapido(filtroPadrao);
+
+          // 5.1 Monta filtros anuais dinâmicos conforme base atual
+          AgendaController.atualizarFiltrosAnuaisRapidos();
+
+          // 6. Ativa botão do filtro padrão
+          AgendaController.ativarBotaoFiltro(filtroPadrao);
+
+          Utils.log('✅ Agenda Visual inicializada com sucesso!');
+
+        } catch (error) {
+          Utils.error('❌ Erro ao inicializar:', error);
+          UI.showError('Erro ao carregar a agenda: ' + error.message);
+        }
+      },
+      async validarSessaoEmSegundoPlano() {
+        try {
+          if (!window.Auth || typeof Auth.apiCall !== 'function') return;
+          const auth = await Auth.apiCall('verificarUsuario');
+          if (!auth || !auth.ok || !auth.user) {
+            const codigo = String(auth && auth.codigo ? auth.codigo : '').trim();
+            if (
+              codigo === 'SESSAO_INVALIDA' ||
+              codigo === 'SESSAO_EXPIRADA' ||
+              codigo === 'USUARIO_NAO_ENCONTRADO' ||
+              codigo === 'USUARIO_INATIVO' ||
+              codigo === 'SEM_PERMISSAO' ||
+              !auth.ok
+            ) {
+              throw new Error('NOT_AUTH');
+            }
+            return;
+          }
+        } catch (err) {
+          const msg = String((err && err.message) || err || '');
+          const ehErroAuth = /sess[aã]o|auth|usu[aá]rio|not_auth|n[aã]o autenticado|permiss[aã]o/i.test(msg);
+          if (ehErroAuth) {
+            Utils.error('Sessão inválida detectada (agenda):', err);
+            if (window.Auth && typeof Auth.forceLogout === 'function') {
+              Auth.forceLogout('Sua sessão foi encerrada. Faça login novamente.');
+            } else {
+              window.location.href = 'index.html?menu=1';
+            }
+            return;
+          }
+          Utils.error('Validação de sessão (background) indisponível no momento:', err);
+        }
+      },
+      bootstrapInstantaneoComCache() {
+        try {
+          if (!this.configBool('AGENDA_CACHE_INSTANT_BOOT', true)) {
+            return false;
+          }
+
+          this.carregarCachePersistente();
+          const temCache = Array.isArray(AppState.cache.dados) && AppState.cache.dados.length > 0;
+          if (!temCache) return false;
+
+          AppState.eventos = AppState.cache.dados;
+          AppState.ultimaAtualizacao = AppState.cache.timestamp || Date.now();
+          this.atualizarFiltrosAnuaisRapidos();
+
+          const filtroPadrao = isPerfilRestritoAgenda()
+            ? 'proximos'
+            : (AppState.config.AGENDA_FILTRO_PADRAO || 'proximos');
+          FiltroManager.aplicarFiltroRapido(filtroPadrao);
+          this.ativarBotaoFiltro(filtroPadrao);
+
+          Utils.log('⚡ Cache renderizado instantaneamente no boot');
+          return true;
+        } catch (e) {
+          Utils.error('Falha no bootstrap instantâneo de cache:', e);
+          return false;
+        }
+      },
+      async carregarUsuario() {
+        Utils.log('Carregando usuário (frontend)...');
+
+        AppState.usuario = {
+          email: AUTH.email,
+          nome: AUTH.nome,
+          perfil: AUTH.perfil || 'Músico'
+        };
+        this.carregarNovidadesPersistidas_();
+        this.atualizarVisibilidadeBotaoNovidades_();
+
+        return AppState.usuario;
+      },
+
+      atualizarVisibilidadeBotaoNovidades_() {
+        const btn = document.getElementById('btnFiltroNovidades');
+        if (!btn) return;
+        btn.style.display = isProprietarioAgenda() ? '' : 'none';
+        this.atualizarBotaoNovidades_();
+      },
+
+      atualizarBotaoNovidades_() {
+        const btn = document.getElementById('btnFiltroNovidades');
+        if (!btn) return;
+        const total = Number(AppState.novidades?.total || 0);
+        btn.textContent = total > 0 ? `Novidades (${total})` : 'Novidades';
+      },
+
+      calcularNovidadesEntreSnapshots_(antes, depois) {
+        if (this.deveIgnorarPrimeiroDeltaNovidades_(antes)) {
+          AppState.novidades = { ids: {}, total: 0 };
+          this.atualizarBotaoNovidades_();
+          this.salvarNovidadesPersistidas_();
+          return;
+        }
+
+        const mapaAntes = {};
+        (Array.isArray(antes) ? antes : []).forEach(evt => {
+          const id = String((evt && evt.id) || '').trim();
+          if (!id) return;
+          mapaAntes[id] = evt;
+        });
+
+        const ids = {};
+        let total = 0;
+        (Array.isArray(depois) ? depois : []).forEach(evt => {
+          const id = String((evt && evt.id) || '').trim();
+          if (!id) return;
+
+          const anterior = mapaAntes[id];
+          if (!anterior) {
+            ids[id] = true;
+            total++;
+            return;
+          }
+
+          const assinaturaAntes = this.assinaturaNovidadeEvento_(anterior);
+          const assinaturaDepois = this.assinaturaNovidadeEvento_(evt);
+          if (assinaturaAntes !== assinaturaDepois) {
+            ids[id] = true;
+            total++;
+          }
+        });
+
+        AppState.novidades = { ids, total };
+        this.atualizarBotaoNovidades_();
+        this.salvarNovidadesPersistidas_();
+      },
+
+      deveIgnorarPrimeiroDeltaNovidades_(antes) {
+        if (!Array.isArray(antes) || antes.length === 0) return true;
+
+        // Baseline seguro: cache antigo sem metadados de auditoria.
+        // Evita explosão inicial de "novidades" após deploy.
+        let comMetadado = 0;
+        for (let i = 0; i < antes.length; i++) {
+          const e = antes[i] || {};
+          if (
+            Object.prototype.hasOwnProperty.call(e, 'ultimaEdicaoMs') ||
+            Object.prototype.hasOwnProperty.call(e, 'dataCriacaoMs')
+          ) {
+            comMetadado++;
+          }
+        }
+        return comMetadado === 0;
+      },
+
+      assinaturaNovidadeEvento_(evt) {
+        const statusGeral = String(evt?.statusGeral || '').trim().toUpperCase();
+        const ultimaEdicaoMs = Number(evt?.ultimaEdicaoMs || 0);
+        const dataCriacaoMs = Number(evt?.dataCriacaoMs || 0);
+        return [
+          String(evt?.id || ''),
+          statusGeral,
+          String(isNaN(ultimaEdicaoMs) ? 0 : ultimaEdicaoMs),
+          String(isNaN(dataCriacaoMs) ? 0 : dataCriacaoMs),
+          String(evt?.tipo || ''),
+          String(evt?.data || ''),
+          String(evt?.hora || ''),
+          String(evt?.nomeEvento || ''),
+          String(evt?.contratante || ''),
+          String(evt?.local || '')
+        ].join('|');
+      },
+
+      aplicarRestricoesPerfil() {
+        const viewToolbar = document.getElementById('viewToolbar');
+        const btnMobileMore = document.getElementById('mobileMoreOptions');
+        const filterStatusGeralGroup = document.getElementById('filterStatusGeralGroup');
+        this.atualizarVisibilidadeBotaoNovidades_();
+        if (isGestorAgenda()) {
+          if (filterStatusGeralGroup) filterStatusGeralGroup.style.display = 'flex';
+          if (viewToolbar) viewToolbar.classList.add('show');
+          UI.atualizarEstadoControlesMobile_();
+          return;
+        }
+        if (filterStatusGeralGroup) filterStatusGeralGroup.style.display = 'none';
+
+        AppState.modoVisualizacao = 'cards';
+        if (viewToolbar) viewToolbar.classList.remove('show');
+        if (!isPerfilRestritoAgenda()) return;
+
+        const botaoTodos = document.querySelector('[data-filter="todos"]');
+        if (botaoTodos) botaoTodos.style.display = 'none';
+
+        const toggleAdvanced = document.getElementById('toggleAdvanced');
+        if (toggleAdvanced) toggleAdvanced.style.display = 'none';
+
+        const filtrosAdvanced = document.getElementById('filtersAdvanced');
+        if (filtrosAdvanced) filtrosAdvanced.style.display = 'none';
+
+        if (btnMobileMore) btnMobileMore.style.display = 'none';
+
+        const btnToggleFilters = document.getElementById('btnToggleFilters');
+        if (btnToggleFilters) btnToggleFilters.style.display = 'none';
+      },
+
+      alternarModoVisualizacao(modo) {
+        if (!isGestorAgenda()) return;
+        AppState.modoVisualizacao = modo === 'planilha' ? 'planilha' : 'cards';
+
+        const btnCards = document.getElementById('btnModoCards');
+        const btnPlanilha = document.getElementById('btnModoPlanilha');
+        if (btnCards) btnCards.classList.toggle('active', AppState.modoVisualizacao === 'cards');
+        if (btnPlanilha) btnPlanilha.classList.toggle('active', AppState.modoVisualizacao === 'planilha');
+
+        UI.renderizarEventos(AppState.eventosFiltrados || []);
+        UI.atualizarHeader();
+      },
+
+      exportarCsvAtual() {
+        try {
+          const eventos = AppState.eventosFiltrados || [];
+          if (!eventos.length) {
+            alert('Não há eventos para exportar no filtro atual.');
+            return;
+          }
+
+          const cabecalho = [
+            'ID_EVENTO',
+            'TIPO_REGISTRO',
+            'DATA',
+            'DATA_FIM',
+            'HORA_INICIO',
+            'HORA_FIM',
+            'DURACAO',
+            'TIPO_EVENTO',
+            'CONTRATANTE',
+            'LOCAL',
+            'PROJETO',
+            'CERIMONIALISTA',
+            'LOOK',
+            'SOM_RESPONSAVEL',
+            'STATUS_RECEBIMENTO',
+            'VALOR_TOTAL',
+            'OBSERVACOES'
+          ];
+
+          const linhas = eventos.map(e => [
+            e.id || '',
+            e.tipo || '',
+            e.data || '',
+            e.dataFim || '',
+            e.hora || '',
+            e.horaFim || '',
+            e.duracao || '',
+            e.tipoEvento || '',
+            e.contratante || '',
+            e.local || '',
+            e.projeto || '',
+            e.cerimonialista || '',
+            e.look || '',
+            e.somResponsavel || '',
+            Utils.getStatusCode(e.status, e) || '',
+            e.valor || 0,
+            e.observacoes || ''
+          ]);
+
+          const escapeCsv = (v) => `"${String(v ?? '').replace(/"/g, '""')}"`;
+          const csvBody = [cabecalho, ...linhas].map(cols => cols.map(escapeCsv).join(';')).join('\n');
+          const csv = '\uFEFF' + csvBody;
+
+          const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+          const url = URL.createObjectURL(blob);
+          const link = document.createElement('a');
+          const dataNome = new Date().toISOString().slice(0, 10);
+          const filtro = AppState.filtroAtivo || 'agenda';
+          link.href = url;
+          link.download = `agenda-${filtro}-${dataNome}.csv`;
+          document.body.appendChild(link);
+          link.click();
+          document.body.removeChild(link);
+          URL.revokeObjectURL(url);
+        } catch (e) {
+          Utils.error('Erro ao exportar CSV:', e);
+          alert('Falha ao exportar CSV. Verifique o console.');
+        }
+      },
+
+      exportarPdfAtual() {
+        if (!isGestorAgenda()) return;
+        const modoAnterior = AppState.modoVisualizacao;
+        if (modoAnterior !== 'planilha') {
+          this.alternarModoVisualizacao('planilha');
+          setTimeout(() => window.print(), 120);
+          return;
+        }
+        window.print();
+      },
+
+      async carregarEventos() {
+        Utils.log('Carregando eventos via API...');
+        const incluirCancelados = isGestorAgenda();
+
+        const res = await Auth.apiCall('listarEventos', { incluirCancelados });
+
+        if (!res || res.ok === false) {
+          throw new Error(res?.mensagem || 'Erro ao carregar eventos');
+        }
+
+        const eventos = res.eventos || res || [];
+
+        const eventosFiltrados = FiltroManager.filtrarPorPerfil(eventos);
+
+        AppState.eventos = eventosFiltrados;
+        AppState.filtrosAvancadosPopulados = false;
+        AppState.ultimaAtualizacao = Date.now();
+
+        return eventosFiltrados;
+      },
+      async carregarEventosBootstrap() {
+        Utils.log('Carregando eventos bootstrap da agenda...');
+        const incluirCancelados = isGestorAgenda();
+        try {
+          const res = await Auth.apiCall('listarEventosBootstrap', { incluirCancelados });
+
+          if (!res || res.ok === false) {
+            throw new Error(res?.mensagem || 'Erro ao carregar bootstrap da agenda');
+          }
+
+          const eventos = Array.isArray(res.eventos) ? res.eventos : [];
+          const eventosFiltrados = FiltroManager.filtrarPorPerfil(eventos);
+
+          AppState.eventos = eventosFiltrados;
+          AppState.filtrosAvancadosPopulados = false;
+          AppState.ultimaAtualizacao = Date.now();
+
+          return {
+            eventos: eventosFiltrados,
+            syncVersion: String(res.syncVersion || '')
+          };
+        } catch (err) {
+          const msg = String((err && err.message) || err || '').toUpperCase();
+          const acaoNaoExiste = msg.includes('AÇÃO_INVALIDA') || msg.includes('ACAO_INVALIDA');
+          if (!acaoNaoExiste) throw err;
+
+          // Compatibilidade com backend ainda não atualizado
+          Utils.log('Backend sem listarEventosBootstrap. Usando fallback legado.');
+          const eventos = await this.carregarEventos();
+          let syncVersion = '';
+          try {
+            const syncInfo = await this.obterAgendaSyncInfo();
+            syncVersion = String(syncInfo.version || '');
+          } catch (_) {}
+          return { eventos, syncVersion };
+        }
+      },
+      async carregarConfiguracoes() {
+        Utils.log('Carregando configurações via API...');
+
+        try {
+          const res = await Auth.apiCall('carregarConfiguracoes');
+          AppState.config = res || AppState.config;
+          try {
+            localStorage.setItem(AGENDA_OFFLINE_CONFIG_CACHE_KEY, JSON.stringify({
+              enabled: this.configBool('AGENDA_OFFLINE_ATIVO', false),
+              showCard: this.configBool('AGENDA_OFFLINE_INDEX_CARD', true),
+              tituloCaseMode: String(AppState.config?.AGENDA_TITULO_CASE_MODE || 'TITLE_PT').trim().toUpperCase(),
+              tituloStopwords: String(AppState.config?.AGENDA_TITULO_STOPWORDS_PT || '').trim(),
+              horaViradaMadrugada: String(AppState.config?.AGENDA_HORA_VIRADA_MADRUGADA || '').trim(),
+              ts: Date.now()
+            }));
+          } catch (_) {}
+          return AppState.config;
+        } catch (e) {
+          Utils.error('Falha ao carregar configurações, usando padrão');
+          try {
+            const raw = localStorage.getItem(AGENDA_OFFLINE_CONFIG_CACHE_KEY);
+            if (raw) {
+              const parsed = JSON.parse(raw);
+              if (parsed && typeof parsed === 'object') {
+                AppState.config.AGENDA_OFFLINE_ATIVO = parsed.enabled === true;
+                AppState.config.AGENDA_OFFLINE_INDEX_CARD = parsed.showCard !== false;
+                if (parsed.tituloCaseMode) {
+                  AppState.config.AGENDA_TITULO_CASE_MODE = String(parsed.tituloCaseMode).trim().toUpperCase();
+                }
+                if (parsed.tituloStopwords) {
+                  AppState.config.AGENDA_TITULO_STOPWORDS_PT = String(parsed.tituloStopwords).trim();
+                }
+                if (parsed.horaViradaMadrugada !== undefined && parsed.horaViradaMadrugada !== null) {
+                  AppState.config.AGENDA_HORA_VIRADA_MADRUGADA = String(parsed.horaViradaMadrugada).trim();
+                }
+              }
+            }
+          } catch (_) {}
+          return AppState.config;
+        }
+      },
+
+      hidratarConfigLocalRapida_() {
+        try {
+          const raw = localStorage.getItem(AGENDA_OFFLINE_CONFIG_CACHE_KEY);
+          if (!raw) return;
+          const parsed = JSON.parse(raw);
+          if (!parsed || typeof parsed !== 'object') return;
+
+          if (parsed.tituloCaseMode) {
+            AppState.config.AGENDA_TITULO_CASE_MODE = String(parsed.tituloCaseMode).trim().toUpperCase();
+          }
+          if (parsed.tituloStopwords) {
+            AppState.config.AGENDA_TITULO_STOPWORDS_PT = String(parsed.tituloStopwords).trim();
+          }
+          if (parsed.horaViradaMadrugada !== undefined && parsed.horaViradaMadrugada !== null) {
+            AppState.config.AGENDA_HORA_VIRADA_MADRUGADA = String(parsed.horaViradaMadrugada).trim();
+          }
+        } catch (_) {}
+      },
+
+  /**
+   * Verifica se cache é válido
+   */
+  cacheValido() {
+    const timeout = AppState.config.AGENDA_CACHE_TIMEOUT || 300000;
+    const agora = Date.now();
+    const idade = agora - AppState.cache.timestamp;
+
+    const valido = Array.isArray(AppState.cache.dados) && idade < timeout;
+
+    Utils.log(`Cache: ${valido ? '✅ VÁLIDO' : '❌ EXPIRADO'} (${Math.round(idade/1000)}s)`);
+
+    return valido;
+  },
+
+  configBool(chave, padrao) {
+    const v = AppState.config ? AppState.config[chave] : undefined;
+    if (v === undefined || v === null || String(v).trim() === '') return !!padrao;
+    const s = String(v).trim().toLowerCase();
+    return ['true', '1', 'sim', 'yes', 'on'].includes(s);
+  },
+
+  async registrarServiceWorkerOfflineAgenda() {
+    if (!('serviceWorker' in navigator)) return;
+    try {
+      const notificacoesAtivas = !!(localStorage.getItem('fcm_identificador_super_agenda') || localStorage.getItem('fcm_token_super_agenda'));
+      if (this.configBool('AGENDA_OFFLINE_ATIVO', false) || notificacoesAtivas) {
+        await navigator.serviceWorker.register('./sw-agenda.js', { scope: './' });
+      }
+    } catch (e) {
+      Utils.error('Falha ao registrar SW da agenda offline:', e);
+    }
+  },
+
+  async inicializarOfflineAgenda() {
+    await this.registrarServiceWorkerOfflineAgenda();
+    AppState.offlineAtivo = this.configBool('AGENDA_OFFLINE_ATIVO', false) && !navigator.onLine;
+    UI.atualizarStatusOffline();
+
+    if (AppState.offlineListenersSet) return;
+    const recalcular = () => {
+      AppState.offlineAtivo = this.configBool('AGENDA_OFFLINE_ATIVO', false) && !navigator.onLine;
+      UI.atualizarStatusOffline();
+    };
+    window.addEventListener('online', recalcular);
+    window.addEventListener('offline', recalcular);
+    AppState.offlineListenersSet = true;
+  },
+
+  getCacheKeyPersistente() {
+    const email = (AUTH.email || '').trim().toLowerCase();
+    const perfil = (AUTH.perfil || '').trim();
+    return AGENDA_CACHE_KEY_PREFIX + email + '|' + perfil;
+  },
+
+  getNovidadesKeyPersistente_() {
+    const email = (AUTH.email || '').trim().toLowerCase();
+    const perfil = (AUTH.perfil || '').trim();
+    return AGENDA_NOVIDADES_KEY_PREFIX + email + '|' + perfil;
+  },
+
+  carregarNovidadesPersistidas_() {
+    try {
+      const raw = localStorage.getItem(this.getNovidadesKeyPersistente_());
+      if (!raw) return false;
+      const parsed = JSON.parse(raw);
+      const ids = (parsed && parsed.ids && typeof parsed.ids === 'object') ? parsed.ids : {};
+      const total = Number(parsed && parsed.total || 0);
+      AppState.novidades = {
+        ids: ids,
+        total: Number.isFinite(total) && total > 0 ? Math.floor(total) : 0
+      };
+      return true;
+    } catch (e) {
+      Utils.error('Falha ao ler novidades persistidas:', e);
+      return false;
+    }
+  },
+
+  salvarNovidadesPersistidas_() {
+    try {
+      const payload = {
+        ids: (AppState.novidades && AppState.novidades.ids) || {},
+        total: Number((AppState.novidades && AppState.novidades.total) || 0),
+        ts: Date.now()
+      };
+      localStorage.setItem(this.getNovidadesKeyPersistente_(), JSON.stringify(payload));
+    } catch (e) {
+      Utils.error('Falha ao salvar novidades persistidas:', e);
+    }
+  },
+
+  carregarCachePersistente() {
+    try {
+      const raw = localStorage.getItem(this.getCacheKeyPersistente());
+      if (!raw) return false;
+
+      const parsed = JSON.parse(raw);
+      if (!parsed || typeof parsed !== 'object') return false;
+      if (!Array.isArray(parsed.dados)) return false;
+
+      AppState.cache = {
+        timestamp: Number(parsed.timestamp) || 0,
+        dados: parsed.dados,
+        syncVersion: String(parsed.syncVersion || '')
+      };
+      return true;
+    } catch (e) {
+      Utils.error('Falha ao ler cache persistente:', e);
+      return false;
+    }
+  },
+
+  salvarCachePersistente() {
+    try {
+      const payload = {
+        timestamp: AppState.cache.timestamp,
+        dados: AppState.cache.dados,
+        syncVersion: AppState.cache.syncVersion || ''
+      };
+      localStorage.setItem(this.getCacheKeyPersistente(), JSON.stringify(payload));
+    } catch (e) {
+      Utils.error('Falha ao salvar cache persistente:', e);
+    }
+  },
+
+  limparCachePersistente() {
+    try {
+      localStorage.removeItem(this.getCacheKeyPersistente());
+    } catch (e) {
+      Utils.error('Falha ao limpar cache persistente:', e);
+    }
+  },
+
+  async obterAgendaSyncInfo() {
+    const info = await Auth.apiCall('obterAgendaSyncInfo');
+    if (!info || info.ok === false || !info.version) {
+      throw new Error(info?.mensagem || 'Sync info inválido');
+    }
+    return info;
+  },
+
+  async revalidarCacheEmSegundoPlano(opcoes = {}) {
+    const force = !!(opcoes && opcoes.force);
+    const toastSemMudanca = !!(opcoes && opcoes.toastSemMudanca);
+    const showCheckingStatus = !!(opcoes && opcoes.showCheckingStatus);
+    const notify = Object.prototype.hasOwnProperty.call(opcoes || {}, 'notify')
+      ? !!opcoes.notify
+      : this.configBool('AGENDA_CACHE_NOTIFY_UPDATE', true);
+
+    if (AppState.offlineAtivo) return { status: 'offline' };
+    if (AppState.syncEmAndamento) {
+      if (notify) UI.showToast('Sincronização já em andamento.', 'info', 1500);
+      return { status: 'in_progress' };
+    }
+
+    let slowTimer = null;
+    const runId = ++AppState.syncRunId;
+    const isRunAtivo = () => runId === AppState.syncRunId;
+    try {
+      AppState.syncEmAndamento = true;
+      if (notify && showCheckingStatus && isRunAtivo()) {
+        UI.showSyncStatus('Verificando atualizações...', 'info');
+      }
+      const syncInfo = await this.obterAgendaSyncInfo();
+      if (!isRunAtivo()) return { status: 'superseded' };
+      const versaoAtual = String(syncInfo.version || '');
+      const versaoCache = String(AppState.cache.syncVersion || '');
+      if (!force && versaoAtual === versaoCache) {
+        if (notify && toastSemMudanca && isRunAtivo()) {
+          UI.showToast('Agenda já está atualizada.', 'info', 1600);
+        }
+        if (notify && isRunAtivo()) UI.hideSyncStatus();
+        return { status: 'no_change' };
+      }
+
+      Utils.log('♻️ Mudança detectada no backend. Atualizando agenda em segundo plano...');
+      if (notify && isRunAtivo()) {
+        UI.showToast(
+          force
+            ? 'Atualização forçada iniciada. Sincronizando agenda...'
+            : 'Detectamos alterações na agenda. Atualizando agora...',
+          'info',
+          2000
+        );
+      }
+      const eventosPromise = this.carregarEventos();
+
+      if (notify && isRunAtivo()) {
+        slowTimer = setTimeout(() => {
+          if (!isRunAtivo()) return;
+          UI.showSyncStatus('Sincronização mais lenta que o normal. Você pode continuar usando a agenda enquanto atualizamos.', 'slow');
+        }, 30000);
+        UI.showSyncStatus('Sincronizando agenda...', 'info');
+      }
+
+      const eventosAtualizados = await eventosPromise;
+      if (!isRunAtivo()) return { status: 'superseded' };
+      const eventosAnteriores = Array.isArray(AppState.cache?.dados) ? AppState.cache.dados : [];
+      if (isProprietarioAgenda()) {
+        this.calcularNovidadesEntreSnapshots_(eventosAnteriores, eventosAtualizados);
+      } else {
+        AppState.novidades = { ids: {}, total: 0 };
+        this.atualizarBotaoNovidades_();
+        this.salvarNovidadesPersistidas_();
+      }
+      AppState.cache = {
+        timestamp: Date.now(),
+        dados: eventosAtualizados,
+        syncVersion: versaoAtual
+      };
+      this.salvarCachePersistente();
+      this.atualizarFiltrosAnuaisRapidos();
+
+      const filtro = AppState.filtroAtivo || (isPerfilRestritoAgenda() ? 'proximos' : 'todos');
+      if (filtro === 'personalizado') {
+        const advanced = document.getElementById('filtersAdvanced');
+        const estavaAberto = !!(advanced && advanced.classList.contains('show'));
+        FiltroManager.aplicarFiltrosAvancados();
+        if (estavaAberto && advanced) {
+          advanced.classList.add('show');
+          const icon = document.getElementById('toggleIcon');
+          const text = document.getElementById('toggleText');
+          if (icon) icon.textContent = '▲';
+          if (text) text.textContent = 'Ocultar Filtros';
+        }
+      } else {
+        FiltroManager.aplicarFiltroRapido(filtro);
+      }
+      if (notify && isRunAtivo()) {
+        UI.showToast('Agenda atualizada com sucesso.', 'success', 1800);
+        UI.hideSyncStatus();
+      }
+      return { status: 'updated' };
+    } catch (e) {
+      Utils.error('Revalidação em segundo plano falhou:', e);
+      if (isRunAtivo()) UI.hideSyncStatus();
+      return { status: 'error', error: e };
+    } finally {
+      if (slowTimer) clearTimeout(slowTimer);
+      if (isRunAtivo()) AppState.syncEmAndamento = false;
+    }
+  },
+
+  /**
+   * Carrega eventos com cache
+   */
+  async carregarEventosComCache() {
+    Utils.log('Carregando eventos (com cache)...');
+    this.carregarCachePersistente();
+    const temCache = Array.isArray(AppState.cache.dados) && AppState.cache.dados.length >= 0;
+    const instantBoot = this.configBool('AGENDA_CACHE_INSTANT_BOOT', true);
+
+    // Fast path: cache válido abre instantâneo.
+    if (this.cacheValido()) {
+      Utils.log('📦 Usando cache local (abertura instantânea)');
+      AppState.eventos = AppState.cache.dados;
+      AppState.ultimaAtualizacao = AppState.cache.timestamp || Date.now();
+      this.revalidarCacheEmSegundoPlano();
+      return AppState.cache.dados;
+    }
+
+    // Modo opcional: abre instantâneo mesmo com cache expirado e revalida em segundo plano.
+    if (instantBoot && temCache) {
+      Utils.log('⚡ Instant boot ativo: exibindo cache expirado e revalidando em segundo plano');
+      AppState.eventos = AppState.cache.dados;
+      AppState.ultimaAtualizacao = AppState.cache.timestamp || Date.now();
+      this.revalidarCacheEmSegundoPlano();
+      return AppState.cache.dados;
+    }
+
+	    // Carrega do backend
+	    Utils.log('🌐 Carregando do backend');
+	    const bootstrap = await this.carregarEventosBootstrap();
+	    const eventos = bootstrap.eventos || [];
+	    const syncVersion = String(bootstrap.syncVersion || '');
+
+	    // Atualiza cache
+	    AppState.cache = {
+      timestamp: Date.now(),
+      dados: eventos,
+      syncVersion: syncVersion
+    };
+    this.salvarCachePersistente();
+
+    return eventos;
+  },
+  aplicarConfigVirtualizacao() {
+        const config = AppState.config;
+
+        // Valores padrão
+        const defaults = {
+          enabled: true,
+          threshold: 100,
+          buffer: 50,
+          debug: false
+        };
+
+        // Aplica configs da planilha (ou usa padrão)
+        AppState.virtualizacao.enabled = config.AGENDA_VIRTUALIZACAO_ENABLED !== undefined
+          ? config.AGENDA_VIRTUALIZACAO_ENABLED
+          : defaults.enabled;
+
+        AppState.virtualizacao.threshold = config.AGENDA_VIRTUALIZACAO_THRESHOLD || defaults.threshold;
+        AppState.virtualizacao.buffer = config.AGENDA_VIRTUALIZACAO_BUFFER || defaults.buffer;
+        AppState.virtualizacao.debug = config.AGENDA_VIRTUALIZACAO_DEBUG || defaults.debug;
+
+        Utils.log('🎨 Configurações de virtualização aplicadas:', {
+          enabled: AppState.virtualizacao.enabled,
+          threshold: AppState.virtualizacao.threshold,
+          buffer: AppState.virtualizacao.buffer,
+          debug: AppState.virtualizacao.debug
+        });
+
+        if (AppState.virtualizacao.debug) {
+          Utils.log('🐛 DEBUG MODE ativado - Você verá contador de virtualização na tela');
+        }
+      },
+
+      aplicarCoresPersonalizadas() {
+        Utils.log('🎨 Aplicando cores personalizadas');
+
+        // Por enquanto só loga
+        // No futuro você pode:
+        // - Ler cores da CONFIG
+        // - Aplicar no :root CSS
+        // - Customizar tema
+
+        // Exemplo:
+        // document.documentElement.style.setProperty('--primary-color', '#custom-color');
+      },
+
+      ativarBotaoFiltro(filtro) {
+  Utils.log('Ativando botão do filtro:', filtro);
+
+  // Remove classe active de todos os botões de filtro
+  const botoes = document.querySelectorAll('[data-filter], .filter-btn, button[onclick*="aplicarFiltroRapido"]');
+
+  botoes.forEach(btn => {
+    btn.classList.remove('active');
+  });
+
+  // Tenta diferentes seletores para encontrar o botão correto
+  let btnFiltro = null;
+
+  // Tentativa 1: Atributo data-filter (MAIS COMUM)
+  btnFiltro = document.querySelector(`[data-filter="${filtro}"]`);
+
+  // Tentativa 2: Atributo onclick
+  if (!btnFiltro) {
+    btnFiltro = document.querySelector(`[onclick*="'${filtro}'"]`);
+  }
+
+  // Tentativa 3: Qualquer botão com o texto do filtro
+  if (!btnFiltro) {
+    const mapeamento = {
+      'proximos': 'Próximos',
+      'hoje': 'Hoje',
+      'proximos7': 'Próximos 7',
+      'mesAtual': 'Mês Atual',
+      'todos': 'Todos'
+    };
+
+    const textoEsperado = mapeamento[filtro];
+    if (textoEsperado) {
+      botoes.forEach(btn => {
+        if (btn.textContent.trim().includes(textoEsperado)) {
+          btnFiltro = btn;
+        }
+      });
+    }
+  }
+
+  // Tentativa 4: filtro dinâmico anual (ano_2026 -> botão "2026")
+  if (!btnFiltro && typeof filtro === 'string' && /^ano_\d{4}$/.test(filtro)) {
+    btnFiltro = document.querySelector(`[data-filter="${filtro}"]`);
+  }
+
+  // Ativa o botão se encontrou
+  if (btnFiltro) {
+    btnFiltro.classList.add('active');
+    Utils.log('✅ Botão ativado:', filtro);
+  } else {
+    Utils.log('⚠️ Botão não encontrado para filtro:', filtro);
+    Utils.log('Tentativas: data-filter, onclick, texto');
+  }
+},
+
+      atualizarFiltrosAnuaisRapidos() {
+        const container = document.getElementById('filtersQuick');
+        if (!container) return;
+
+        container.querySelectorAll('.filter-btn.year-filter').forEach(btn => btn.remove());
+
+        const anosSet = new Set();
+        const anoAtual = new Date().getFullYear();
+        (AppState.eventos || []).forEach(e => {
+          const d = Utils.parseData(e.data);
+          if (!d) return;
+          const ano = d.getFullYear();
+          if (ano >= anoAtual) {
+            anosSet.add(ano);
+          }
+        });
+
+        const anos = Array.from(anosSet).sort((a, b) => a - b);
+        anos.forEach(ano => {
+          const btn = document.createElement('button');
+          btn.className = 'filter-btn year-filter';
+          btn.dataset.filter = `ano_${ano}`;
+          btn.textContent = String(ano);
+          container.appendChild(btn);
+        });
+      },
+
+      async recarregar() {
+        Utils.log('🔄 Recarregando agenda...');
+        await AgendaController.init();
+      },
+
+      setupEventListeners() {
+        Utils.log('Configurando event listeners...');
+
+        try {
+          if (AppState.listenersRegistrados) {
+            Utils.log('⚙️ Event listeners já registrados; pulando nova vinculação.');
+            return;
+          }
+
+          const btnModoCards = document.getElementById('btnModoCards');
+          const btnModoPlanilha = document.getElementById('btnModoPlanilha');
+          const btnExportarCsv = document.getElementById('btnExportarCsv');
+          const btnExportarPdf = document.getElementById('btnExportarPdf');
+
+          if (btnModoCards) {
+            btnModoCards.addEventListener('click', () => {
+              AgendaController.alternarModoVisualizacao('cards');
+            });
+          }
+
+          if (btnModoPlanilha) {
+            btnModoPlanilha.addEventListener('click', () => {
+              AgendaController.alternarModoVisualizacao('planilha');
+            });
+          }
+
+          if (btnExportarCsv) {
+            btnExportarCsv.addEventListener('click', () => {
+              AgendaController.exportarCsvAtual();
+            });
+          }
+
+          if (btnExportarPdf) {
+            btnExportarPdf.addEventListener('click', () => {
+              AgendaController.exportarPdfAtual();
+            });
+          }
+
+          // Filtros rápidos (delegação para suportar botões anuais dinâmicos)
+          const filtersQuick = document.getElementById('filtersQuick');
+          if (filtersQuick) {
+            filtersQuick.addEventListener('click', (e) => {
+              const btn = e.target.closest('.filter-btn');
+              if (!btn) return;
+              const filtro = btn.dataset.filter;
+              if (!filtro) return;
+              Utils.log('Click em filtro rápido:', filtro);
+              document.querySelectorAll('.filter-btn').forEach(b => b.classList.remove('active'));
+              btn.classList.add('active');
+              FiltroManager.aplicarFiltroRapido(filtro);
+            });
+          }
+
+          // Toggle filtros avançados
+          const toggleBtn = document.getElementById('toggleAdvanced');
+          if (toggleBtn) {
+            toggleBtn.addEventListener('click', () => {
+              Utils.log('Toggle filtros avançados');
+              const advanced = document.getElementById('filtersAdvanced');
+              const icon = document.getElementById('toggleIcon');
+              const text = document.getElementById('toggleText');
+
+              if (advanced && icon && text) {
+                if (advanced.classList.contains('show')) {
+                  advanced.classList.remove('show');
+                  icon.textContent = '▼';
+                  text.textContent = 'Filtros Avançados';
+                } else {
+                  if (!AppState.filtrosAvancadosPopulados) {
+                    UI.popularFiltrosAvancados();
+                    AppState.filtrosAvancadosPopulados = true;
+                  }
+                  advanced.classList.add('show');
+                  icon.textContent = '▲';
+                  text.textContent = 'Ocultar Filtros';
+                }
+              }
+            });
+          }
+
+          // Toggle opções extras no mobile
+          const btnMobileMore = document.getElementById('mobileMoreOptions');
+          if (btnMobileMore) {
+            btnMobileMore.addEventListener('click', () => {
+              UI.alternarControlesMobile_();
+            });
+          }
+
+          window.addEventListener('resize', () => {
+            UI.atualizarEstadoControlesMobile_();
+          });
+
+          // Botão aplicar filtros
+          const btnAplicar = document.getElementById('btnAplicarFiltros');
+          if (btnAplicar) {
+            btnAplicar.addEventListener('click', () => {
+              Utils.log('Aplicar filtros avançados');
+              FiltroManager.aplicarFiltrosAvancados();
+            });
+          }
+
+          // Botão limpar filtros
+          const btnLimpar = document.getElementById('btnLimparFiltros');
+          if (btnLimpar) {
+            btnLimpar.addEventListener('click', () => {
+              Utils.log('Limpar filtros');
+              FiltroManager.limparFiltros();
+            });
+          }
+
+          // Botão recarregar
+          const btnRecarregar = document.getElementById('btnRecarregar');
+          if (btnRecarregar) {
+            btnRecarregar.addEventListener('click', async (e) => {
+              if (AppState.offlineAtivo) {
+                UI.showToast('Modo offline ativo. Atualização exige internet.', 'warning', 2200);
+                return;
+              }
+              // Shift + clique mantém atualização forçada como fallback.
+              const force = !!(e && e.shiftKey);
+              btnRecarregar.classList.add('loading');
+              btnRecarregar.style.pointerEvents = 'none';
+              if (force) {
+                Utils.log('🔄 Atualização forçada solicitada pelo usuário (Shift+clique)');
+              } else {
+                Utils.log('🔄 Sincronização inteligente solicitada pelo usuário');
+              }
+              try {
+                await AgendaController.revalidarCacheEmSegundoPlano({
+                  notify: true,
+                  toastSemMudanca: true,
+                  showCheckingStatus: true,
+                  force: force
+                });
+              } finally {
+                btnRecarregar.classList.remove('loading');
+                btnRecarregar.style.pointerEvents = '';
+              }
+            });
+          }
+
+          // Botão toggle filtros no footer
+          const btnToggleFilters = document.getElementById('btnToggleFilters');
+          if (btnToggleFilters) {
+            btnToggleFilters.addEventListener('click', () => {
+              if (isMobileAgenda_() && !AppState.mobileSecondaryOpen && isGestorAgenda()) {
+                AppState.mobileSecondaryOpen = true;
+                UI.atualizarEstadoControlesMobile_();
+              }
+              const toggleBtn = document.getElementById('toggleAdvanced');
+              if (toggleBtn) {
+                toggleBtn.click();
+              }
+            });
+          }
+
+          // Busca em tempo real
+          const inputBusca = document.getElementById('filterBusca');
+          if (inputBusca) {
+            inputBusca.addEventListener('input', (e) => {
+              // Debounce
+              clearTimeout(AgendaController.searchTimeout);
+              AgendaController.searchTimeout = setTimeout(() => {
+                if (e.target.value.length >= 3 || e.target.value.length === 0) {
+                  Utils.log('Busca:', e.target.value);
+                  FiltroManager.aplicarFiltrosAvancados();
+                }
+              }, 500);
+            });
+          }
+
+          AppState.listenersRegistrados = true;
+          Utils.log('✅ Event listeners configurados');
+        } catch (e) {
+          Utils.error('Erro ao configurar event listeners:', e);
+        }
+      }
+    };
+
+    // ========================================
+    // FUNÇÕES GLOBAIS (chamadas do HTML)
+    // ========================================
+    function modoConsultaOfflineAtivo() {
+      return !!(AppState.offlineAtivo && !navigator.onLine);
+    }
+
+    function editarEvento(eventoId) {
+      if (modoConsultaOfflineAtivo()) {
+        UI.showToast('Modo offline: edição indisponível no momento.', 'warning', 2200);
+        return;
+      }
+      Utils.log('Editar evento:', eventoId);
+      const id = String(eventoId || '').trim();
+      if (!id) return;
+      localStorage.setItem('editar_evento_id_ref', id);
+      window.location.href = `editar-evento.html?id=${encodeURIComponent(id)}`;
+    }
+
+    function converterReserva(eventoId) {
+      if (modoConsultaOfflineAtivo()) {
+        UI.showToast('Modo offline: conversão indisponível no momento.', 'warning', 2200);
+        return;
+      }
+      Utils.log('Converter reserva:', eventoId);
+      const id = String(eventoId || '').trim();
+      if (!id) return;
+      localStorage.setItem('editar_evento_id_ref', id);
+      window.location.href = `editar-evento.html?id=${encodeURIComponent(id)}&converter=1`;
+    }
+
+    let cancelamentoEmAndamento_ = false;
+    async function cancelarRegistro(eventoId) {
+      if (cancelamentoEmAndamento_) return;
+      if (modoConsultaOfflineAtivo()) {
+        UI.showToast('Modo offline: cancelamento indisponível no momento.', 'warning', 2400);
+        return;
+      }
+      const id = String(eventoId || '').trim();
+      if (!id) return;
+
+      const motivoRaw = prompt('Informe o motivo do cancelamento:');
+      if (motivoRaw === null) return;
+      const motivo = String(motivoRaw || '').trim();
+      if (!motivo) {
+        alert('Informe um motivo para cancelar o registro.');
+        return;
+      }
+
+      if (!confirm('Confirmar cancelamento deste registro?')) return;
+      cancelamentoEmAndamento_ = true;
+      const botoesCancelamento = [...document.querySelectorAll('[onclick*="cancelarRegistro"]')];
+      botoesCancelamento.forEach(b => { b.disabled = true; b.setAttribute('aria-busy', 'true'); });
+      try {
+        UI.showToast('Processando cancelamento. Aguarde...', 'info', 120000);
+        const opcoesCancelamento = { idEvento: id, motivo };
+        let res = await Auth.apiCall('cancelarEvento', opcoesCancelamento);
+        if (res && res.requerConfirmacaoFinanceira) {
+          const p = res.plano;
+          const moeda = v => Number(v || 0).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
+          if (!confirm(`Cancelar o show e encerrar o saldo a receber?\n\nRecebido: ${moeda(p.recebido)}\nReembolsado: ${moeda(p.estornado)}\nRetido atualmente: ${moeda(p.retido)}\nComissão paga: ${moeda(p.comissao)}\nBV pago: ${moeda(p.bv)}\nOutras saídas: ${moeda(p.nf + p.folha)}\nResultado atual: ${moeda(p.resultado)}\n\nOs pagamentos e o contrato original serão preservados. Se precisar devolver dinheiro, registre a devolução na Central Financeira > Estorno. Cancelar não realiza reembolso. Confirme que o saldo restante do contrato não será cobrado.`)) return;
+          opcoesCancelamento.confirmacaoFinanceira = p.confirmacao;
+          UI.showToast('Registrando cancelamento financeiro. Aguarde...', 'info', 120000);
+          res = await Auth.apiCall('cancelarEvento', opcoesCancelamento);
+        }
+        if (res && res.requerConfirmacaoFiscal) {
+          const confirmouFiscal = confirm(
+            'Há NF registrada. Se a nota fiscal foi emitida, ela precisa ser cancelada no sistema fiscal antes de continuar.\n\nConfirme que a situação fiscal foi tratada para cancelar o evento.'
+          );
+          if (!confirmouFiscal) return;
+          res = await Auth.apiCall('cancelarEvento', {
+            ...opcoesCancelamento,
+            confirmarSituacaoFiscal: true
+          });
+        }
+        if (!res || !res.sucesso) {
+          alert(res?.mensagem || 'Não foi possível cancelar o registro.');
+          return;
+        }
+
+        UI.showToast('Registro cancelado com sucesso.', 'success', 1800);
+
+        // Força recarga sem depender do cache.
+        AppState.cache = { timestamp: 0, dados: null, syncVersion: '' };
+        AgendaController.limparCachePersistente();
+        await AgendaController.carregarEventosComCache();
+        AgendaController.atualizarFiltrosAnuaisRapidos();
+        FiltroManager.aplicarFiltroRapido(AppState.filtroAtivo || 'proximos');
+      } catch (err) {
+        alert('Erro ao cancelar: ' + ((err && err.message) ? err.message : err));
+      } finally {
+        cancelamentoEmAndamento_ = false;
+        botoesCancelamento.forEach(b => { b.disabled = false; b.removeAttribute('aria-busy'); });
+        const aviso = document.getElementById('agenda-toast-sync');
+        if (aviso && /Aguarde/.test(aviso.textContent || '')) aviso.remove();
+      }
+    }
+
+    function irParaHome() {
+      Utils.log('Ir para home');
+      window.location.href = 'index.html?menu=1';
+    }
+
+    // ========================================
+    // INICIALIZAÇÃO
+    // ========================================
+    window.addEventListener('load', () => {
+      // Init Lucide icons
+      renderizarIconesSeguroAgenda_();
+
+      Utils.log('🎬 Window load - iniciando agenda...');
+      AgendaController.init();
+    });
+
+    // Log quando o script termina de carregar
+    Utils.log('📝 Script carregado completamente');
+  </script>
+</body>
+</html>

@@ -1,0 +1,1811 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta name="robots" content="noindex, nofollow">
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <meta name="theme-color" content="#0f1a2e"/>
+  <meta name="application-name" content="Agenda FA — Gestão de Eventos"/>
+  <meta name="apple-mobile-web-app-title" content="Agenda FA"/>
+  <meta name="apple-mobile-web-app-capable" content="yes"/>
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"/>
+  <meta name="mobile-web-app-capable" content="yes"/>
+  <meta name="msapplication-TileColor" content="#0f1a2e"/>
+  <link rel="manifest" href="site.webmanifest"/>
+  <link rel="icon" type="image/x-icon" href="img/favicon.ico"/>
+  <link rel="icon" type="image/png" sizes="16x16" href="img/favicon-16.png"/>
+  <link rel="icon" type="image/png" sizes="32x32" href="img/favicon-32.png"/>
+  <link rel="icon" type="image/png" sizes="48x48" href="img/favicon-48.png"/>
+  <link rel="icon" type="image/png" sizes="96x96" href="img/favicon-96x96.png"/>
+  <link rel="apple-touch-icon" sizes="180x180" href="img/apple-touch-icon.png"/>
+  <title>Configurações • FA Produções</title>
+  <script src="auth.js"></script>
+  <script src="notificacoes.js"></script>
+  <script src="https://unpkg.com/lucide@latest/dist/umd/lucide.min.js" defer></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg: #f5f7fb;
+      --card: #ffffff;
+      --line: #dbe2ef;
+      --text: #0f172a;
+      --muted: #64748b;
+      --navy: #0f1a2e;
+      --navy-600: #1e3a5f;
+      --gold-400: #e0bc6a;
+      --primary: #1e3a5f;
+      --ok-bg: #ecfdf3;
+      --ok-fg: #166534;
+      --err-bg: #fef2f2;
+      --err-fg: #991b1b;
+      --nav-height: 68px;
+      --shadow-sm: 0 6px 16px rgba(15, 23, 42, .06);
+      --shadow-md: 0 14px 28px rgba(15, 23, 42, .10);
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: 'Inter', sans-serif;
+      background: var(--bg);
+      color: var(--text);
+    }
+    .hidden { display: none !important; }
+    .global-header {
+      position: sticky;
+      top: 0;
+      z-index: 100;
+      background: #0f1a2e;
+      color: #fff;
+      border-bottom: 1px solid rgba(255,255,255,0.06);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 12px 16px;
+      min-height: var(--nav-height);
+    }
+    .global-header-brand {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      text-decoration: none;
+      color: inherit;
+      cursor: pointer;
+    }
+    .global-header-back {
+      width: 32px;
+      height: 32px;
+      border-radius: 8px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      background: rgba(212,168,83,0.10);
+    }
+    .global-header-back i { width: 18px; height: 18px; color: var(--gold-400); }
+    .global-header-title {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 19px;
+      font-weight: 700;
+      letter-spacing: -0.01em;
+      color: #fff;
+    }
+    .global-header-title i { width: 20px; height: 20px; color: var(--gold-400); }
+    .global-header-actions {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    .global-header-user {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 4px 8px 4px 4px;
+      border-radius: 999px;
+      border: 1px solid rgba(255,255,255,0.08);
+      background: rgba(255,255,255,0.06);
+    }
+    .global-header-avatar {
+      width: 26px;
+      height: 26px;
+      border-radius: 50%;
+      background: linear-gradient(135deg, var(--navy-600), rgba(58,96,152,0.8));
+      color: var(--gold-400);
+      font-size: 11px;
+      font-weight: 700;
+      text-transform: uppercase;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .global-header-name {
+      font-size: 12px;
+      font-weight: 600;
+      color: rgba(255,255,255,0.92);
+      max-width: 110px;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+    .global-header-logout {
+      border: 1px solid rgba(255,255,255,0.15);
+      background: rgba(255,255,255,0.08);
+      color: #fff;
+      border-radius: 10px;
+      width: 34px;
+      height: 34px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+    }
+    .global-header-logout i,
+    .global-header-logout svg {
+      width: 18px;
+      height: 18px;
+      color: rgba(255,255,255,0.95);
+      stroke: currentColor;
+    }
+    .page {
+      max-width: 1240px;
+      margin: 0 auto;
+      padding: 14px;
+      display: grid;
+      gap: 12px;
+    }
+    .hero {
+      background: radial-gradient(circle at top right, #eef4ff 0%, #ffffff 45%, #f9fbff 100%);
+      border: 1px solid var(--line);
+      border-radius: 14px;
+      padding: 14px;
+      display: grid;
+      gap: 6px;
+      box-shadow: var(--shadow-sm);
+    }
+    .hero h1 {
+      margin: 0;
+      font-size: 18px;
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .hero p {
+      margin: 0;
+      font-size: 13px;
+      color: var(--muted);
+    }
+    .modules {
+      display: grid;
+      gap: 10px;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+    .module-card {
+      border: 1px solid var(--line);
+      border-radius: 14px;
+      background: #fff;
+      padding: 14px;
+      display: grid;
+      gap: 8px;
+      box-shadow: var(--shadow-sm);
+      transition: transform .18s ease, box-shadow .18s ease, border-color .18s ease;
+    }
+    .module-card:hover {
+      transform: translateY(-2px);
+      box-shadow: var(--shadow-md);
+      border-color: #cbd8ee;
+    }
+    .module-card h3 {
+      margin: 0;
+      font-size: 14px;
+      display: inline-flex;
+      gap: 7px;
+      align-items: center;
+    }
+    .module-card p {
+      margin: 0;
+      font-size: 12px;
+      color: var(--muted);
+      line-height: 1.5;
+    }
+    #notificacoesResumo.sincronizando::after {
+      content: "";
+      display: inline-block;
+      width: 11px;
+      height: 11px;
+      margin-left: 7px;
+      border: 2px solid #cbd5e1;
+      border-top-color: var(--primary);
+      border-radius: 50%;
+      vertical-align: -2px;
+      animation: notificacaoSpin .75s linear infinite;
+    }
+    @keyframes notificacaoSpin { to { transform: rotate(360deg); } }
+    .notification-device-card {
+      overflow: hidden;
+      align-content: start;
+    }
+    .notification-device-head {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 10px;
+    }
+    .notification-status-dot {
+      width: 9px;
+      height: 9px;
+      margin-top: 5px;
+      border-radius: 50%;
+      background: #94a3b8;
+      box-shadow: 0 0 0 4px #f1f5f9;
+      flex: 0 0 auto;
+    }
+    .notification-device-card.device-active .notification-status-dot {
+      background: #22c55e;
+      box-shadow: 0 0 0 4px #dcfce7;
+    }
+    .notification-device-card.device-checking .notification-status-dot {
+      background: #3b82f6;
+      box-shadow: 0 0 0 4px #dbeafe;
+      animation: notificacaoPulse 1s ease-in-out infinite;
+    }
+    @keyframes notificacaoPulse { 50% { opacity: .35; transform: scale(.78); } }
+    .notification-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+    .notification-preferences {
+      display: grid;
+      gap: 8px;
+      padding-top: 12px;
+      margin-top: 2px;
+      border-top: 1px solid #e8edf5;
+    }
+    .notification-preferences-head strong {
+      display: block;
+      font-size: 12px;
+      color: var(--text);
+    }
+    .notification-preferences-head span {
+      display: block;
+      margin-top: 2px;
+      font-size: 10px;
+      color: var(--muted);
+      line-height: 1.4;
+    }
+    .notification-preference {
+      position: relative;
+      display: grid;
+      grid-template-columns: 1fr auto;
+      align-items: center;
+      gap: 12px;
+      padding: 10px 11px;
+      border: 1px solid #e2e8f0;
+      border-radius: 11px;
+      background: #f8fafc;
+      cursor: pointer;
+      transition: border-color .18s, background .18s;
+    }
+    .notification-preference:hover {
+      border-color: #bfcee4;
+      background: #fff;
+    }
+    .notification-preference-copy strong {
+      display: block;
+      font-size: 11px;
+      line-height: 1.35;
+    }
+    .notification-preference-copy span {
+      display: block;
+      margin-top: 2px;
+      color: var(--muted);
+      font-size: 9px;
+      line-height: 1.35;
+    }
+    .notification-switch {
+      position: relative;
+      width: 38px;
+      height: 22px;
+      flex: 0 0 auto;
+    }
+    .notification-switch input {
+      position: absolute;
+      opacity: 0;
+      pointer-events: none;
+    }
+    .notification-switch-track {
+      position: absolute;
+      inset: 0;
+      border-radius: 999px;
+      background: #cbd5e1;
+      transition: background .2s;
+    }
+    .notification-switch-track::after {
+      content: "";
+      position: absolute;
+      width: 16px;
+      height: 16px;
+      top: 3px;
+      left: 3px;
+      border-radius: 50%;
+      background: #fff;
+      box-shadow: 0 1px 3px rgba(15,23,42,.28);
+      transition: transform .2s;
+    }
+    .notification-switch input:checked + .notification-switch-track {
+      background: var(--primary);
+    }
+    .notification-switch input:checked + .notification-switch-track::after {
+      transform: translateX(16px);
+    }
+    .notification-switch input:focus-visible + .notification-switch-track {
+      outline: 3px solid rgba(30,58,95,.18);
+      outline-offset: 2px;
+    }
+    .module-card .btn { width: fit-content; }
+    .tabs {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+    .cadastros-top {
+      display: grid;
+      gap: 10px;
+    }
+    .cadastros-nav {
+      display: flex;
+      align-items: center;
+      justify-content: flex-start;
+    }
+    .tabs-wrap {
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      background: #fff;
+      padding: 10px;
+      box-shadow: var(--shadow-sm);
+    }
+    .tabs-wrap .tabs {
+      gap: 10px;
+    }
+    .tab {
+      border: 1px solid var(--line);
+      background: #fff;
+      border-radius: 999px;
+      padding: 8px 12px;
+      font-size: 12px;
+      font-weight: 700;
+      color: #334155;
+      cursor: pointer;
+    }
+    .tab.active {
+      background: var(--primary);
+      border-color: var(--primary);
+      color: #fff;
+    }
+    .content {
+      display: grid;
+      gap: 12px;
+      grid-template-columns: 360px minmax(0, 1fr);
+      align-items: start;
+    }
+    .card {
+      border: 1px solid var(--line);
+      border-radius: 14px;
+      background: var(--card);
+      overflow: hidden;
+      box-shadow: var(--shadow-sm);
+      position: relative;
+    }
+    .card-head {
+      padding: 12px;
+      border-bottom: 1px solid var(--line);
+      font-size: 13px;
+      font-weight: 800;
+      color: #0f172a;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    .card-body { padding: 12px; display: grid; gap: 10px; }
+    .card.is-loading::after {
+      content: '';
+      position: absolute;
+      inset: 0;
+      background: rgba(255,255,255,.58);
+      pointer-events: none;
+    }
+    .status {
+      display: none;
+      padding: 10px 12px;
+      border-radius: 10px;
+      font-size: 13px;
+      font-weight: 600;
+    }
+    .status.show { display: block; }
+    .status.ok { background: var(--ok-bg); color: var(--ok-fg); border: 1px solid #a7f3d0; }
+    .status.err { background: var(--err-bg); color: var(--err-fg); border: 1px solid #fecaca; }
+    .row { display: flex; gap: 8px; }
+    .row > * { min-width: 0; }
+    .grow { flex: 1; }
+    input, textarea, select {
+      width: 100%;
+      border: 1px solid var(--line);
+      border-radius: 10px;
+      padding: 9px 10px;
+      font-size: 13px;
+      font-family: inherit;
+      color: #0f172a;
+      background: #fff;
+    }
+    textarea { min-height: 90px; resize: vertical; }
+    input:focus, textarea:focus, select:focus {
+      outline: none;
+      border-color: #1e3a5f;
+      box-shadow: 0 0 0 3px rgba(30,58,95,0.12);
+    }
+    .btn {
+      border: 1px solid var(--line);
+      background: #fff;
+      color: #0f172a;
+      border-radius: 10px;
+      padding: 9px 11px;
+      font-size: 13px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: transform .14s ease, box-shadow .14s ease, border-color .14s ease;
+    }
+    .btn:hover { transform: translateY(-1px); box-shadow: var(--shadow-sm); }
+    .btn.icon {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .btn.icon i {
+      width: 14px;
+      height: 14px;
+    }
+    .btn.subtle {
+      background: #f8fafc;
+      color: #334155;
+    }
+    .btn.primary {
+      background: var(--primary);
+      border-color: var(--primary);
+      color: #fff;
+    }
+    .btn[disabled] {
+      opacity: .65;
+      cursor: wait;
+    }
+    .btn.is-loading::after {
+      content: '';
+      width: 12px;
+      height: 12px;
+      border-radius: 999px;
+      border: 2px solid currentColor;
+      border-right-color: transparent;
+      display: inline-block;
+      margin-left: 6px;
+      vertical-align: -2px;
+      animation: spin .7s linear infinite;
+    }
+    .list {
+      max-height: calc(100vh - 320px);
+      overflow: auto;
+      display: grid;
+      gap: 8px;
+      padding-right: 2px;
+    }
+    .create-shell {
+      border: 1px dashed #cbd5e1;
+      border-radius: 10px;
+      background: #f8fafc;
+      padding: 10px;
+      display: grid;
+      gap: 10px;
+    }
+    .create-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    .create-title {
+      font-size: 12px;
+      font-weight: 800;
+      color: #334155;
+      letter-spacing: .01em;
+      text-transform: uppercase;
+    }
+    .create-body {
+      display: grid;
+      gap: 8px;
+    }
+    .create-body.hidden {
+      display: none;
+    }
+    .item {
+      border: 1px solid var(--line);
+      border-radius: 10px;
+      padding: 9px;
+      background: #fff;
+      cursor: pointer;
+    }
+    .item.active {
+      border-color: #1e3a5f;
+      box-shadow: inset 0 0 0 1px #1e3a5f;
+      background: #f8fbff;
+    }
+    .item-title {
+      font-size: 13px;
+      font-weight: 700;
+      color: #0f172a;
+      text-align: left;
+    }
+    .item-sub {
+      margin-top: 3px;
+      font-size: 12px;
+      color: #64748b;
+      text-align: left;
+    }
+    .item-status {
+      display: inline-flex;
+      align-items: center;
+      font-size: 10px;
+      font-weight: 800;
+      letter-spacing: .02em;
+      border-radius: 999px;
+      padding: 2px 7px;
+      border: 1px solid transparent;
+      margin-left: 6px;
+      vertical-align: middle;
+    }
+    .item-status.ativo {
+      color: #166534;
+      background: #ecfdf3;
+      border-color: #a7f3d0;
+    }
+    .item-status.inativo {
+      color: #92400e;
+      background: #fffbeb;
+      border-color: #fcd34d;
+    }
+    .field {
+      display: grid;
+      gap: 6px;
+    }
+    .field label {
+      font-size: 12px;
+      color: #334155;
+      font-weight: 700;
+    }
+    .grid-2 {
+      display: grid;
+      gap: 10px;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+    .hint {
+      font-size: 12px;
+      color: #64748b;
+      border: 1px dashed #cbd5e1;
+      border-radius: 10px;
+      padding: 10px;
+      background: #f8fafc;
+      line-height: 1.5;
+    }
+    .loading-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 11px;
+      font-weight: 700;
+      color: #334155;
+      border: 1px solid #d7deea;
+      border-radius: 999px;
+      padding: 4px 8px;
+      background: #fff;
+    }
+    .loading-chip .dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 999px;
+      background: #1e3a5f;
+      opacity: .35;
+      animation: pulse 1s ease-in-out infinite;
+    }
+    .list-loading,
+    .detail-loading {
+      display: grid;
+      gap: 8px;
+    }
+    .skeleton {
+      position: relative;
+      overflow: hidden;
+      background: #e9effa;
+      border-radius: 10px;
+      min-height: 14px;
+    }
+    .skeleton::after {
+      content: '';
+      position: absolute;
+      inset: 0;
+      transform: translateX(-100%);
+      background: linear-gradient(90deg, transparent, rgba(255,255,255,.7), transparent);
+      animation: shimmer 1.2s infinite;
+    }
+    .sk-item {
+      border: 1px solid #e2e8f3;
+      border-radius: 10px;
+      padding: 10px;
+      display: grid;
+      gap: 7px;
+      background: #fff;
+    }
+    .sk-w40 { width: 40%; }
+    .sk-w60 { width: 60%; }
+    .sk-w80 { width: 80%; }
+    .sk-h32 { min-height: 32px; }
+
+    @keyframes shimmer {
+      to { transform: translateX(100%); }
+    }
+    @keyframes spin {
+      to { transform: rotate(360deg); }
+    }
+    @keyframes pulse {
+      0%, 100% { opacity: .35; }
+      50% { opacity: 1; }
+    }
+    @media (max-width: 980px) {
+      .modules { grid-template-columns: 1fr; }
+      .content { grid-template-columns: 1fr; }
+      .list { max-height: 260px; }
+      .grid-2 { grid-template-columns: 1fr; }
+    }
+  </style>
+  <link rel="stylesheet" href="header-profile.css?v=20260728c"/>
+  <script src="header-profile.js?v=20260728c" defer></script>
+</head>
+<body><div style="background:#102a43;color:#fff;text-align:center;padding:6px;font:600 12px system-ui">GitHub Pages · teste integral · dados fictícios</div>
+  <header class="global-header">
+    <a class="global-header-brand" id="btnTopoVoltar" href="index.html?menu=1" title="Voltar ao Início">
+      <div class="global-header-back">
+        <i data-lucide="arrow-left"></i>
+      </div>
+      <div class="global-header-title">
+        <i data-lucide="settings-2"></i>
+        <span>Configurações</span>
+      </div>
+    </a>
+    <div class="global-header-actions">
+      <div class="global-header-user">
+        <div class="global-header-avatar" id="ghAvatar">--</div>
+        <div class="global-header-name" id="ghName"></div>
+      </div>
+      <button class="global-header-logout" onclick="Auth.logout()" title="Sair">
+        <i data-lucide="log-out"></i>
+      </button>
+    </div>
+  </header>
+
+  <main class="page">
+    <section class="hero">
+      <h1><i data-lucide="sliders-horizontal"></i> Área de Configurações</h1>
+      <p>Centralize configurações sem alterar os fluxos atuais já aprovados do sistema.</p>
+    </section>
+
+    <section id="modulos" class="modules">
+      <article class="module-card">
+        <h3><i data-lucide="database"></i>Gestão de Cadastros</h3>
+        <p>Cadastro e edição de contratantes, locais, cerimonialistas e parceiros.</p>
+        <button class="btn primary" id="btnAbrirCadastros">Abrir</button>
+      </article>
+      <article class="module-card">
+        <h3><i data-lucide="shield-check"></i>Usuários e Permissões</h3>
+        <p>Consulte acessos, desconecte sessões e gerencie a situação dos usuários com segurança.</p>
+        <button class="btn" id="btnAbrirAclReadonly">Gerenciar usuários</button>
+      </article>
+      <article class="module-card">
+        <h3><i data-lucide="sliders-horizontal"></i>Configurações Gerais</h3>
+        <p>Catálogo read-only das chaves da aba CONFIG com categorização automática.</p>
+        <button class="btn" id="btnAbrirConfigReadonly">Abrir catálogo</button>
+      </article>
+      <article class="module-card">
+        <h3><i data-lucide="activity"></i>Atividade do Sistema</h3>
+        <p>Leitura humanizada dos logs da aba LOGS com filtros por período, tipo e busca textual.</p>
+        <button class="btn" id="btnAbrirAtividadeSistema">Abrir atividade</button>
+      </article>
+      <article class="module-card notification-device-card" id="cardNotificacoes">
+        <div class="notification-device-head">
+          <h3><i data-lucide="bell-ring"></i>Notificações no celular</h3>
+          <span class="notification-status-dot" aria-hidden="true"></span>
+        </div>
+        <p id="notificacoesResumo">Verificando disponibilidade neste aparelho...</p>
+        <div class="notification-actions">
+          <button class="btn primary" id="btnAtivarNotificacoes">Ativar neste aparelho</button>
+          <button class="btn hidden" id="btnDesativarNotificacoes">Desativar</button>
+          <button class="btn" id="btnGerenciarNotificacoes">Notificações e comunicados</button>
+        </div>
+        <div class="notification-preferences">
+          <div class="notification-preferences-head">
+            <strong>Preferências deste aparelho</strong>
+            <span>Escolha os avisos opcionais que deseja receber neste celular ou navegador.</span>
+          </div>
+          <label class="notification-preference">
+            <span class="notification-preference-copy"><strong>Eventos do dia</strong><span>Resumo e lembretes dos seus eventos.</span></span>
+            <span class="notification-switch"><input type="checkbox" id="prefEventosDia" checked><span class="notification-switch-track"></span></span>
+          </label>
+          <label class="notification-preference">
+            <span class="notification-preference-copy"><strong>Evento criado ou editado</strong><span>Avisos sobre novas agendas e alterações importantes.</span></span>
+            <span class="notification-switch"><input type="checkbox" id="prefEventoAlterado" checked><span class="notification-switch-track"></span></span>
+          </label>
+          <label class="notification-preference">
+            <span class="notification-preference-copy"><strong>Folha de custos</strong><span>Envio, pendência e decisão de aprovação.</span></span>
+            <span class="notification-switch"><input type="checkbox" id="prefFolhaCustos" checked><span class="notification-switch-track"></span></span>
+          </label>
+        </div>
+        <button class="btn hidden" id="btnSalvarPreferenciasNotificacao">Salvar preferências</button>
+      </article>
+    </section>
+
+    <section id="cadastrosPanel" class="hidden">
+      <div class="cadastros-top">
+        <div class="cadastros-nav">
+          <button class="btn" id="btnVoltarModulos">Voltar para Configurações</button>
+        </div>
+        <section class="tabs-wrap">
+          <section class="tabs">
+            <button class="tab active" data-tab="contratantes">Contratantes</button>
+            <button class="tab" data-tab="locais">Locais</button>
+            <button class="tab" data-tab="cerimonialistas">Cerimonialistas</button>
+            <button class="tab" data-tab="parceiros">Parceiros</button>
+          </section>
+        </section>
+      </div>
+
+      <div id="statusMsg" class="status"></div>
+
+      <section class="content">
+        <article class="card" id="listCard">
+          <div class="card-head">
+            <span id="leftTitle">Lista</span>
+            <div class="row">
+              <span id="listLoadingChip" class="loading-chip hidden"><span class="dot"></span>Atualizando</span>
+              <button class="btn subtle icon" id="btnAtualizarLista"><i data-lucide="refresh-cw"></i>Atualizar</button>
+            </div>
+          </div>
+          <div class="card-body">
+            <input type="text" id="filtroBusca" placeholder="Buscar por nome...">
+            <div class="row">
+              <select id="filtroStatus" class="grow">
+                <option value="ATIVOS">Somente ativos</option>
+                <option value="INATIVOS">Somente inativos</option>
+                <option value="TODOS">Todos</option>
+              </select>
+            </div>
+            <section class="create-shell">
+              <div class="create-head">
+                <span class="create-title">Novo Cadastro</span>
+                <button class="btn subtle icon" id="btnToggleCreate"><i data-lucide="chevron-up"></i>Ocultar</button>
+              </div>
+              <div id="createBody" class="create-body">
+                <div class="row">
+                  <input class="grow" type="text" id="novoNome" placeholder="Nome para cadastro rápido">
+                  <button class="btn primary" id="btnNovo">Cadastro Rápido</button>
+                </div>
+                <div class="row" id="linhaNovoCompleto">
+                  <button class="btn" id="btnNovoCompleto">Novo Cadastro Completo</button>
+                </div>
+              </div>
+            </section>
+            <div id="listaItens" class="list"></div>
+          </div>
+        </article>
+
+        <article class="card" id="detailCard">
+          <div class="card-head">
+            <span id="rightTitle">Detalhes</span>
+            <span id="detailLoadingChip" class="loading-chip hidden"><span class="dot"></span>Carregando</span>
+          </div>
+          <div class="card-body" id="detalheBody">
+            <div class="hint">Selecione um item para visualizar e editar os detalhes.</div>
+          </div>
+        </article>
+      </section>
+    </section>
+  </main>
+
+  <script>
+    const state = {
+      tab: 'contratantes',
+      listas: {
+        contratantes: [],
+        locais: [],
+        cerimonialistas: [],
+        parceiros: []
+      },
+      selecionado: null,
+      ui: {
+        listLoading: false,
+        detailLoading: false,
+        createCollapsed: false
+      }
+    };
+    let appBootFinalizado = false;
+    let appSaindoDaPagina = false;
+
+    const cfg = {
+      contratantes: {
+        singular: 'Contratante',
+        listApi: 'listarContratantes',
+        getApi: 'obterContratantePorId',
+        updateApi: 'atualizarContratante',
+        createApi: 'cadastrarContratanteRapido',
+        createPayload: (nome) => ({ nome: nome }),
+        normalize: (x) => ({
+          id: String(x?.id || ''),
+          nome: String(x?.nome || ''),
+          status: String(x?.status || '').trim().toUpperCase() === 'INATIVO' ? 'INATIVO' : 'ATIVO'
+        })
+      },
+      locais: {
+        singular: 'Local',
+        listApi: 'listarEnderecos',
+        getApi: 'obterEnderecoPorId',
+        updateApi: 'atualizarEndereco',
+        createApi: 'cadastrarEnderecoRapido',
+        createPayload: (nome) => ({ nomeLocal: nome }),
+        normalize: (x) => ({
+          id: String(x?.id || ''),
+          nome: String(x?.nome || x?.nomeLocal || ''),
+          status: String(x?.status || '').trim().toUpperCase() === 'INATIVO' ? 'INATIVO' : 'ATIVO'
+        })
+      },
+      cerimonialistas: {
+        singular: 'Cerimonialista',
+        listApi: 'listarCerimonialistas',
+        getApi: 'obterCerimonialistaPorId',
+        updateApi: 'atualizarCerimonialista',
+        createApi: 'cadastrarCerimonialistaRapido',
+        createPayload: (nome) => ({ nome: nome }),
+        normalize: (x) => ({
+          id: String(x?.id || ''),
+          nome: String(x?.nome || ''),
+          status: String(x?.status || '').trim().toUpperCase() === 'INATIVO' ? 'INATIVO' : 'ATIVO'
+        })
+      },
+      parceiros: {
+        singular: 'Parceiro',
+        listApi: 'listarParceirosBV',
+        getApi: 'obterParceiroBVPorId',
+        updateApi: 'atualizarParceiroBV',
+        createApi: 'cadastrarParceiroBVRapido',
+        createPayload: (nome) => ({ nome: nome }),
+        normalize: (x) => ({
+          id: String(x?.id || ''),
+          nome: String(x?.nome || ''),
+          status: String(x?.status || '').trim().toUpperCase() === 'INATIVO' ? 'INATIVO' : 'ATIVO'
+        })
+      }
+    };
+
+    function normalizarPerfil(perfil) {
+      return String(perfil || '')
+        .normalize('NFD')
+        .replace(/[\u0300-\u036f]/g, '')
+        .trim()
+        .toLowerCase();
+    }
+
+    function perfilLiberado(perfil) {
+      const p = normalizarPerfil(perfil);
+      return p === 'proprietario' || p === 'socio' || p === 'administrador' || p === 'admin';
+    }
+
+    function preencherHeaderLocal_() {
+      const nome = String(localStorage.getItem('pages_integral_auth_nome') || '').trim();
+      if (!nome) return;
+      const partes = nome.split(' ').filter(Boolean);
+      const first = partes[0] || nome;
+      const iniciais = partes.length >= 2
+        ? (partes[0][0] + partes[partes.length - 1][0]).toUpperCase()
+        : (nome.slice(0, 2).toUpperCase() || 'US');
+      const avatar = document.getElementById('ghAvatar');
+      const ghName = document.getElementById('ghName');
+      if (avatar) avatar.textContent = iniciais;
+      if (ghName) ghName.textContent = first;
+    }
+
+    function safeNavigate_(url) {
+      appSaindoDaPagina = true;
+      window.location.href = url;
+    }
+
+    function ehAbaComCadastroCompleto() {
+      return true;
+    }
+
+    function setStatus(msg, tipo) {
+      const el = document.getElementById('statusMsg');
+      if (!el) return;
+      if (!msg) {
+        el.className = 'status';
+        el.textContent = '';
+        return;
+      }
+      el.textContent = msg;
+      el.className = 'status show ' + (tipo || 'ok');
+    }
+
+    function setButtonLoading(btn, on, txt) {
+      if (!btn) return;
+      if (!btn.dataset.defaultText) btn.dataset.defaultText = btn.textContent || 'Processando';
+      btn.disabled = !!on;
+      btn.classList.toggle('is-loading', !!on);
+      btn.textContent = on ? (txt || 'Processando...') : btn.dataset.defaultText;
+    }
+
+    function renderListSkeleton() {
+      const box = document.getElementById('listaItens');
+      if (!box) return;
+      box.innerHTML = `
+        <div class="list-loading">
+          <div class="sk-item"><div class="skeleton sk-w60"></div><div class="skeleton sk-w40"></div></div>
+          <div class="sk-item"><div class="skeleton sk-w80"></div><div class="skeleton sk-w40"></div></div>
+          <div class="sk-item"><div class="skeleton sk-w60"></div><div class="skeleton sk-w40"></div></div>
+          <div class="sk-item"><div class="skeleton sk-w80"></div><div class="skeleton sk-w40"></div></div>
+        </div>
+      `;
+    }
+
+    function renderDetailSkeleton() {
+      const box = document.getElementById('detalheBody');
+      if (!box) return;
+      box.innerHTML = `
+        <div class="detail-loading">
+          <div class="skeleton sk-w40"></div>
+          <div class="skeleton sk-h32"></div>
+          <div class="skeleton sk-h32"></div>
+          <div class="skeleton sk-h32"></div>
+          <div class="skeleton sk-w60"></div>
+        </div>
+      `;
+    }
+
+    function setPanelLoading(tipo, on) {
+      const isList = tipo === 'list';
+      state.ui[isList ? 'listLoading' : 'detailLoading'] = !!on;
+      const card = document.getElementById(isList ? 'listCard' : 'detailCard');
+      const chip = document.getElementById(isList ? 'listLoadingChip' : 'detailLoadingChip');
+      if (card) card.classList.toggle('is-loading', !!on);
+      if (chip) chip.classList.toggle('hidden', !on);
+      if (on) {
+        if (isList) renderListSkeleton();
+        else renderDetailSkeleton();
+      }
+    }
+
+    function toList(resp) {
+      if (Array.isArray(resp)) return resp;
+      if (Array.isArray(resp?.dados)) return resp.dados;
+      if (Array.isArray(resp?.lista)) return resp.lista;
+      if (Array.isArray(resp?.itens)) return resp.itens;
+      if (Array.isArray(resp?.eventos)) return resp.eventos;
+      return [];
+    }
+
+    function getListaAtualFiltrada() {
+      const filtro = String(document.getElementById('filtroBusca')?.value || '').trim().toLowerCase();
+      const filtroStatus = String(document.getElementById('filtroStatus')?.value || 'ATIVOS').trim().toUpperCase();
+      const lista = state.listas[state.tab] || [];
+      const porStatus = lista.filter((x) => {
+        const st = String(x.status || 'ATIVO').trim().toUpperCase();
+        if (filtroStatus === 'TODOS') return true;
+        if (filtroStatus === 'INATIVOS') return st === 'INATIVO';
+        return st !== 'INATIVO';
+      });
+      if (!filtro) return porStatus;
+      return porStatus.filter((x) => String(x.nome || '').toLowerCase().includes(filtro));
+    }
+
+    function renderLista() {
+      const box = document.getElementById('listaItens');
+      const leftTitle = document.getElementById('leftTitle');
+      const rightTitle = document.getElementById('rightTitle');
+      const nomeAba = cfg[state.tab].singular;
+      const linhaNovoCompleto = document.getElementById('linhaNovoCompleto');
+
+      if (leftTitle) leftTitle.textContent = nomeAba + 's';
+      if (rightTitle) rightTitle.textContent = 'Detalhes de ' + nomeAba;
+      if (linhaNovoCompleto) linhaNovoCompleto.classList.toggle('hidden', !ehAbaComCadastroCompleto());
+
+      const lista = getListaAtualFiltrada();
+      if (!lista.length) {
+        box.innerHTML = '<div class="hint">Nenhum registro encontrado.</div>';
+        return;
+      }
+      box.innerHTML = lista.map((item) => {
+        const active = String(state.selecionado || '') === String(item.id || '');
+        const st = String(item.status || 'ATIVO').toUpperCase();
+        const statusCls = st === 'INATIVO' ? 'inativo' : 'ativo';
+        const statusTxt = st === 'INATIVO' ? 'INATIVO' : 'ATIVO';
+        return `
+          <button class="item ${active ? 'active' : ''}" data-id="${item.id}">
+            <div class="item-title">${escapeHtml(item.nome || '(Sem nome)')}<span class="item-status ${statusCls}">${statusTxt}</span></div>
+            <div class="item-sub">ID: ${escapeHtml(item.id || '-')}</div>
+          </button>
+        `;
+      }).join('');
+      box.querySelectorAll('.item').forEach((el) => {
+        el.addEventListener('click', () => {
+          state.selecionado = el.getAttribute('data-id');
+          renderLista();
+          renderDetalhe();
+        });
+      });
+    }
+
+    async function carregarLista() {
+      setPanelLoading('list', true);
+      try {
+        const conf = cfg[state.tab];
+        const resp = await Auth.apiCall(conf.listApi, { incluirInativos: 'TRUE' });
+        state.listas[state.tab] = toList(resp)
+          .map(conf.normalize)
+          .filter((x) => x.id || x.nome)
+          .sort((a, b) => String(a.nome || '').localeCompare(String(b.nome || ''), 'pt-BR'));
+
+        if (state.selecionado === '__new__') {
+          renderLista();
+          await renderDetalhe();
+          return;
+        }
+        if (!state.selecionado && state.listas[state.tab].length) {
+          state.selecionado = state.listas[state.tab][0].id;
+        }
+        if (!state.listas[state.tab].some((x) => String(x.id) === String(state.selecionado))) {
+          state.selecionado = state.listas[state.tab][0]?.id || null;
+        }
+        renderLista();
+        await renderDetalhe();
+      } catch (err) {
+        setStatus('Erro ao carregar lista: ' + (err?.message || err), 'err');
+      } finally {
+        setPanelLoading('list', false);
+      }
+    }
+
+    function getCadastroSelecionado() {
+      const id = String(state.selecionado || '').trim();
+      if (!id || id === '__new__') return null;
+      const lista = state.listas[state.tab] || [];
+      return lista.find((x) => String(x.id || '').trim() === id) || null;
+    }
+
+    async function alternarStatusCadastroSelecionado() {
+      const item = getCadastroSelecionado();
+      if (!item) return;
+      const acao = item.status === 'INATIVO' ? 'reativarCadastroMestre' : 'inativarCadastroMestre';
+      const btn = document.getElementById('btnToggleStatus');
+      try {
+        setButtonLoading(btn, true, item.status === 'INATIVO' ? 'Reativando...' : 'Inativando...');
+        const resp = await Auth.apiCall(acao, {
+          entidade: state.tab,
+          id: item.id
+        });
+        if (!resp?.sucesso) throw new Error(resp?.mensagem || 'Falha ao atualizar status');
+        setStatus(resp.mensagem || 'Status atualizado com sucesso.', 'ok');
+        await carregarLista();
+      } catch (err) {
+        setStatus('Erro ao atualizar status: ' + (err?.message || err), 'err');
+      } finally {
+        setButtonLoading(btn, false);
+      }
+    }
+
+    async function salvarCadastroContratante() {
+      const id = String(state.selecionado || '');
+      const nome = String(document.getElementById('fNome')?.value || '').trim();
+      const telefone = String(document.getElementById('fTelefone')?.value || '').trim();
+      const email = String(document.getElementById('fEmail')?.value || '').trim();
+      const cpfCnpj = String(document.getElementById('fCpfCnpj')?.value || '').trim();
+      const tipoPessoa = String(document.getElementById('fTipoPessoa')?.value || '').trim();
+      const enderecoCompleto = String(document.getElementById('fEnderecoContratante')?.value || '').trim();
+      const representanteLegal = String(document.getElementById('fRepresentanteLegal')?.value || '').trim();
+      if (!id || !nome) {
+        setStatus('Selecione um contratante válido e informe nome.', 'err');
+        return;
+      }
+      const btn = document.getElementById('btnSalvar');
+      try {
+        setButtonLoading(btn, true, 'Salvando...');
+        const resp = await Auth.apiCall('atualizarContratante', { id, nome, telefone, email, cpfCnpj, tipoPessoa, enderecoCompleto, representanteLegal });
+        if (!resp?.sucesso) throw new Error(resp?.mensagem || 'Falha ao atualizar contratante');
+        setStatus('Contratante atualizado com sucesso.', 'ok');
+        await carregarLista();
+      } catch (err) {
+        setStatus('Erro ao atualizar contratante: ' + (err?.message || err), 'err');
+      } finally {
+        setButtonLoading(btn, false);
+      }
+    }
+
+    async function salvarCadastroLocal() {
+      const id = String(state.selecionado || '');
+      const nome = String(document.getElementById('fNome')?.value || '').trim();
+      const enderecoCompleto = String(document.getElementById('fEndereco')?.value || '').trim();
+      const cidade = String(document.getElementById('fCidade')?.value || '').trim();
+      const estado = String(document.getElementById('fEstado')?.value || '').trim();
+      const linkMaps = String(document.getElementById('fLinkMaps')?.value || '').trim();
+      const observacoes = String(document.getElementById('fObservacoes')?.value || '').trim();
+      if (!id || !nome) {
+        setStatus('Selecione um local válido e informe nome.', 'err');
+        return;
+      }
+      const btn = document.getElementById('btnSalvar');
+      try {
+        setButtonLoading(btn, true, 'Salvando...');
+        const resp = await Auth.apiCall('atualizarEndereco', {
+          id,
+          nome,
+          enderecoCompleto,
+          cidade,
+          estado,
+          linkMaps,
+          observacoes
+        });
+        if (!resp?.sucesso) throw new Error(resp?.mensagem || 'Falha ao atualizar local');
+        setStatus('Local atualizado com sucesso.', 'ok');
+        await carregarLista();
+      } catch (err) {
+        setStatus('Erro ao atualizar local: ' + (err?.message || err), 'err');
+      } finally {
+        setButtonLoading(btn, false);
+      }
+    }
+
+    async function cadastrarCompletoContratante() {
+      const nome = String(document.getElementById('fNome')?.value || '').trim();
+      const telefone = String(document.getElementById('fTelefone')?.value || '').trim();
+      const email = String(document.getElementById('fEmail')?.value || '').trim();
+      const cpfCnpj = String(document.getElementById('fCpfCnpj')?.value || '').trim();
+      const tipoPessoa = String(document.getElementById('fTipoPessoa')?.value || '').trim();
+      const enderecoCompleto = String(document.getElementById('fEnderecoContratante')?.value || '').trim();
+      const representanteLegal = String(document.getElementById('fRepresentanteLegal')?.value || '').trim();
+      if (!nome) {
+        setStatus('Informe o nome para cadastrar o contratante.', 'err');
+        return;
+      }
+      const btn = document.getElementById('btnSalvar');
+      try {
+        setButtonLoading(btn, true, 'Cadastrando...');
+        const criado = await Auth.apiCall('cadastrarContratanteRapido', {
+          nome,
+          telefone,
+          email,
+          cpfCnpj,
+          tipoPessoa,
+          enderecoCompleto,
+          representanteLegal
+        });
+        if (!criado?.sucesso || !criado?.id) throw new Error(criado?.mensagem || 'Falha ao cadastrar contratante');
+
+        state.selecionado = String(criado.id);
+        setStatus('Contratante cadastrado com dados completos.', 'ok');
+        await carregarLista();
+      } catch (err) {
+        setStatus('Erro ao cadastrar contratante: ' + (err?.message || err), 'err');
+      } finally {
+        setButtonLoading(btn, false);
+      }
+    }
+
+    async function cadastrarCompletoLocal() {
+      const nome = String(document.getElementById('fNome')?.value || '').trim();
+      const enderecoCompleto = String(document.getElementById('fEndereco')?.value || '').trim();
+      const cidade = String(document.getElementById('fCidade')?.value || '').trim();
+      const estado = String(document.getElementById('fEstado')?.value || '').trim();
+      const linkMaps = String(document.getElementById('fLinkMaps')?.value || '').trim();
+      const observacoes = String(document.getElementById('fObservacoes')?.value || '').trim();
+      if (!nome) {
+        setStatus('Informe o nome para cadastrar o local.', 'err');
+        return;
+      }
+      const btn = document.getElementById('btnSalvar');
+      try {
+        setButtonLoading(btn, true, 'Cadastrando...');
+        const criado = await Auth.apiCall('cadastrarEnderecoRapido', { nomeLocal: nome });
+        if (!criado?.sucesso || !criado?.id) throw new Error(criado?.mensagem || 'Falha ao cadastrar local');
+
+        const atualizado = await Auth.apiCall('atualizarEndereco', {
+          id: criado.id,
+          nome,
+          enderecoCompleto,
+          cidade,
+          estado,
+          linkMaps,
+          observacoes
+        });
+        if (!atualizado?.sucesso) throw new Error(atualizado?.mensagem || 'Falha ao completar cadastro do local');
+
+        state.selecionado = String(criado.id);
+        setStatus('Local cadastrado com dados completos.', 'ok');
+        await carregarLista();
+      } catch (err) {
+        setStatus('Erro ao cadastrar local: ' + (err?.message || err), 'err');
+      } finally {
+        setButtonLoading(btn, false);
+      }
+    }
+
+    async function salvarCadastroCerimonialista() {
+      const id = String(state.selecionado || '');
+      const nome = String(document.getElementById('fNome')?.value || '').trim();
+      const telefone = String(document.getElementById('fTelefone')?.value || '').trim();
+      const empresa = String(document.getElementById('fEmpresa')?.value || '').trim();
+      if (!id || !nome) {
+        setStatus('Selecione um cerimonialista válido e informe nome.', 'err');
+        return;
+      }
+      const btn = document.getElementById('btnSalvar');
+      try {
+        setButtonLoading(btn, true, 'Salvando...');
+        const resp = await Auth.apiCall('atualizarCerimonialista', { id, nome, telefone, empresa });
+        if (!resp?.sucesso) throw new Error(resp?.mensagem || 'Falha ao atualizar cerimonialista');
+        setStatus('Cerimonialista atualizado com sucesso.', 'ok');
+        await carregarLista();
+      } catch (err) {
+        setStatus('Erro ao atualizar cerimonialista: ' + (err?.message || err), 'err');
+      } finally {
+        setButtonLoading(btn, false);
+      }
+    }
+
+    async function salvarCadastroParceiro() {
+      const id = String(state.selecionado || '');
+      const nome = String(document.getElementById('fNome')?.value || '').trim();
+      const telefone = String(document.getElementById('fTelefone')?.value || '').trim();
+      const tipo = String(document.getElementById('fTipo')?.value || '').trim() || 'BV';
+      if (!id || !nome) {
+        setStatus('Selecione um parceiro válido e informe nome.', 'err');
+        return;
+      }
+      const btn = document.getElementById('btnSalvar');
+      try {
+        setButtonLoading(btn, true, 'Salvando...');
+        const resp = await Auth.apiCall('atualizarParceiroBV', { id, nome, telefone, tipo });
+        if (!resp?.sucesso) throw new Error(resp?.mensagem || 'Falha ao atualizar parceiro');
+        setStatus('Parceiro atualizado com sucesso.', 'ok');
+        await carregarLista();
+      } catch (err) {
+        setStatus('Erro ao atualizar parceiro: ' + (err?.message || err), 'err');
+      } finally {
+        setButtonLoading(btn, false);
+      }
+    }
+
+    async function cadastrarCompletoCerimonialista() {
+      const nome = String(document.getElementById('fNome')?.value || '').trim();
+      const telefone = String(document.getElementById('fTelefone')?.value || '').trim();
+      const empresa = String(document.getElementById('fEmpresa')?.value || '').trim();
+      if (!nome) {
+        setStatus('Informe o nome para cadastrar o cerimonialista.', 'err');
+        return;
+      }
+      const btn = document.getElementById('btnSalvar');
+      try {
+        setButtonLoading(btn, true, 'Cadastrando...');
+        const criado = await Auth.apiCall('cadastrarCerimonialistaRapido', { nome, telefone, empresa });
+        if (!criado?.sucesso || !criado?.id) throw new Error(criado?.mensagem || 'Falha ao cadastrar cerimonialista');
+        state.selecionado = String(criado.id);
+        setStatus('Cerimonialista cadastrado com sucesso.', 'ok');
+        await carregarLista();
+      } catch (err) {
+        setStatus('Erro ao cadastrar cerimonialista: ' + (err?.message || err), 'err');
+      } finally {
+        setButtonLoading(btn, false);
+      }
+    }
+
+    async function cadastrarCompletoParceiro() {
+      const nome = String(document.getElementById('fNome')?.value || '').trim();
+      const telefone = String(document.getElementById('fTelefone')?.value || '').trim();
+      const tipo = String(document.getElementById('fTipo')?.value || '').trim() || 'BV';
+      if (!nome) {
+        setStatus('Informe o nome para cadastrar o parceiro.', 'err');
+        return;
+      }
+      const btn = document.getElementById('btnSalvar');
+      try {
+        setButtonLoading(btn, true, 'Cadastrando...');
+        const criado = await Auth.apiCall('cadastrarParceiroBVRapido', { nome, telefone, tipo });
+        if (!criado?.sucesso || !criado?.id) throw new Error(criado?.mensagem || 'Falha ao cadastrar parceiro');
+        state.selecionado = String(criado.id);
+        setStatus('Parceiro cadastrado com sucesso.', 'ok');
+        await carregarLista();
+      } catch (err) {
+        setStatus('Erro ao cadastrar parceiro: ' + (err?.message || err), 'err');
+      } finally {
+        setButtonLoading(btn, false);
+      }
+    }
+
+    async function renderDetalhe() {
+      const box = document.getElementById('detalheBody');
+      const id = String(state.selecionado || '');
+      setPanelLoading('detail', true);
+
+      if (id === '__new__' && state.tab === 'contratantes') {
+        box.innerHTML = `
+          <div class="grid-2">
+            <div class="field"><label>Nome completo / Razão social *</label><input id="fNome" placeholder="Nome do contratante" required></div>
+            <div class="field"><label>Tipo de pessoa (opcional)</label><select id="fTipoPessoa"><option value="">Não informado</option><option value="PF">Pessoa física</option><option value="PJ">Pessoa jurídica</option></select></div>
+            <div class="field"><label>CPF / CNPJ (opcional)</label><input id="fCpfCnpj" placeholder="000.000.000-00 ou 00.000.000/0000-00"></div>
+            <div class="field"><label>Representante legal (opcional)</label><input id="fRepresentanteLegal" placeholder="Quando o contratante for empresa"></div>
+            <div class="field"><label>WhatsApp / Telefone (opcional)</label><input id="fTelefone" placeholder="(85) 99999-9999"></div>
+            <div class="field"><label>E-mail (opcional)</label><input id="fEmail" type="email" placeholder="email@dominio.com"></div>
+          </div>
+          <div class="field"><label>Endereço completo (opcional)</label><input id="fEnderecoContratante" placeholder="Rua, número, complemento, bairro, cidade e estado"></div>
+          <div class="row"><button class="btn primary" id="btnSalvar">Cadastrar completo</button></div>
+          <div class="hint">Sem alterar o fluxo atual, o sistema cria primeiro o cadastro rápido e em seguida completa os dados.</div>
+        `;
+        document.getElementById('btnSalvar')?.addEventListener('click', cadastrarCompletoContratante);
+        setPanelLoading('detail', false);
+        return;
+      }
+
+      if (id === '__new__' && state.tab === 'locais') {
+        box.innerHTML = `
+          <div class="grid-2">
+            <div class="field"><label>Nome</label><input id="fNome" placeholder="Nome do local"></div>
+            <div class="field"><label>Cidade</label><input id="fCidade" placeholder="Cidade"></div>
+            <div class="field"><label>Estado</label><input id="fEstado" placeholder="UF"></div>
+            <div class="field"><label>Link Maps</label><input id="fLinkMaps" placeholder="https://..."></div>
+          </div>
+          <div class="field"><label>Endereço completo</label><input id="fEndereco" placeholder="Rua, número, bairro..."></div>
+          <div class="field"><label>Observações</label><textarea id="fObservacoes"></textarea></div>
+          <div class="row"><button class="btn primary" id="btnSalvar">Cadastrar completo</button></div>
+          <div class="hint">Sem alterar o fluxo atual, o sistema cria primeiro o cadastro rápido e em seguida completa os dados.</div>
+        `;
+        document.getElementById('btnSalvar')?.addEventListener('click', cadastrarCompletoLocal);
+        setPanelLoading('detail', false);
+        return;
+      }
+
+      if (id === '__new__' && state.tab === 'cerimonialistas') {
+        box.innerHTML = `
+          <div class="grid-2">
+            <div class="field"><label>Nome</label><input id="fNome" placeholder="Nome do cerimonialista"></div>
+            <div class="field"><label>WhatsApp / Telefone</label><input id="fTelefone" placeholder="(85) 99999-9999"></div>
+            <div class="field"><label>Empresa</label><input id="fEmpresa" placeholder="Opcional"></div>
+          </div>
+          <div class="row"><button class="btn primary" id="btnSalvar">Cadastrar completo</button></div>
+        `;
+        document.getElementById('btnSalvar')?.addEventListener('click', cadastrarCompletoCerimonialista);
+        setPanelLoading('detail', false);
+        return;
+      }
+
+      if (id === '__new__' && state.tab === 'parceiros') {
+        box.innerHTML = `
+          <div class="grid-2">
+            <div class="field"><label>Nome</label><input id="fNome" placeholder="Nome do parceiro"></div>
+            <div class="field"><label>WhatsApp / Telefone</label><input id="fTelefone" placeholder="(85) 99999-9999"></div>
+            <div class="field"><label>Tipo</label><input id="fTipo" placeholder="BV"></div>
+          </div>
+          <div class="row"><button class="btn primary" id="btnSalvar">Cadastrar completo</button></div>
+        `;
+        document.getElementById('btnSalvar')?.addEventListener('click', cadastrarCompletoParceiro);
+        setPanelLoading('detail', false);
+        return;
+      }
+
+      if (!id) {
+        box.innerHTML = '<div class="hint">Selecione um item na lista para visualizar detalhes.</div>';
+        setPanelLoading('detail', false);
+        return;
+      }
+
+      try {
+        const itemSelecionado = getCadastroSelecionado();
+        const statusAtual = itemSelecionado?.status === 'INATIVO' ? 'INATIVO' : 'ATIVO';
+        const txtAcaoStatus = statusAtual === 'INATIVO' ? 'Reativar cadastro' : 'Inativar cadastro';
+
+        if (state.tab === 'contratantes') {
+          const resp = await Auth.apiCall('obterContratantePorId', { id });
+          const c = resp?.contratante || {};
+          box.innerHTML = `
+            <div class="grid-2">
+              <div class="field"><label>Nome completo / Razão social *</label><input id="fNome" value="${escapeAttr(c.nome || '')}" required></div>
+              <div class="field"><label>Tipo de pessoa (opcional)</label><select id="fTipoPessoa"><option value="" ${!c.tipoPessoa?'selected':''}>Não informado</option><option value="PF" ${c.tipoPessoa==='PF'?'selected':''}>Pessoa física</option><option value="PJ" ${c.tipoPessoa==='PJ'?'selected':''}>Pessoa jurídica</option></select></div>
+              <div class="field"><label>CPF / CNPJ (opcional)</label><input id="fCpfCnpj" value="${escapeAttr(c.cpfCnpj || '')}"></div>
+              <div class="field"><label>Representante legal (opcional)</label><input id="fRepresentanteLegal" value="${escapeAttr(c.representanteLegal || '')}" placeholder="Quando o contratante for empresa"></div>
+              <div class="field"><label>WhatsApp / Telefone (opcional)</label><input id="fTelefone" value="${escapeAttr(c.telefone || '')}"></div>
+              <div class="field"><label>E-mail (opcional)</label><input id="fEmail" type="email" value="${escapeAttr(c.email || '')}"></div>
+            </div>
+            <div class="field"><label>Endereço completo (opcional)</label><input id="fEnderecoContratante" value="${escapeAttr(c.enderecoCompleto || '')}" placeholder="Rua, número, complemento, bairro, cidade e estado"></div>
+            <div class="field"><label>Status</label><input value="${statusAtual}" disabled></div>
+            <div class="row">
+              <button class="btn primary" id="btnSalvar">Salvar alterações</button>
+              <button class="btn" id="btnToggleStatus">${txtAcaoStatus}</button>
+            </div>
+            <div class="hint">Inativação preserva histórico e vínculos existentes. Exclusão física continua bloqueada por segurança.</div>
+          `;
+          document.getElementById('btnSalvar')?.addEventListener('click', salvarCadastroContratante);
+          document.getElementById('btnToggleStatus')?.addEventListener('click', alternarStatusCadastroSelecionado);
+          setPanelLoading('detail', false);
+          return;
+        }
+
+        if (state.tab === 'locais') {
+          const resp = await Auth.apiCall('obterEnderecoPorId', { id });
+          const e = resp?.endereco || {};
+          box.innerHTML = `
+            <div class="grid-2">
+              <div class="field"><label>Nome</label><input id="fNome" value="${escapeAttr(e.nome || '')}"></div>
+              <div class="field"><label>Cidade</label><input id="fCidade" value="${escapeAttr(e.cidade || '')}"></div>
+              <div class="field"><label>Estado</label><input id="fEstado" value="${escapeAttr(e.estado || '')}"></div>
+              <div class="field"><label>Link Maps</label><input id="fLinkMaps" value="${escapeAttr(e.linkMaps || '')}"></div>
+            </div>
+            <div class="field"><label>Endereço completo</label><input id="fEndereco" value="${escapeAttr(e.enderecoCompleto || '')}"></div>
+            <div class="field"><label>Observações</label><textarea id="fObservacoes">${escapeHtml(e.observacoes || '')}</textarea></div>
+            <div class="field"><label>Status</label><input value="${statusAtual}" disabled></div>
+            <div class="row">
+              <button class="btn primary" id="btnSalvar">Salvar alterações</button>
+              <button class="btn" id="btnToggleStatus">${txtAcaoStatus}</button>
+            </div>
+            <div class="hint">Inativação preserva histórico e vínculos existentes. Exclusão física continua bloqueada por segurança.</div>
+          `;
+          document.getElementById('btnSalvar')?.addEventListener('click', salvarCadastroLocal);
+          document.getElementById('btnToggleStatus')?.addEventListener('click', alternarStatusCadastroSelecionado);
+          setPanelLoading('detail', false);
+          return;
+        }
+
+        if (state.tab === 'cerimonialistas') {
+          const resp = await Auth.apiCall('obterCerimonialistaPorId', { id });
+          const c = resp?.cerimonialista || {};
+          box.innerHTML = `
+            <div class="grid-2">
+              <div class="field"><label>Nome</label><input id="fNome" value="${escapeAttr(c.nome || '')}"></div>
+              <div class="field"><label>WhatsApp / Telefone</label><input id="fTelefone" value="${escapeAttr(c.telefone || '')}"></div>
+              <div class="field"><label>Empresa</label><input id="fEmpresa" value="${escapeAttr(c.empresa || '')}"></div>
+            </div>
+            <div class="field"><label>Status</label><input value="${statusAtual}" disabled></div>
+            <div class="row">
+              <button class="btn primary" id="btnSalvar">Salvar alterações</button>
+              <button class="btn" id="btnToggleStatus">${txtAcaoStatus}</button>
+            </div>
+          `;
+          document.getElementById('btnSalvar')?.addEventListener('click', salvarCadastroCerimonialista);
+          document.getElementById('btnToggleStatus')?.addEventListener('click', alternarStatusCadastroSelecionado);
+          setPanelLoading('detail', false);
+          return;
+        }
+
+        if (state.tab === 'parceiros') {
+          const resp = await Auth.apiCall('obterParceiroBVPorId', { id });
+          const p = resp?.parceiro || {};
+          box.innerHTML = `
+            <div class="grid-2">
+              <div class="field"><label>Nome</label><input id="fNome" value="${escapeAttr(p.nome || '')}"></div>
+              <div class="field"><label>WhatsApp / Telefone</label><input id="fTelefone" value="${escapeAttr(p.telefone || '')}"></div>
+              <div class="field"><label>Tipo</label><input id="fTipo" value="${escapeAttr(p.tipo || 'BV')}"></div>
+            </div>
+            <div class="field"><label>Status</label><input value="${statusAtual}" disabled></div>
+            <div class="row">
+              <button class="btn primary" id="btnSalvar">Salvar alterações</button>
+              <button class="btn" id="btnToggleStatus">${txtAcaoStatus}</button>
+            </div>
+          `;
+          document.getElementById('btnSalvar')?.addEventListener('click', salvarCadastroParceiro);
+          document.getElementById('btnToggleStatus')?.addEventListener('click', alternarStatusCadastroSelecionado);
+          setPanelLoading('detail', false);
+          return;
+        }
+      } catch (err) {
+        box.innerHTML = '<div class="hint">Não foi possível carregar os detalhes deste cadastro.</div>';
+        setStatus('Erro ao carregar detalhes: ' + (err?.message || err), 'err');
+      } finally {
+        setPanelLoading('detail', false);
+      }
+    }
+
+    async function criarRapido() {
+      const conf = cfg[state.tab];
+      const input = document.getElementById('novoNome');
+      const nome = String(input?.value || '').trim();
+      if (!nome) {
+        setStatus('Informe um nome para cadastrar.', 'err');
+        return;
+      }
+      const btn = document.getElementById('btnNovo');
+      try {
+        setButtonLoading(btn, true, 'Cadastrando...');
+        const resp = await Auth.apiCall(conf.createApi, conf.createPayload(nome));
+        if (!resp?.sucesso) throw new Error(resp?.mensagem || 'Falha ao cadastrar');
+        input.value = '';
+        state.selecionado = String(resp.id || state.selecionado || '');
+        setStatus(conf.singular + ' cadastrado com sucesso.', 'ok');
+        await carregarLista();
+      } catch (err) {
+        setStatus('Erro ao cadastrar: ' + (err?.message || err), 'err');
+      } finally {
+        setButtonLoading(btn, false);
+      }
+    }
+
+    function abrirGestaoCadastros() {
+      document.getElementById('modulos')?.classList.add('hidden');
+      document.getElementById('cadastrosPanel')?.classList.remove('hidden');
+      setStatus('', '');
+      carregarLista().catch((err) => {
+        setStatus('Erro ao carregar lista: ' + (err?.message || err), 'err');
+      });
+    }
+
+    function voltarParaModulos() {
+      document.getElementById('cadastrosPanel')?.classList.add('hidden');
+      document.getElementById('modulos')?.classList.remove('hidden');
+      setStatus('', '');
+    }
+
+    function bindUi() {
+      const btnTopoVoltar = document.getElementById('btnTopoVoltar');
+      if (btnTopoVoltar) {
+        btnTopoVoltar.addEventListener('click', () => {
+          appSaindoDaPagina = true;
+        });
+      }
+      document.getElementById('btnAbrirCadastros')?.addEventListener('click', abrirGestaoCadastros);
+      document.getElementById('btnAbrirAclReadonly')?.addEventListener('click', () => {
+        safeNavigate_('config-acl.html');
+      });
+      document.getElementById('btnAbrirConfigReadonly')?.addEventListener('click', () => {
+        safeNavigate_('config-gerais.html');
+      });
+      document.getElementById('btnAbrirAtividadeSistema')?.addEventListener('click', () => {
+        safeNavigate_('atividade-sistema.html');
+      });
+      document.getElementById('btnAtivarNotificacoes')?.addEventListener('click', ativarNotificacoesNesteAparelho_);
+      document.getElementById('btnDesativarNotificacoes')?.addEventListener('click', desativarNotificacoesNesteAparelho_);
+      document.getElementById('btnSalvarPreferenciasNotificacao')?.addEventListener('click', salvarPreferenciasNotificacao_);
+      document.getElementById('btnGerenciarNotificacoes')?.addEventListener('click', (event) => {
+        safeNavigate_(event.currentTarget.dataset.destino || 'comunicados.html');
+      });
+      document.getElementById('btnVoltarModulos')?.addEventListener('click', voltarParaModulos);
+
+      document.querySelectorAll('.tab').forEach((tab) => {
+        tab.addEventListener('click', async () => {
+          const next = tab.getAttribute('data-tab');
+          if (!next || next === state.tab) return;
+          state.tab = next;
+          state.selecionado = null;
+          document.querySelectorAll('.tab').forEach((t) => t.classList.remove('active'));
+          tab.classList.add('active');
+          document.getElementById('filtroBusca').value = '';
+          document.getElementById('novoNome').value = '';
+          setStatus('', '');
+          await carregarLista();
+        });
+      });
+
+      document.getElementById('btnNovoCompleto')?.addEventListener('click', () => {
+        if (!ehAbaComCadastroCompleto()) return;
+        state.selecionado = '__new__';
+        renderLista();
+        renderDetalhe();
+      });
+
+      document.getElementById('btnToggleCreate')?.addEventListener('click', () => {
+        state.ui.createCollapsed = !state.ui.createCollapsed;
+        const body = document.getElementById('createBody');
+        const btn = document.getElementById('btnToggleCreate');
+        if (body) body.classList.toggle('hidden', state.ui.createCollapsed);
+        if (btn) {
+          const icon = state.ui.createCollapsed ? 'chevron-down' : 'chevron-up';
+          const txt = state.ui.createCollapsed ? 'Expandir' : 'Ocultar';
+          btn.innerHTML = `<i data-lucide="${icon}"></i>${txt}`;
+          if (window.lucide) window.lucide.createIcons();
+        }
+      });
+
+      document.getElementById('filtroBusca')?.addEventListener('input', renderLista);
+      document.getElementById('filtroStatus')?.addEventListener('change', renderLista);
+      document.getElementById('btnNovo')?.addEventListener('click', criarRapido);
+      document.getElementById('btnAtualizarLista')?.addEventListener('click', async (e) => {
+        const btn = e.currentTarget;
+        setButtonLoading(btn, true, 'Atualizando...');
+        try {
+          await carregarLista();
+        } finally {
+          setButtonLoading(btn, false);
+        }
+      });
+    }
+
+    function preferenciasNotificacaoDaTela_() {
+      return {
+        eventosDia: !!document.getElementById('prefEventosDia')?.checked,
+        eventoCriadoEditado: !!document.getElementById('prefEventoAlterado')?.checked,
+        folhaCustos: !!document.getElementById('prefFolhaCustos')?.checked
+      };
+    }
+
+    async function carregarStatusNotificacoes_() {
+      const resumo = document.getElementById('notificacoesResumo');
+      const estadoInicial = NotificacoesFA.estadoLocal();
+      aplicarEstadoVisualNotificacoes_(estadoInicial, true);
+      try {
+        const status = await NotificacoesFA.sincronizar(preferenciasNotificacaoDaTela_());
+        const tokenAtivo = !!NotificacoesFA.token();
+        if (resumo) {
+          resumo.classList.remove('sincronizando');
+          resumo.textContent = !status.disponivel
+            ? 'Firebase ainda não está completo na aba CONFIG.'
+            : tokenAtivo
+              ? 'Notificações ativas e sincronizadas neste aparelho.'
+              : status.reconciliacao === 'CACHE_LOCAL_INVALIDADO'
+                ? 'O cadastro anterior não estava mais ativo. Você pode ativar novamente.'
+              : 'Disponível. A permissão só será solicitada ao tocar em Ativar.';
+        }
+        document.getElementById('btnAtivarNotificacoes')?.classList.toggle('hidden', tokenAtivo || !status.disponivel);
+        document.getElementById('btnDesativarNotificacoes')?.classList.toggle('hidden', !tokenAtivo);
+        document.getElementById('btnSalvarPreferenciasNotificacao')?.classList.toggle('hidden', !tokenAtivo);
+        const atual = status.dispositivoAtual;
+        if (atual && atual.preferencias) {
+          document.getElementById('prefEventosDia').checked = atual.preferencias.eventosDia;
+          document.getElementById('prefEventoAlterado').checked = atual.preferencias.eventoCriadoEditado;
+          document.getElementById('prefFolhaCustos').checked = atual.preferencias.folhaCustos;
+        }
+      } catch (err) {
+        if (resumo) {
+          resumo.classList.remove('sincronizando');
+          resumo.textContent = estadoInicial.ativo
+            ? 'Ativas neste aparelho; não foi possível confirmar a sincronização agora.'
+            : 'Notificações ainda não disponíveis: ' + (err?.message || err);
+        }
+      }
+    }
+
+    function aplicarEstadoVisualNotificacoes_(estado, confirmando) {
+      const resumo = document.getElementById('notificacoesResumo');
+      const card = document.getElementById('cardNotificacoes');
+      const ativo = !!(estado && estado.ativo);
+      if (card) {
+        card.classList.toggle('device-active', ativo);
+        card.classList.toggle('device-checking', !!confirmando);
+      }
+      if (resumo) {
+        resumo.classList.toggle('sincronizando', !!confirmando);
+        resumo.textContent = ativo
+          ? (confirmando ? 'Notificações ativas neste aparelho. Confirmando sincronização' : 'Notificações ativas neste aparelho.')
+          : estado?.permissao === 'denied'
+            ? 'Notificações bloqueadas nas permissões deste navegador.'
+            : (confirmando ? 'Verificando o cadastro deste aparelho' : 'Notificações disponíveis neste aparelho.');
+      }
+      document.getElementById('btnAtivarNotificacoes')?.classList.toggle('hidden', ativo);
+      document.getElementById('btnDesativarNotificacoes')?.classList.toggle('hidden', !ativo);
+      document.getElementById('btnSalvarPreferenciasNotificacao')?.classList.toggle('hidden', !ativo);
+      if (estado?.preferencias) {
+        document.getElementById('prefEventosDia').checked = estado.preferencias.eventosDia !== false;
+        document.getElementById('prefEventoAlterado').checked = estado.preferencias.eventoCriadoEditado !== false;
+        document.getElementById('prefFolhaCustos').checked = estado.preferencias.folhaCustos !== false;
+      }
+    }
+
+    async function ativarNotificacoesNesteAparelho_() {
+      const btn = document.getElementById('btnAtivarNotificacoes');
+      const resumo = document.getElementById('notificacoesResumo');
+      const etapas = {
+        permissao: ['Aguardando permissão...', 'Confirme a permissão de notificações neste aparelho.'],
+        preparando: ['Preparando...', 'Conectando este aparelho ao serviço de notificações.'],
+        registrando: ['Registrando aparelho...', 'O Firebase está gerando a identificação segura deste aparelho.'],
+        confirmando: ['Confirmando...', 'Salvando o aparelho e suas preferências no sistema.'],
+        concluido: ['Concluindo...', 'Notificações ativadas. Confirmando a sincronização final.']
+      };
+      try {
+        setButtonLoading(btn, true, 'Preparando...');
+        await NotificacoesFA.ativar(preferenciasNotificacaoDaTela_(), {
+          onEtapa(etapa) {
+            const info = etapas[etapa] || ['Ativando...', 'Configurando notificações neste aparelho.'];
+            setButtonLoading(btn, true, info[0]);
+            if (resumo) {
+              resumo.textContent = info[1];
+              resumo.classList.add('sincronizando');
+            }
+          }
+        });
+        await carregarStatusNotificacoes_();
+      } catch (err) {
+        alert('Não foi possível ativar: ' + (err?.message || err));
+      } finally { setButtonLoading(btn, false); }
+    }
+
+    async function desativarNotificacoesNesteAparelho_() {
+      const btn = document.getElementById('btnDesativarNotificacoes');
+      try {
+        setButtonLoading(btn, true, 'Desativando...');
+        await NotificacoesFA.desativar();
+        await carregarStatusNotificacoes_();
+      } catch (err) {
+        alert('Não foi possível desativar: ' + (err?.message || err));
+      } finally { setButtonLoading(btn, false); }
+    }
+
+    async function salvarPreferenciasNotificacao_() {
+      await NotificacoesFA.salvarPreferencias(preferenciasNotificacaoDaTela_());
+      await carregarStatusNotificacoes_();
+    }
+
+    function escapeHtml(v) {
+      return String(v || '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+    function escapeAttr(v) {
+      return escapeHtml(v).replace(/`/g, '&#96;');
+    }
+
+    async function validarSessaoEPermissao_() {
+      try {
+        const auth = await Auth.apiCall('verificarUsuario');
+        if (!auth || !auth.ok || !auth.user) throw new Error('NOT_AUTH');
+        if (!perfilLiberado(auth.user.perfil)) {
+          alert('Você não tem permissão para acessar esta área.');
+          safeNavigate_('index.html?menu=1');
+          return;
+        }
+        const perfilAtual = normalizarPerfil(auth.user.perfil);
+        const btnNotificacoes = document.getElementById('btnGerenciarNotificacoes');
+        if (btnNotificacoes) {
+          const proprietario = perfilAtual === 'proprietario';
+          btnNotificacoes.dataset.destino = proprietario
+            ? 'config-notificacoes.html'
+            : 'comunicados.html';
+          btnNotificacoes.textContent = proprietario
+            ? 'Gerenciar regras e comunicados'
+            : 'Enviar comunicado manual';
+        }
+        const nome = String(auth.user.nome || auth.user.email || '').trim();
+        if (nome) {
+          localStorage.setItem('pages_integral_auth_nome', nome);
+          preencherHeaderLocal_();
+        }
+        appBootFinalizado = true;
+        carregarStatusNotificacoes_();
+      } catch (err) {
+        if (appSaindoDaPagina || document.visibilityState === 'hidden') return;
+        console.error('Erro ao abrir configurações:', err);
+        if (!appBootFinalizado) {
+          alert('Sessão inválida ou sem permissão.');
+          safeNavigate_('index.html?menu=1');
+        }
+      }
+    }
+
+    window.addEventListener('beforeunload', () => {
+      appSaindoDaPagina = true;
+    });
+
+    document.addEventListener('DOMContentLoaded', () => {
+      preencherHeaderLocal_();
+      bindUi();
+      renderListSkeleton();
+      renderDetailSkeleton();
+      if (window.lucide) window.lucide.createIcons();
+      validarSessaoEPermissao_();
+    });
+
+    window.addEventListener('load', () => {
+      if (window.lucide) window.lucide.createIcons();
+    });
+  </script>
+</body>
+</html>
