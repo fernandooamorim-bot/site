@@ -16,7 +16,23 @@
 
   function normalizarNome(valor) {
     return String(valor || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '')
-      .toLowerCase().replace(/[^\p{L}\p{N}]+/gu, ' ').trim();
+      .toLowerCase().split(/[^\p{L}\p{N}]+/u)
+      .filter(parte => parte && !/^(de|da|do|das|dos|e)$/.test(parte));
+  }
+
+  function nomesCoincidem(a, b) {
+    if (a.length < 2 || b.length < 2 || a[0] !== b[0] || a[a.length - 1] !== b[b.length - 1]) {
+      return false;
+    }
+    // Os nomes intermediários informados precisam existir e manter a ordem no nome mais longo.
+    const [menor, maior] = a.length <= b.length ? [a, b] : [b, a];
+    const intermediarios = maior.slice(1, -1);
+    let proximo = 0;
+    return menor.slice(1, -1).every(parte => {
+      const indice = intermediarios.indexOf(parte, proximo);
+      proximo = indice + 1;
+      return indice >= 0;
+    });
   }
 
   function encontrarCoincidencias(propostas, contato) {
@@ -24,7 +40,7 @@
     const nome = normalizarNome(contato.nome);
     const mesmosTelefones = telefone ? propostas.filter(item => normalizarTelefone(item.telefone) === telefone) : [];
     if (mesmosTelefones.length) return { tipo: 'telefone', itens: mesmosTelefones };
-    const mesmosNomes = nome.length >= 3 ? propostas.filter(item => normalizarNome(item.nome) === nome) : [];
+    const mesmosNomes = nome.length >= 2 ? propostas.filter(item => nomesCoincidem(nome, normalizarNome(item.nome))) : [];
     return { tipo: 'nome', itens: mesmosNomes };
   }
 
@@ -43,7 +59,7 @@
   }
 
   function mostrarStatus(elemento, texto, carregando = false) {
-    elemento.textContent = texto;
+    if (elemento.textContent !== texto) elemento.textContent = texto;
     elemento.classList.toggle('consulta-carregando', carregando);
   }
 
@@ -51,6 +67,7 @@
     let consultaAtual = 0;
     let espera;
     let diaConfirmado = false;
+    let falhaDia = '';
     let listaDia;
     let buscaContato;
 
@@ -86,7 +103,6 @@
         if (id !== consultaAtual || campo.value !== data) return;
         if (!resposta || !resposta.sucesso) throw new Error('Consulta indisponível');
         const { agenda, propostas } = resposta;
-        mostrarStatus(status, agenda && propostas ? 'Consulta concluída.' : 'Consulta incompleta.');
         mostrarGrupo('Agenda', agenda, function (item) {
           const nome = item.nome && item.nome !== item.tipo ? item.nome : '';
           const local = item.local === 'N/A' ? '' : item.local;
@@ -101,12 +117,13 @@
         if (propostas?.total === 0) listaDia = [];
       } catch (_) {
         if (id !== consultaAtual || campo.value !== data) return;
-        mostrarStatus(status, 'Não foi possível consultar esta data agora.');
+        falhaDia = 'Não foi possível consultar esta data agora.';
         tentar.hidden = false;
       } finally {
         if (id === consultaAtual && campo.value === data) {
           diaConfirmado = true;
-          verificarContato();
+          if (contato) verificarContato();
+          else mostrarStatus(status, falhaDia);
         }
       }
     }
@@ -130,16 +147,18 @@
       const data = campo.value;
       const nome = contato.nome.value;
       const telefone = contato.telefone.value;
-      contato.painel.hidden = !data || (!normalizarTelefone(telefone) && normalizarNome(nome).length < 3);
+      const podeConsultar = !!data && (!!normalizarTelefone(telefone) || normalizarNome(nome).length >= 2);
+      contato.painel.hidden = true;
       contato.resultados.replaceChildren();
       contato.tentar.hidden = true;
-      if (contato.painel.hidden) {
-        mostrarStatus(contato.status, '');
+      if (!diaConfirmado) return;
+      if (!podeConsultar) {
+        mostrarStatus(status, falhaDia);
         return;
       }
       if (!listaDia) {
-        mostrarStatus(contato.status, 'Verificando propostas deste contato…', true);
-        if (!diaConfirmado || buscaContato) return;
+        mostrarStatus(status, 'Verificando propostas deste contato…', true);
+        if (buscaContato) return;
         const id = consultaAtual;
         buscaContato = carregarTodasPropostas(data, id).then(function (propostas) {
           if (id !== consultaAtual || campo.value !== data) return;
@@ -149,7 +168,9 @@
         }).catch(function () {
           if (id !== consultaAtual || campo.value !== data) return;
           buscaContato = null;
-          if (contato.painel.hidden) return;
+          mostrarStatus(status, falhaDia);
+          if (!normalizarTelefone(contato.telefone.value) && normalizarNome(contato.nome.value).length < 2) return;
+          contato.painel.hidden = false;
           mostrarStatus(contato.status, 'Não foi possível verificar as propostas deste contato.');
           contato.tentar.hidden = false;
         });
@@ -157,6 +178,8 @@
       }
 
       const { tipo, itens } = encontrarCoincidencias(listaDia, { nome, telefone });
+      mostrarStatus(status, falhaDia);
+      contato.painel.hidden = false;
       mostrarStatus(contato.status, itens.length
         ? (tipo === 'telefone' ? 'Já existe proposta com este telefone nesta data.' : 'Possível coincidência pelo nome nesta data.')
         : 'Nenhuma proposta correspondente ao contato nesta data.');
@@ -184,6 +207,7 @@
       const id = ++consultaAtual;
       clearTimeout(espera);
       diaConfirmado = false;
+      falhaDia = '';
       listaDia = null;
       buscaContato = null;
       const data = campo.value;
