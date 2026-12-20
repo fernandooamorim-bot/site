@@ -2194,6 +2194,11 @@
 
   async function iniciarConviteNotificacoes_() {
     const box = document.getElementById('notificationInvite');
+    if (window.Auth?.somenteConsulta) {
+      document.getElementById('headerNotifications')?.setAttribute('hidden', '');
+      box?.classList.remove('show');
+      return;
+    }
     if (!box || !window.NotificacoesFA) return;
     const local = NotificacoesFA.estadoLocal();
     estadoVisualNotificacoes_(
@@ -2270,6 +2275,7 @@
   }
 
   async function acionarControleNotificacoes_() {
+    if (window.Auth?.somenteConsulta) return;
     if (!window.NotificacoesFA) return;
     const estado = NotificacoesFA.estadoLocal();
     const ios = /iPad|iPhone|iPod/.test(navigator.userAgent || '');

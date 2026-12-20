@@ -8,7 +8,34 @@
   const API_URL = 'https://script.google.com/macros/s/AKfycbx-hCrZUTiTcRMffvq9mPCXsGkSCOhKyUODe16s5PoVaujTgAp2RzYf15q7VKKvV6jYLw/exec';
   const CLIENT_ID = '860394426284-k5d2snkined8ap7mq9a8e7haml698rta.apps.googleusercontent.com';
 
-  const Auth = {};
+  const AVISO_REVISAO = '';
+  const Auth = { somenteConsulta: !!AVISO_REVISAO };
+
+  if (AVISO_REVISAO) {
+    const mostrarAviso = () => {
+      const aviso = document.createElement('div');
+      aviso.textContent = AVISO_REVISAO;
+      aviso.setAttribute('role', 'status');
+      Object.assign(aviso.style, {
+        position: 'fixed',
+        top: 'env(safe-area-inset-top, 0)',
+        left: '50%',
+        transform: 'translateX(-50%)',
+        zIndex: '9999',
+        padding: '.35rem .75rem',
+        borderRadius: '0 0 .5rem .5rem',
+        background: '#713f12',
+        color: 'white',
+        font: '600 .75rem system-ui',
+        maxWidth: '90%',
+        pointerEvents: 'none',
+        textAlign: 'center'
+      });
+      document.body.appendChild(aviso);
+    };
+    if (document.body) mostrarAviso();
+    else document.addEventListener('DOMContentLoaded', mostrarAviso, { once: true });
+  }
 
   Auth.clearAuthStorage = function () {
     localStorage.removeItem('auth_email');
@@ -118,6 +145,9 @@
 
       if (!data.sessionToken) {
         throw new Error('Sessão não retornada pelo backend');
+      }
+      if (Auth.somenteConsulta && data.somenteConsulta !== true) {
+        throw new Error('A revisão exige uma sessão de consulta.');
       }
 
       const user = {

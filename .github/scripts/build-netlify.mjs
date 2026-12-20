@@ -2,16 +2,32 @@ import { execFileSync } from 'node:child_process';
 import { copyFile, mkdir, readFile, rm, writeFile } from 'node:fs/promises';
 import { dirname, join } from 'node:path';
 
-const { BRANCH, CONTEXT, AGENDA_HOMOLOGACAO_API_URL, AGENDA_HOMOLOGACAO_CLIENT_ID } = process.env;
-const homologacao = CONTEXT === 'branch-deploy' && BRANCH === 'homologacao';
-if (CONTEXT && CONTEXT !== 'production' && !homologacao) {
-  throw new Error('Use a branch homologacao para validar a Agenda fora de produção.');
+const { BRANCH, CONTEXT } = process.env;
+const ambientes = {
+  homologacao: {
+    nome: 'Homologação',
+    nomeCurto: 'Agenda Teste',
+    api: process.env.AGENDA_HOMOLOGACAO_API_URL,
+    cliente: process.env.AGENDA_HOMOLOGACAO_CLIENT_ID
+  },
+  revisao: {
+    nome: 'Revisão',
+    nomeCurto: 'Agenda Revisão',
+    api: process.env.AGENDA_REVISAO_API_URL,
+    cliente: process.env.AGENDA_REVISAO_CLIENT_ID,
+    aviso: process.env.AGENDA_REVISAO_AVISO
+  }
+};
+const ambiente = CONTEXT === 'branch-deploy' && Object.hasOwn(ambientes, BRANCH) && ambientes[BRANCH];
+if (CONTEXT && CONTEXT !== 'production' && !ambiente) {
+  throw new Error('Use homologacao ou revisao para validar a Agenda fora de produção.');
 }
-if (homologacao && (
-  !/^https:\/\/script\.google\.com\/macros\/s\/[\w-]+\/exec$/.test(AGENDA_HOMOLOGACAO_API_URL ?? '') ||
-  !/^\d+-[\w-]+\.apps\.googleusercontent\.com$/.test(AGENDA_HOMOLOGACAO_CLIENT_ID ?? '')
+if (ambiente && (
+  !/^https:\/\/script\.google\.com\/macros\/s\/[\w-]+\/exec$/.test(ambiente.api ?? '') ||
+  !/^\d+-[\w-]+\.apps\.googleusercontent\.com$/.test(ambiente.cliente ?? '') ||
+  (BRANCH === 'revisao' && !ambiente.aviso)
 )) {
-  throw new Error('Backend e cliente OAuth da homologação precisam estar configurados.');
+  throw new Error('Backend, cliente OAuth e identificação do ambiente precisam estar configurados.');
 }
 
 const trackedFiles = execFileSync('git', ['ls-files', '-z'], { encoding: 'utf8' })
@@ -34,22 +50,24 @@ for (const file of trackedFiles) {
   await copyFile(file, destination);
 }
 
-if (homologacao) {
+if (ambiente) {
   const authPath = join('dist', 'auth.js');
   const auth = await readFile(authPath, 'utf8');
   const apiDeclaration = /^  const API_URL = '[^']+';/m;
   const clientDeclaration = /^  const CLIENT_ID = '[^']+';/m;
-  if (!apiDeclaration.test(auth) || !clientDeclaration.test(auth)) {
+  const reviewDeclaration = /^  const AVISO_REVISAO = '';/m;
+  if (!apiDeclaration.test(auth) || !clientDeclaration.test(auth) || !reviewDeclaration.test(auth)) {
     throw new Error('Configuração de autenticação não encontrada no frontend.');
   }
   await writeFile(authPath, auth
-    .replace(apiDeclaration, `  const API_URL = ${JSON.stringify(AGENDA_HOMOLOGACAO_API_URL)};`)
-    .replace(clientDeclaration, `  const CLIENT_ID = ${JSON.stringify(AGENDA_HOMOLOGACAO_CLIENT_ID)};`));
+    .replace(apiDeclaration, () => `  const API_URL = ${JSON.stringify(ambiente.api)};`)
+    .replace(clientDeclaration, () => `  const CLIENT_ID = ${JSON.stringify(ambiente.cliente)};`)
+    .replace(reviewDeclaration, () => `  const AVISO_REVISAO = ${JSON.stringify(ambiente.aviso || '')};`));
 
   const manifestPath = join('dist', 'site.webmanifest');
   const manifest = JSON.parse(await readFile(manifestPath, 'utf8'));
-  manifest.name = 'Agenda FA — Homologação';
-  manifest.short_name = 'Agenda Teste';
+  manifest.name = `Agenda FA — ${ambiente.nome}`;
+  manifest.short_name = ambiente.nomeCurto;
   await writeFile(manifestPath, JSON.stringify(manifest, null, 2) + '\n');
 
   const workerPath = join('dist', 'sw-agenda.js');
