@@ -28,7 +28,7 @@ function dashboardV2BucketCusto_() {
   return { processado: 0, pendente: 0, quantidadeProcessada: 0, quantidadePendente: 0 };
 }
 
-function dashboardV2LivroInteligencia_(movimentos, ano) {
+function dashboardV2LivroInteligencia_(movimentos, ano, datasFechamento) {
   const porEvento = {};
   const mensal = {};
   for (let mes = 1; mes <= 12; mes++) {
@@ -36,15 +36,28 @@ function dashboardV2LivroInteligencia_(movimentos, ano) {
   }
   if (!Array.isArray(movimentos) || movimentos.length < 2) return { porEvento: porEvento, mensal: mensal };
   const m = dashboardV2Indice_(movimentos[0]);
+  // No pagamento conjunto, comissão e despesa saem no mesmo dia.
+  const datasConjuntas = new Map(datasFechamento || []);
+  const campos = {COMISSAO_GERADA:'comissao', BV_EVENTO:'bv', NF_EVENTO:'nf', FOLHA_EVENTO:'folha'};
+  if (datasFechamento) {
+    for (const row of movimentos) {
+      if (row[m('TIPO_MOVIMENTACAO')] === 'DESPESA_BANDA' && row[m('STATUS')] === 'PROCESSADO' && row[m('INCLUIDO_EM_FECHAMENTO')]) {
+        datasConjuntas.set(row[m('INCLUIDO_EM_FECHAMENTO')], row[m('DATA_MOVIMENTACAO')]);
+      }
+    }
+  }
   for (let i = 1; i < movimentos.length; i++) {
     const row = movimentos[i];
     const idEvento = String(dashboardV2Valor_(row, m, 'ID_EVENTO', '') || '').trim();
     const status = dashboardV2TextoNormalizado_(dashboardV2Valor_(row, m, 'STATUS', ''));
     if (status === 'CANCELADO') continue;
     const tipo = dashboardV2TextoNormalizado_(dashboardV2Valor_(row, m, 'TIPO_MOVIMENTACAO', ''));
+    // A visão contratual mantém as datas e o conjunto de movimentos dos eventos.
+    if (!datasFechamento && tipo === 'DESPESA_BANDA') continue;
     const natureza = dashboardV2TextoNormalizado_(dashboardV2Valor_(row, m, 'NATUREZA', ''));
     const valor = dashboardV2Numero_(dashboardV2Valor_(row, m, 'VALOR', 0));
-    const data = dashboardV2Data_(dashboardV2Valor_(row, m, 'DATA_MOVIMENTACAO', ''));
+    const conjunta = tipo === 'COMISSAO_GERADA' && datasConjuntas.get(row[m('INCLUIDO_EM_FECHAMENTO')]);
+    const data = dashboardV2Data_(conjunta || dashboardV2Valor_(row, m, 'DATA_MOVIMENTACAO', ''));
     const bucket = porEvento[idEvento] || {
       recebido: 0, estornado: 0, recebimentosRegistrados: 0, estornosRegistrados: 0,
       comissao: dashboardV2BucketCusto_(), bv: dashboardV2BucketCusto_(),
@@ -71,6 +84,8 @@ function dashboardV2LivroInteligencia_(movimentos, ano) {
     if (!data || data.getFullYear() !== Number(ano) || !processado) continue;
     const mes = data.getMonth() + 1;
     const fluxo = mensal[mes];
+    const campo = campos[tipo];
+    if (datasFechamento && campo) fluxo[campo + 'Qtd'] = (fluxo[campo + 'Qtd'] || 0) + 1;
     if (tipo === 'RECEBIMENTO_CLIENTE') fluxo.recebimentos += valor;
     else if (tipo === 'ESTORNO_RECEBIMENTO') fluxo.estornos += valor;
     else if (tipo === 'COMISSAO_GERADA') fluxo.comissao += valor;

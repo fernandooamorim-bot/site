@@ -552,8 +552,7 @@ function registrarBV(idEvento, idParceiro, tipoBV, valorBV, valorContrato, email
     'PENDENTE'
   ];
   
-  const proximaLinha = sheet.getLastRow() + 1;
-  sheet.getRange(proximaLinha, 1, 1, movimento.length).setValues([movimento]);
+  appendRowComVerificacao_(sheet, movimento, 'MOVIMENTACOES_FINANCEIRAS/BV_GERADO');
 }
 
 /**
@@ -2262,7 +2261,7 @@ function garantirMovimentacoesNF_BV(evento, email) {
   if (evento.temNF && !existeNF) {
     const idMovNF = gerarIDMovimentacao();
 
-    sheetMov.appendRow([
+    appendRowComVerificacao_(sheetMov, [
       idMovNF,                    // ID_MOVIMENTACAO
       'NF_EVENTO',                 // TIPO_MOVIMENTACAO
       'SAÍDA',                     // NATUREZA
@@ -2279,7 +2278,7 @@ function garantirMovimentacoesNF_BV(evento, email) {
       agora,                       // TIMESTAMP
       '',                          // INCLUIDO_EM_FECHAMENTO
       'PROCESSADO'                 // STATUS
-    ]);
+    ], 'MOVIMENTACOES_FINANCEIRAS/NF_EVENTO');
   }
 
   // =========================
@@ -2288,7 +2287,7 @@ function garantirMovimentacoesNF_BV(evento, email) {
   if (Number(evento.valorBV || 0) > 0 && !existeBV) {
     const idMovBV = gerarIDMovimentacao();
 
-    sheetMov.appendRow([
+    appendRowComVerificacao_(sheetMov, [
       idMovBV,                    // ID_MOVIMENTACAO
       'BV_EVENTO',                 // TIPO_MOVIMENTACAO
       'SAÍDA',                     // NATUREZA
@@ -2305,6 +2304,6 @@ function garantirMovimentacoesNF_BV(evento, email) {
       agora,                       // TIMESTAMP
       '',                          // INCLUIDO_EM_FECHAMENTO
       'PENDENTE'                   // STATUS
-    ]);
+    ], 'MOVIMENTACOES_FINANCEIRAS/BV_EVENTO');
   }
 }

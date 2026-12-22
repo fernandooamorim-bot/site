@@ -34,7 +34,33 @@ function executarComLockFinanceiro_(nomeOperacao, fn) {
   }
 }
 
+// A:P continua sendo o contrato legado. Nunca preencher por posição nas extensões.
+function classificarMovimentoEvento_(sheet, linha) {
+  const categorias = {
+    NF_EVENTO: 'Nota fiscal', BV_EVENTO: 'BV', BV_GERADO: 'BV',
+    FOLHA_EVENTO: 'Folha de custos', RECEBIMENTO_CLIENTE: 'Recebimento',
+    COMISSAO_GERADA: 'Comissão', AJUSTE_COMISSAO_ESTORNO: 'Ajuste de comissão',
+    ESTORNO_RECEBIMENTO: 'Estorno de recebimento'
+  };
+  if (!linha[3] || !Object.prototype.hasOwnProperty.call(categorias, linha[1])) return linha;
+  const largura = sheet.getLastColumn();
+  if (largura <= 16) return linha;
+  const extras = sheet.getRange(1, 17, 1, largura - 16).getValues()[0];
+  const resultado = linha.slice();
+  extras.forEach(function (nome, i) {
+    const valor = nome === 'ORIGEM_FINANCEIRA' ? 'EVENTO'
+      : nome === 'CATEGORIA_FINANCEIRA' ? categorias[linha[1]] : '';
+    if (!valor) return;
+    while (resultado.length <= 16 + i) resultado.push('');
+    resultado[16 + i] = valor;
+  });
+  return resultado;
+}
+
 function appendRowComVerificacao_(sheet, linha, contexto) {
+  if (sheet.getName && sheet.getName() === 'MOVIMENTACOES_FINANCEIRAS') {
+    linha = classificarMovimentoEvento_(sheet, linha);
+  }
   const before = sheet.getLastRow();
   sheet.appendRow(linha);
   SpreadsheetApp.flush();
@@ -1924,7 +1950,7 @@ function listarFechamentosComissaoVendedor(idVendedor, limite) {
  * O fechamento NUNCA recalcula ou reaplica ajustes.
  * Qualquer alteração nessa regra gera DESCONTO DUPLO e PREJUÍZO.
  */
-function fecharComissaoVendedor(idVendedor, _, __, ajusteCredito, ajusteDebito, linkComprovante, ajustesDetalhados) {
+function fecharComissaoVendedor(idVendedor, _, __, ajusteCredito, ajusteDebito, linkComprovante, ajustesDetalhados, parcelaBanda) {
   exigirAcao('comissao:fechar');
   let etapa = 'inicio';
   const logPrefix = '[FECHAMENTO_COMISSAO][idVendedor=' + String(idVendedor) + '] ';
@@ -1932,7 +1958,7 @@ function fecharComissaoVendedor(idVendedor, _, __, ajusteCredito, ajusteDebito, 
   let lock = null;
   try {
   log('Iniciando fechamento');
-  lock = LockService.getDocumentLock();
+  lock = LockService.getDocumentLock() || LockService.getScriptLock();
   if (!lock.tryLock(30000)) {
     throw new Error('Não foi possível obter lock para fechamento de comissão');
   }
@@ -2010,6 +2036,10 @@ function fecharComissaoVendedor(idVendedor, _, __, ajusteCredito, ajusteDebito, 
   );
 
   const ajustesDetalhadosNorm = normalizarAjustesDetalhadosFechamento_(ajustesDetalhados);
+  if (parcelaBanda && linkComprovante && !/^https:\/\/[^\s<>"]{1,1024}$/i.test(String(linkComprovante).trim())) {
+    throw new Error('Informe um comprovante HTTPS válido.');
+  }
+  const vinculoBanda = prepararFechamentoBanda_(idVendedor, parcelaBanda, ajustesDetalhadosNorm, movData, ajusteCredito);
   const somaAjustesDetalhados = somarAjustesDetalhadosFechamento_(ajustesDetalhadosNorm);
   const ajusteCreditoNum = ajustesDetalhadosNorm.length
     ? somaAjustesDetalhados.totalCredito
@@ -2040,11 +2070,15 @@ function fecharComissaoVendedor(idVendedor, _, __, ajusteCredito, ajusteDebito, 
     valorFinalEvento: Number((e.valorComissao + (e.ajusteComissao || 0)).toFixed(2))
   }));
 
+  const dataFechamento = new Date();
+  const adicionaisBanda = adicionaisFechamentoBanda_(vinculoBanda, ajustesDetalhadosNorm,
+    idVendedor, vendedor.nome, dataBanda_(dataFechamento), idFechamento, ajusteCreditoNum);
   const snapshotJson = JSON.stringify({
     idFechamento,
+    adicionaisBanda: adicionaisBanda.length ? adicionaisBanda : undefined,
     idVendedor,
     vendedor: vendedor.nome,
-    dataFechamento: new Date(),
+    dataFechamento,
     comissoes: snapshotComissoes,
     ajustesEstorno: ajustesEstorno.map(a => ({
       idEvento: a.idEvento,
@@ -2055,6 +2089,7 @@ function fecharComissaoVendedor(idVendedor, _, __, ajusteCredito, ajusteDebito, 
     totalComissoes: total,
     ajusteCredito: ajusteCreditoNum,
     ajusteDebito: ajusteDebitoNum,
+    parcelaBanda: parcelaBanda || undefined,
     ajustesDetalhados: ajustesDetalhadosNorm,
     linkComprovante: String(linkComprovante || '').trim(),
     valorFinal: valorFinal
@@ -2076,7 +2111,7 @@ function fecharComissaoVendedor(idVendedor, _, __, ajusteCredito, ajusteDebito, 
     descricaoAjusteFechamento,
     valorFinal,
     'CONFIRMADO',
-    new Date(),
+    dataFechamento,
     usuario,
     String(linkComprovante || '').trim(),
     '',
@@ -2140,6 +2175,14 @@ function fecharComissaoVendedor(idVendedor, _, __, ajusteCredito, ajusteDebito, 
   let linkPdf = '';
   let pdfGerado = false;
   let mensagemPdf = '';
+  if (vinculoBanda && vinculoBanda.item) {
+    etapa = 'baixar_despesa';
+    pagarBanda_(vinculoBanda.base, vinculoBanda.item, dataBanda_(linhaFechamento[12]), String(linkComprovante || '').trim(), idFechamento);
+  }
+  if (adicionaisBanda.length) {
+    etapa = 'baixar_adicionais';
+    baixarAdicionaisBanda_(vinculoBanda.base, adicionaisBanda, String(linkComprovante || '').trim());
+  }
   etapa = 'gerar_pdf';
   try {
     linkPdf = gerarPdfFechamentoComissao(idFechamento);
