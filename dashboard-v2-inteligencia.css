@@ -33,3 +33,6 @@
 .reading-hero small{font-size:.7rem}.reading-hero p,.reading-card p,.premise-card{font-size:.78rem}.reading-card strong{font-size:.9rem}.reading-card header span{font-size:.68rem}
 
 @media(max-width:720px){.executive-workspace .section-kicker{font-size:.62rem}.workspace-tab{font-size:.78rem}.business-pulse small,.business-pulse span{font-size:.7rem}}
+
+.overview-kpis .executive-kpi small{flex-wrap:wrap}
+@media(min-width:1101px){.overview-kpis{grid-template-columns:repeat(5,minmax(0,1fr))}}
