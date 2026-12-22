@@ -212,7 +212,8 @@ function pagarBanda_(base, item, data, link, fechamento) {
   movimento.ORIGEM_FINANCEIRA = 'BANDA';
   movimento.CATEGORIA_FINANCEIRA = item.categoria;
   movimento.ID_DESPESA_ORIGEM = item.id;
-  movimento.COMPETENCIA_DESPESA = item.chave.split(':')[1];
+  // Data real para ordenar e filtrar por mês no Sheets, sem conversão regional de texto.
+  if (usaMov) movimento.COMPETENCIA_DESPESA = normalizarData(item.chave.split(':')[1] + '-01');
   appendRowComVerificacao_(base.livro, headers.map(k => movimento[k] || ''),'DESPESA_BANDA');
   base.pagos.set(item.chave,{pagamento:data,valor:item.valor,fechamento,link,categoria:item.categoria});
   bvObrigacaoInvalidarCachesFinanceiros_();

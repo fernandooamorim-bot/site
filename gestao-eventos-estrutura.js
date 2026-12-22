@@ -382,7 +382,7 @@ function criarAbaMovimentacoesFinanceiras(ss) {
   sheet.setColumnWidth(18, 240);
   sheet.setColumnWidth(19, 340);
   sheet.setColumnWidth(20, 220);
-  sheet.getRange('T2:T').setNumberFormat('@');
+  sheet.getRange('T2:T').setNumberFormat('yyyy-mm');
 }
 
 /**
