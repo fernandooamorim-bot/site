@@ -79,6 +79,8 @@
     text('intelCashNowSub', `${money(summary.recebido)} recebido − ${money(summary.custosProcessados)} processado`);
     text('intelNetContract', money(summary.contratoLiquidoProjetado));
     text('intelNetMargin', `Margem econômica estimada: ${pct(summary.margemProjetada)}`);
+    const netReceipts = num(summary.recebido) + num(summary.aReceber) - num(summary.custoTotalProjetado);
+    text('intelNetReceipts', money(netReceipts));
     text('intelFutureNet', money(summary.saldoFuturoLiquido));
     text('intelFutureNetSub', `${money(summary.aReceber)} a receber − ${money(summary.custosRestantes)} em custos restantes`);
     text('intelExecution', `${num(summary.realizados)} / ${num(summary.eventos)}`);
