@@ -1476,6 +1476,8 @@
   </style>
   <link rel="stylesheet" href="header-profile.css?v=20260728c"/>
   <script src="header-profile.js?v=20260728c" defer></script>
+<link rel="stylesheet" href="despesas-banda.css">
+<script src="despesas-banda.js?v=2" defer></script>
 </head>
 <body>
   <!-- Global Header -->
@@ -1524,6 +1526,9 @@
   <button data-mode="obrigacao">
     <i class="mode-icon" data-lucide="arrow-right-left"></i>
     <span>Saídas</span>
+  </button>
+  <button data-mode="banda" style="display:none">
+    <i class="mode-icon" data-lucide="wallet"></i><span>Despesas da Banda</span>
   </button>
   <button data-mode="fiscalizacao">
     <i class="mode-icon" data-lucide="shield-check"></i>
@@ -1713,6 +1718,7 @@ const MODE_LABELS = {
   estorno: 'Estorno',
   comissao: 'Comissão',
   obrigacao: 'Saídas',
+  banda: 'Despesas da Banda',
   fiscalizacao: 'Fiscalização'
 };
 
@@ -1873,6 +1879,7 @@ function obterNomeParceiroBV_(fonte) {
 }
 
 function aplicarPermissoesTelaFinanceira() {
+  if (ehProprietario_()) document.querySelector('button[data-mode="banda"]').style.display = '';
   const btnPixAutomatico = document.querySelector('.intent button[data-mode=\"pixautomatico\"]');
   if (btnPixAutomatico && !ehProprietario_()) btnPixAutomatico.style.display = 'none';
 
@@ -1998,7 +2005,7 @@ function possuiDadosNaoProcessadosNoModoAtual_() {
   }
 
   if (modoAtual === 'comissao') {
-    return campoTextoPreenchido_('linkPagamento') || inputTemArquivoSelecionado_('fileComprovanteFechamento') || (ajustesDetalhadosComissao || []).length > 0 || checkboxMarcado_('confirmarFechamento');
+    return campoTextoPreenchido_('parcelaBanda') || campoTextoPreenchido_('linkPagamento') || inputTemArquivoSelecionado_('fileComprovanteFechamento') || (ajustesDetalhadosComissao || []).length > 0 || checkboxMarcado_('confirmarFechamento');
   }
 
   return false;
@@ -2145,6 +2152,7 @@ async function aplicarRotaInicialFinanceira_() {
     const acaoRaw = String(qs.get('acao') || '').trim().toLowerCase();
     const idEvento = String(qs.get('idEvento') || '').trim();
 
+    if (modoRaw === 'banda' && ehProprietario_()) { ativarModoCentral_('banda'); return true; }
     const modo = ['recebimento', 'estorno', 'comissao', 'obrigacao', 'fiscalizacao'].includes(modoRaw)
       ? modoRaw
       : (acaoRaw === 'bv' || acaoRaw === 'folha' ? 'obrigacao' : '');
@@ -2217,6 +2225,7 @@ function render(){
   if(mode === 'estorno') renderEstorno();
   if(mode === 'comissao') renderComissao();
   if(mode === 'obrigacao') renderObrigacao();
+  if(mode === 'banda' && ehProprietario_()) DespesasBanda.abrir(form,resumo);
   if(mode === 'fiscalizacao') renderFiscalizacao();
 }
 function renderEstorno(){
@@ -2566,7 +2575,8 @@ function renderComissao(){
         <h4>Ajustes</h4>
         <span class="commission-optional">Opcional</span>
       </div>
-      <p class="commission-section-copy">Adicione créditos ou débitos somente quando necessário.</p>
+      <p class="commission-section-copy">Cada crédito manual vira uma despesa da banda ao confirmar. Se escolher uma parcela abaixo, não repita o valor como crédito.</p>
+      <div id="vinculoBanda"></div>
       <div id="ajustesDetalhadosComissao"></div>
       <button type="button" class="btn secondary" onclick="adicionarAjusteDetalhadoComissao_()">+ Adicionar ajuste</button>
 
@@ -2622,6 +2632,7 @@ function renderComissao(){
       const novo = vendedoresCache.find(v=>v.id==sel.value);
       if (!prepararTrocaVendedor_(novo)) { sel.value = vendedorSelecionado?.id || ''; return; }
       vendedorSelecionado = novo;
+      DespesasBanda.comissao(novo);
       historicoFechamentosVendedorCarregado_ = '';
       if (vendedorSelecionado) {
         carregarResumoVendedor();
@@ -2705,6 +2716,7 @@ function recalcularTotaisAjustesDetalhadosComissao_() {
     else totalCredito += valor;
   });
 
+  totalCredito += DespesasBanda.valorSelecionado();
   const ajCred = document.getElementById('ajCredito');
   const ajDeb = document.getElementById('ajDebito');
   if (ajCred) ajCred.value = totalCredito.toFixed(2);
@@ -4713,6 +4725,7 @@ function buscarVendedor(q){
       d.onclick = ()=>{
         if (!prepararTrocaVendedor_(v)) return;
         vendedorSelecionado = v;
+        DespesasBanda.comissao(v);
         box.innerHTML = '';
         carregarResumoVendedor();
       };
@@ -4907,7 +4920,7 @@ function carregarResumoVendedor(){
         ${alertaAjusteHtml}
         <div id="resumoLiquidoComissao" style="margin-top:10px"></div>
         <div class="muted">
-          Nenhuma comissão nova pendente, porém o fechamento possui ajustes a serem aplicados.
+          ${existeAjuste ? 'Há ajustes de estorno a aplicar.' : 'Nenhuma comissão ou ajuste pendente.'}
         </div>
       `;
       atualizarResumoLiquidoComissao_();
@@ -5137,6 +5150,22 @@ function aoAlternarHistoricoFechamentos_(details) {
   carregarHistoricoFechamentos_(false);
 }
 
+async function emitirSegundaViaComissao_(botao) {
+  if (botao.disabled || !confirm('Gerar outra via do PDF e atualizar o link no histórico? Os lançamentos permanecerão iguais.')) return;
+  botao.disabled = true;
+  botao.textContent = 'Gerando PDF…';
+  try {
+    const resultado = await Auth.apiCall('regerarPdfFechamentoComissao', {idFechamento:botao.dataset.fechamento});
+    if (!resultado?.sucesso || !normalizarLinkHttpSeguro_(resultado.linkPdf)) throw new Error('Não foi possível gerar a segunda via.');
+    if (botao.isConnected) carregarHistoricoFechamentos_(true);
+  } catch (erro) {
+    tratarErroApi(erro);
+  } finally {
+    botao.disabled = false;
+    botao.textContent = 'Gerar segunda via';
+  }
+}
+
 function carregarHistoricoFechamentos_(forcar) {
   const box = document.getElementById('historicoFechamentosConteudo');
   if (!box || !vendedorSelecionado) return;
@@ -5179,6 +5208,7 @@ function carregarHistoricoFechamentos_(forcar) {
             </div>
             <div class="ch-actions">
               ${linkPdf ? `<a class="ch-btn" href="${escaparAttr_(linkPdf)}" target="_blank" rel="noopener noreferrer">📄 Abrir PDF</a>` : '<span class="muted">PDF indisponível</span>'}
+              ${status === 'CONFIRMADO' && item.idFechamento ? `<button type="button" class="ch-btn" data-fechamento="${escaparAttr_(String(item.idFechamento))}" onclick="emitirSegundaViaComissao_(this)">${linkPdf ? 'Gerar segunda via' : 'Gerar PDF'}</button>` : ''}
               ${linkComprovante ? `<a class="ch-btn" href="${escaparAttr_(linkComprovante)}" target="_blank" rel="noopener noreferrer">🧾 Comprovante do pagamento</a>` : '<span class="muted">Sem comprovante</span>'}
             </div>
           </article>`;
@@ -5865,6 +5895,7 @@ async function executarFechamentoV2(){
 
   Auth.apiCall('fecharComissaoVendedor', {
     idVendedor: payload.idVendedor,
+    parcelaBanda: document.getElementById('parcelaBanda')?.value || '',
     ajusteCredito: payload.ajusteCredito,
     ajusteDebito: payload.ajusteDebito,
     linkComprovante: payload.linkComprovante,
@@ -5883,6 +5914,10 @@ async function executarFechamentoV2(){
 
     consumirOperationKey('fechamento');
     resetFechamentoForm();
+    historicoFechamentosVendedorCarregado_ = '';
+    DespesasBanda.comissao(vendedorSelecionado);
+    carregarResumoVendedor();
+    if (document.getElementById('historicoFechamentosComissao')?.open) carregarHistoricoFechamentos_(true);
     if (resp.pdfGerado === false && resp.idFechamento) {
       alert((resp.mensagem || 'Fechamento confirmado, PDF pendente') + '\\nTentando regenerar PDF...');
       showLoading('Regenerando PDF do fechamento...');

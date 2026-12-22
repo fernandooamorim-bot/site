@@ -15,8 +15,10 @@
   <link rel="stylesheet" href="dashboard-v2.css?v=20260831a">
   <link rel="stylesheet" href="dashboard-v2-inteligencia.css?v=20261222recebimento">
   <script src="auth.js"></script>
-  <script src="dashboard-v2.js?v=20261222margem" defer></script>
-  <script src="dashboard-v2-inteligencia.js?v=20261222margem" defer></script>
+  <script src="dashboard-v2.js?v=20261222gestao2" defer></script>
+  <script src="dashboard-v2-inteligencia.js?v=20261222gestao2" defer></script>
+  <link rel="stylesheet" href="dashboard-saidas.css?v=gestao2">
+  <script src="dashboard-saidas.js?v=gestao2" defer></script>
 </head>
 <body>
   <div class="app-shell">
@@ -77,6 +79,7 @@
           <button type="button" class="workspace-tab" role="tab" aria-selected="false" data-dashboard-tab="recebimentos">Recebimentos</button>
           <button type="button" class="workspace-tab" role="tab" aria-selected="false" data-dashboard-tab="custos">Custos e folha</button>
           <button type="button" class="workspace-tab" role="tab" aria-selected="false" data-dashboard-tab="comissoes">Comissões</button>
+          <button type="button" class="workspace-tab" role="tab" aria-selected="false" data-dashboard-tab="banda" aria-controls="visaoBanda" hidden>Gestão da Banda</button>
           <button type="button" class="workspace-tab" role="tab" aria-selected="false" data-dashboard-tab="previsibilidade">Previsibilidade</button>
           <button type="button" class="workspace-tab" role="tab" aria-selected="false" data-dashboard-tab="auditoria">Auditoria</button>
           <button type="button" class="workspace-tab" role="tab" aria-selected="false" data-dashboard-tab="leitura">Leitura executiva</button>
@@ -126,6 +129,8 @@
           <div class="executive-kpis compact"><article class="executive-kpi"><small>Comissão comprometida</small><strong id="intelCommissionExpected">—</strong><p>Snapshot ou valor já gerado, o que for maior</p></article><article class="executive-kpi"><small>Comissão processada <span class="data-badge real">REAL</span></small><strong id="intelCommissionPaid">—</strong><p id="intelCommissionPaidRate">—</p></article><article class="executive-kpi"><small>Comissão ainda necessária</small><strong id="intelCommissionOpen">—</strong><p>Reserva para os próximos fechamentos</p></article><article class="executive-kpi dark"><small>Taxa sobre contratos</small><strong id="intelCommissionRate">—</strong><p>Compromisso total / contratado</p></article></div>
           <div class="workspace-grid split-65"><article class="workspace-card"><div class="workspace-card-head"><div><h3>Comissão por mês do evento</h3><p>Comprometida, processada e ainda necessária.</p></div></div><div class="commission-months" id="intelCommissionMonths"></div></article><article class="workspace-card"><div class="workspace-card-head"><div><h3>Compromisso por vendedor</h3><p>Ranking detalhado da carteira selecionada.</p></div></div><div class="intel-ranking" id="intelCommissionSellers"></div></article></div>
         </div>
+
+        <div class="workspace-panel" id="visaoBanda" role="tabpanel" data-dashboard-panel="banda" aria-live="polite" hidden></div>
 
         <div class="workspace-panel" role="tabpanel" data-dashboard-panel="previsibilidade" hidden>
           <div class="executive-kpis compact"><article class="executive-kpi"><small>Receita futura bruta</small><strong id="intelFutureGross">—</strong><p>Saldo contratual a receber</p></article><article class="executive-kpi"><small>Custos futuros</small><strong id="intelFutureCosts">—</strong><p>Compromissos e estimativas restantes</p></article><article class="executive-kpi dark"><small>Receita futura líquida</small><strong id="intelFutureLiquid">—</strong><p>A receber menos custos futuros</p></article><article class="executive-kpi"><small>Folha futura estimada</small><strong id="intelFutureFolha">—</strong><p id="intelFutureFolhaSub">—</p></article></div>

@@ -544,6 +544,8 @@
   </style>
   <link rel="stylesheet" href="header-profile.css?v=20260728c"/>
   <script src="header-profile.js?v=20260728c" defer></script>
+  <link rel="stylesheet" href="dashboard-saidas.css?v=gestao2">
+  <script src="dashboard-saidas.js?v=gestao2" defer></script>
 </head>
 <body>
   <div class="header">
@@ -794,6 +796,17 @@
           <div id="auditoriaTop5" class="auditoria-top5 hidden"></div>
         </div>
       </div>
+
+      <details class="card card-collapse hidden" id="gestaoBanda" style="grid-column:1/-1">
+        <summary>
+          <div>
+            <div class="card-collapse-ttl"><i data-lucide="wallet"></i><span>Gestão Financeira da Banda</span></div>
+            <div class="card-collapse-sub">Resultado operacional, investimentos e compromissos da banda</div>
+          </div>
+          <i data-lucide="chevron-down"></i>
+        </summary>
+        <div id="visaoBanda" aria-live="polite"></div>
+      </details>
 
       <div class="section-label">Planejamento futuro</div>
       <div class="card" id="cardFormacaoAgendaFutura" style="grid-column:1/-1">
@@ -1907,6 +1920,7 @@
       show('cardRiscos', !comercial);
       show('cardFunil', !comercial);
       show('cardAuditoriaComercial', comercial);
+      show('gestaoBanda', proprietario);
       show('cardTicketMedio', proprietario);
       show('cardFormacaoAgendaFutura', podeVerFormacaoAgendaFutura_());
       show('execucaoSectionLabel', proprietario);
@@ -2300,6 +2314,7 @@
       renderMensal(mensal);
       renderMensalHibrido(visaoMensal);
       renderResultadoMensal(visaoMensal);
+      if (ehProprietario()) window.SaidasAgenda?.configurar(d, getAnoSelecionado(), mesSelecionado);
       renderFunil(funil);
       renderRiscos(riscos, modoMensal);
       renderVendedores(vendedores);
