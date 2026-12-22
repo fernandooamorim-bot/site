@@ -98,3 +98,32 @@ test('validação de valor, data e permissão no servidor', () => {
   assert.throws(()=>c.alterarBanda_(cadastro),/restrito/);
   assert.throws(()=>c.consultarBanda_('2024'),/restrito/);
 });
+
+test('caixa considera a data do fechamento, estornos e apenas pagamentos processados', () => {
+  const c = ambienteDespesasTeste();
+  c.fechamentos.linhas[0] = ['ID_FECHAMENTO','STATUS','DATA_GERACAO'];
+  c.fechamentos.appendRow(['F','CONFIRMADO','2025-01-03']);
+  const movimento = (tipo, valor, status = 'PROCESSADO') => {
+    const comissao = tipo === 'COMISSAO_GERADA';
+    const natureza = tipo === 'RECEBIMENTO_CLIENTE' ? 'ENTRADA' : 'SAÍDA';
+    c.livro.appendRow(['MOV',tipo,natureza,'E','Teste',comissao ? '2024-12-17' : '2025-01-03',
+      valor,'','','','','','','',comissao ? 'F' : '',status]);
+  };
+  movimento('COMISSAO_GERADA',10);
+  movimento('RECEBIMENTO_CLIENTE',200);
+  movimento('ESTORNO_RECEBIMENTO',20);
+  movimento('BV_EVENTO',3);
+  movimento('FOLHA_EVENTO',12);
+  movimento('NF_EVENTO',5);
+  movimento('NF_EVENTO',5,'CANCELADO');
+  movimento('BV_EVENTO',3,'PENDENTE');
+  c.alterarBanda_({...cadastro, categoria:'Equipamentos', mensal:'0', vendedor:''});
+  c.alterarBanda_({operacao:'pagar', chave:cadastro.operationKey + ':2024-01', data:'2025-01-03'});
+  assert.equal(c.consultarBanda_('2024',true).fluxo[12].saidas,0);
+  const jan = c.consultarBanda_('2025',true).fluxo[1];
+  assert.equal(jan.entradasLiquidas,180);
+  assert.equal(jan.saidas,72.25);
+  assert.equal(jan.caixaLiquido,107.75);
+  assert.equal(jan.nfQtd,1);
+  assert.equal(jan.bvQtd,1);
+});

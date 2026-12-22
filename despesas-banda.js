@@ -44,19 +44,33 @@ function lerBanda_(movimentos) {
   const status = colunas.indexOf('STATUS');
   const id = colunas.indexOf('ID_MOVIMENTACAO');
   const data = colunas.indexOf('DATA_MOVIMENTACAO');
+  const valor = colunas.indexOf('VALOR');
   const link = colunas.indexOf('LINK_COMPROVANTE');
   const fechamento = colunas.indexOf('INCLUIDO_EM_FECHAMENTO');
-  if ([tipo,status,id,data,link,fechamento].includes(-1)) throw new Error('Confira os cabeçalhos do livro financeiro.');
+  if ([tipo,status,id,data,valor,link,fechamento].includes(-1)) throw new Error('Confira os cabeçalhos do livro financeiro.');
   for (const row of dados) {
     if (row[tipo] !== 'DESPESA_BANDA' || row[status] !== 'PROCESSADO') continue;
     pagos.set(String(row[id]).slice(3), {
-      pagamento: dataBanda_(normalizarData(row[data])), link: String(row[link] || ''), fechamento: String(row[fechamento] || '')
+      valor:dashboardV2Numero_(row[valor]), pagamento: dataBanda_(normalizarData(row[data])), link: String(row[link] || ''), fechamento: String(row[fechamento] || '')
     });
   }
   return { ss, aba, regras, livro, dados, pagos };
 }
 
-function consultarBanda_(ano) {
+// A comissão nasce no recebimento, mas a saída ocorre no fechamento.
+function datasPagamentoComissoesBanda_(ss) {
+  const linhas = linhasBanda_(ss.getSheetByName('FECHAMENTOS_COMISSAO'));
+  const indice = dashboardV2Indice_(linhas[0]);
+  const datas = new Map();
+  for (const linha of linhas.slice(1)) {
+    const id = linha[indice('ID_FECHAMENTO')];
+    const data = dashboardV2Data_(linha[indice('DATA_GERACAO')]);
+    if (id && data && linha[indice('STATUS')] === 'CONFIRMADO') datas.set(id, data);
+  }
+  return datas;
+}
+
+function consultarBanda_(ano, dashboard) {
   exigirPerfilProprietario_();
   if (!/^(19|20)\d{2}$/.test(ano)) throw new Error('Ano inválido.');
   const base = lerBanda_();
@@ -75,7 +89,19 @@ function consultarBanda_(ano) {
       if (parcela) itens.push({...parcela, ...pago});
     }
   }
-  const fluxo = dashboardV2LivroInteligencia_(base.dados, Number(ano)).mensal;
+  const datas = dashboard ? datasPagamentoComissoesBanda_(base.ss) : undefined;
+  const fluxo = dashboardV2LivroInteligencia_(base.dados, Number(ano), datas).mensal;
+  if (dashboard) {
+    const anos = new Set([Number(ano)]);
+    for (const regra of base.regras.values()) {
+      const primeiro = Number(regra.inicio.slice(0,4));
+      const ultimo = regra.mensal ? Number((regra.fim || dataBanda_(new Date())).slice(0,4)) : primeiro;
+      for (let y = primeiro; y <= Math.max(primeiro,ultimo); y++) anos.add(y);
+      if (regra.mensal && !regra.fim) anos.add(Number(ano) + 1);
+    }
+    for (const pago of base.pagos.values()) anos.add(Number(pago.pagamento.slice(0,4)));
+    return { sucesso:true, ano:Number(ano), anos:[...anos], fluxo, itens };
+  }
   return { sucesso:true, categorias:categoriasBanda_, itens, fluxo, hoje:dataBanda_(new Date()) };
 }
 

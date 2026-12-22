@@ -28,7 +28,7 @@ function dashboardV2BucketCusto_() {
   return { processado: 0, pendente: 0, quantidadeProcessada: 0, quantidadePendente: 0 };
 }
 
-function dashboardV2LivroInteligencia_(movimentos, ano) {
+function dashboardV2LivroInteligencia_(movimentos, ano, datasFechamento) {
   const porEvento = {};
   const mensal = {};
   for (let mes = 1; mes <= 12; mes++) {
@@ -37,7 +37,8 @@ function dashboardV2LivroInteligencia_(movimentos, ano) {
   if (!Array.isArray(movimentos) || movimentos.length < 2) return { porEvento: porEvento, mensal: mensal };
   const m = dashboardV2Indice_(movimentos[0]);
   // No pagamento conjunto, comissão e despesa saem no mesmo dia.
-  const datasConjuntas = new Map();
+  const datasConjuntas = new Map(datasFechamento || []);
+  const campos = {COMISSAO_GERADA:'comissao', BV_EVENTO:'bv', NF_EVENTO:'nf', FOLHA_EVENTO:'folha'};
   for (const row of movimentos) {
     if (row[m('TIPO_MOVIMENTACAO')] === 'DESPESA_BANDA' && row[m('STATUS')] === 'PROCESSADO' && row[m('INCLUIDO_EM_FECHAMENTO')]) {
       datasConjuntas.set(row[m('INCLUIDO_EM_FECHAMENTO')], row[m('DATA_MOVIMENTACAO')]);
@@ -79,6 +80,8 @@ function dashboardV2LivroInteligencia_(movimentos, ano) {
     if (!data || data.getFullYear() !== Number(ano) || !processado) continue;
     const mes = data.getMonth() + 1;
     const fluxo = mensal[mes];
+    const campo = campos[tipo];
+    if (campo) fluxo[campo + 'Qtd'] = (fluxo[campo + 'Qtd'] || 0) + 1;
     if (tipo === 'RECEBIMENTO_CLIENTE') fluxo.recebimentos += valor;
     else if (tipo === 'ESTORNO_RECEBIMENTO') fluxo.estornos += valor;
     else if (tipo === 'COMISSAO_GERADA') fluxo.comissao += valor;

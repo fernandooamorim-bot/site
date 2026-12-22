@@ -719,7 +719,7 @@ if (action === 'obterFormacaoAgendaFutura') {
   return json(obterFormacaoAgendaFutura(params));
 }
 
-if (action === 'consultarDespesasBanda') return json(consultarBanda_(params.ano));
+if (action === 'consultarDespesasBanda') return json(consultarBanda_(params.ano, params.dashboard === '1'));
 if (action === 'alterarDespesaBanda') return json(alterarBanda_(params));
 
 if (action === 'obterDashboardGestaoV2') {
