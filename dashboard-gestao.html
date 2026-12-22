@@ -1,6 +1,8 @@
 <!DOCTYPE html>
 <html lang="pt-BR">
 <head>
+  <link rel="stylesheet" href="despesas-banda.css">
+  <script src="despesas-banda.js" defer></script>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
   <meta name="theme-color" content="#0f1a2e"/>
@@ -594,6 +596,7 @@
       <div class="kpi result-positive" id="kpiResultadoCard"><div class="lbl-row"><div class="lbl" id="kLblNF">Resultado</div><span class="info-dot tiny aud-tip" id="kTipNF" data-tip="Resultado financeiro do recorte: recebido menos saídas processadas.">i</span></div><div class="val" id="kNF">R$ 0,00</div><div class="sub" id="kNFPend">recebido - saídas</div></div>
       <div class="kpi" id="kpiAlertasCard"><div class="lbl-row"><div class="lbl" id="kLblRiscos">Alertas</div><span class="info-dot tiny aud-tip" id="kTipRiscos" data-tip="Quantidade de alertas críticos que precisam de atenção financeira no recorte. O detalhe completo fica em Riscos Prioritários.">i</span></div><div class="val" id="kRiscos">0</div><div class="sub" id="kSubRiscos">alertas críticos</div></div>
     </div>
+    <section id="painelBanda" hidden></section>
     <div class="section-label hidden" id="execucaoSectionLabel">Execução e previsibilidade</div>
     <div class="kpis-secondary hidden" id="kpisExecucaoRow">
       <div class="kpi soft-ok">
@@ -2187,6 +2190,7 @@
     }
 
     function renderDashboard() {
+      if (ehProprietario()) DespesasBanda.painel(getAnoSelecionado(),getMesSelecionado());
       const d = dashboardData || {};
       const r = d.resumo || {};
       const ev = r.eventos || {};

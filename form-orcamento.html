@@ -234,9 +234,36 @@
     .consulta-data[hidden], .consulta-data .btn[hidden] { display: none; }
     .consulta-data h2 { margin: 0; font-size: 14px; color: #1e3a5f; }
     .consulta-data p, .consulta-data ul { margin: 5px 0; }
+    #consultaDataStatus:empty { display: none; }
     .consulta-data ul { padding-left: 18px; }
     #consultaDataResultados { display: grid; gap: 8px; }
     .consulta-data .btn { margin-top: 8px; }
+
+    .consulta-contato {
+      padding: 8px 10px;
+      border-left: 3px solid #2563eb;
+      border-radius: 6px;
+      background: #eff6ff;
+    }
+
+    .consulta-contato li { margin: 4px 0; }
+    .consulta-contato ul:empty { display: none; }
+    .consulta-contato li .btn { margin: 0 0 0 8px; }
+    .consulta-carregando::before {
+      content: '';
+      display: inline-block;
+      width: .85em;
+      height: .85em;
+      margin-right: .5em;
+      border: 2px solid #bfdbfe;
+      border-top-color: #1e40af;
+      border-radius: 50%;
+      vertical-align: -.12em;
+      animation: consulta-giro .8s linear infinite;
+    }
+
+    @keyframes consulta-giro { to { transform: rotate(1turn); } }
+    @media (prefers-reduced-motion: reduce) { .consulta-carregando::before { animation: none; } }
 
     .orcamento-revisao .form-grid > :not(.consulta-data-campo):not(.consulta-data),
     .orcamento-revisao #statusMsg,
@@ -873,7 +900,7 @@
   </style>
   <link rel="stylesheet" href="header-profile.css?v=20260728c"/>
   <script src="header-profile.js?v=20260728c" defer></script>
-  <script src="orcamento-consulta-data.js?v=1" defer></script>
+  <script src="orcamento-consulta-data.js?v=3" defer></script>
 </head>
 <body>
   <div class="global-header">
@@ -916,7 +943,7 @@
           </div>
           <div class="field">
             <label for="telefone">Telefone (WhatsApp)</label>
-            <input id="telefone" type="text" inputmode="numeric" autocomplete="tel" maxlength="16" placeholder="Ex.: (85) 99999-9999">
+            <input id="telefone" type="text" inputmode="numeric" autocomplete="tel" maxlength="22" placeholder="Ex.: (85) 99999-9999">
           </div>
           <div class="field consulta-data-campo">
             <label for="dataEvento">Data do evento</label>
@@ -931,6 +958,11 @@
             aria-labelledby="consultaDataTitulo" hidden>
             <h2 id="consultaDataTitulo">Agenda e propostas nesta data</h2>
             <p id="consultaDataStatus" role="status"></p>
+            <div class="consulta-contato" id="consultaContato" hidden>
+              <p id="consultaContatoStatus" role="status"></p>
+              <ul id="consultaContatoResultados"></ul>
+              <button id="btnConsultaContatoTentar" class="btn" type="button" hidden>Verificar contato novamente</button>
+            </div>
             <div id="consultaDataResultados"></div>
             <div>
               <button class="btn" id="btnConsultaDataTentar" type="button" hidden>Tentar novamente</button>
@@ -1048,7 +1080,7 @@
             Verificar vínculos
           </button>
         </div>
-        <div class="history-state" id="historyState">Abra esta seção para carregar as propostas.</div>
+        <div class="history-state" id="historyState" role="status">Abra esta seção para carregar as propostas.</div>
         <div class="history-list" id="historyList"></div>
         <div class="history-pagination" id="historyPagination">
           <button class="btn" id="btnHistoryPrev" type="button">
@@ -1216,7 +1248,7 @@
     }
 
     function formatarTelefoneMascara_(v) {
-      const d = apenasDigitos_(v).slice(0, 11);
+      const d = (OrcamentoConsultaData.normalizarTelefone(v) || apenasDigitos_(v)).slice(0, 11);
       if (d.length <= 2) return d ? `(${d}` : '';
       if (d.length <= 6) return `(${d.slice(0,2)}) ${d.slice(2)}`;
       if (d.length <= 10) return `(${d.slice(0,2)}) ${d.slice(2,6)}-${d.slice(6)}`;
@@ -1486,6 +1518,7 @@
       const list = document.getElementById('historyList');
       const state = document.getElementById('historyState');
       if (!list || !state) return;
+      state.classList.remove('consulta-carregando');
       const dados = Array.isArray(itens) ? itens : [];
       if (!dados.length) {
         list.innerHTML = '';
@@ -1749,6 +1782,7 @@
 
       state.style.display = 'block';
       state.textContent = 'Carregando propostas…';
+      state.classList.add('consulta-carregando');
       refresh.disabled = true;
       try {
         const resp = await Auth.apiCall('listarOrcamentosInternos', {
@@ -1772,6 +1806,7 @@
       } catch (_) {
         if (requisicao !== historyRequest_) return;
         state.style.display = 'block';
+        state.classList.remove('consulta-carregando');
         state.textContent = 'Não foi possível carregar as propostas agora. Toque em Atualizar para tentar novamente.';
         atualizarPaginacaoHistorico_(historyTotal_);
       } finally {
@@ -1990,8 +2025,24 @@
           consultar: function (dataEvento) {
             return Auth.apiCall('consultarContextoDataOrcamento', { dataEvento });
           },
-          abrirHistorico: function (data) {
-            historySearch.value = '';
+          contato: orcamentoSomenteConsulta_ ? null : {
+            nome: document.getElementById('nome'),
+            telefone: tel,
+            painel: document.getElementById('consultaContato'),
+            status: document.getElementById('consultaContatoStatus'),
+            resultados: document.getElementById('consultaContatoResultados'),
+            tentar: document.getElementById('btnConsultaContatoTentar'),
+            listar: function (dataEvento, offset) {
+              return Auth.apiCall('listarOrcamentosInternos', {
+                dataEvento,
+                offset,
+                limite: HISTORY_BATCH_SIZE_,
+                ordenacao: 'recentes'
+              });
+            }
+          },
+          abrirHistorico: function (data, numero = '') {
+            historySearch.value = numero;
             historyDate.value = data;
             historyCard.dataset.loaded = '1';
             historyCard.open = true;

@@ -1476,6 +1476,8 @@
   </style>
   <link rel="stylesheet" href="header-profile.css?v=20260728c"/>
   <script src="header-profile.js?v=20260728c" defer></script>
+<link rel="stylesheet" href="despesas-banda.css">
+<script src="despesas-banda.js" defer></script>
 </head>
 <body>
   <!-- Global Header -->
@@ -1524,6 +1526,9 @@
   <button data-mode="obrigacao">
     <i class="mode-icon" data-lucide="arrow-right-left"></i>
     <span>Saídas</span>
+  </button>
+  <button data-mode="banda" style="display:none">
+    <i class="mode-icon" data-lucide="wallet"></i><span>Despesas da Banda</span>
   </button>
   <button data-mode="fiscalizacao">
     <i class="mode-icon" data-lucide="shield-check"></i>
@@ -1713,6 +1718,7 @@ const MODE_LABELS = {
   estorno: 'Estorno',
   comissao: 'Comissão',
   obrigacao: 'Saídas',
+  banda: 'Despesas da Banda',
   fiscalizacao: 'Fiscalização'
 };
 
@@ -1873,6 +1879,7 @@ function obterNomeParceiroBV_(fonte) {
 }
 
 function aplicarPermissoesTelaFinanceira() {
+  if (ehProprietario_()) document.querySelector('button[data-mode="banda"]').style.display = '';
   const btnPixAutomatico = document.querySelector('.intent button[data-mode=\"pixautomatico\"]');
   if (btnPixAutomatico && !ehProprietario_()) btnPixAutomatico.style.display = 'none';
 
@@ -1998,7 +2005,7 @@ function possuiDadosNaoProcessadosNoModoAtual_() {
   }
 
   if (modoAtual === 'comissao') {
-    return campoTextoPreenchido_('linkPagamento') || inputTemArquivoSelecionado_('fileComprovanteFechamento') || (ajustesDetalhadosComissao || []).length > 0 || checkboxMarcado_('confirmarFechamento');
+    return campoTextoPreenchido_('parcelaBanda') || campoTextoPreenchido_('linkPagamento') || inputTemArquivoSelecionado_('fileComprovanteFechamento') || (ajustesDetalhadosComissao || []).length > 0 || checkboxMarcado_('confirmarFechamento');
   }
 
   return false;
@@ -2145,6 +2152,7 @@ async function aplicarRotaInicialFinanceira_() {
     const acaoRaw = String(qs.get('acao') || '').trim().toLowerCase();
     const idEvento = String(qs.get('idEvento') || '').trim();
 
+    if (modoRaw === 'banda' && ehProprietario_()) { ativarModoCentral_('banda'); return true; }
     const modo = ['recebimento', 'estorno', 'comissao', 'obrigacao', 'fiscalizacao'].includes(modoRaw)
       ? modoRaw
       : (acaoRaw === 'bv' || acaoRaw === 'folha' ? 'obrigacao' : '');
@@ -2217,6 +2225,7 @@ function render(){
   if(mode === 'estorno') renderEstorno();
   if(mode === 'comissao') renderComissao();
   if(mode === 'obrigacao') renderObrigacao();
+  if(mode === 'banda' && ehProprietario_()) DespesasBanda.abrir(form,resumo);
   if(mode === 'fiscalizacao') renderFiscalizacao();
 }
 function renderEstorno(){
@@ -2567,6 +2576,7 @@ function renderComissao(){
         <span class="commission-optional">Opcional</span>
       </div>
       <p class="commission-section-copy">Adicione créditos ou débitos somente quando necessário.</p>
+      <div id="vinculoBanda"></div>
       <div id="ajustesDetalhadosComissao"></div>
       <button type="button" class="btn secondary" onclick="adicionarAjusteDetalhadoComissao_()">+ Adicionar ajuste</button>
 
@@ -2622,6 +2632,7 @@ function renderComissao(){
       const novo = vendedoresCache.find(v=>v.id==sel.value);
       if (!prepararTrocaVendedor_(novo)) { sel.value = vendedorSelecionado?.id || ''; return; }
       vendedorSelecionado = novo;
+      DespesasBanda.comissao(novo);
       historicoFechamentosVendedorCarregado_ = '';
       if (vendedorSelecionado) {
         carregarResumoVendedor();
@@ -2705,6 +2716,7 @@ function recalcularTotaisAjustesDetalhadosComissao_() {
     else totalCredito += valor;
   });
 
+  totalCredito += DespesasBanda.valorSelecionado();
   const ajCred = document.getElementById('ajCredito');
   const ajDeb = document.getElementById('ajDebito');
   if (ajCred) ajCred.value = totalCredito.toFixed(2);
@@ -4713,6 +4725,7 @@ function buscarVendedor(q){
       d.onclick = ()=>{
         if (!prepararTrocaVendedor_(v)) return;
         vendedorSelecionado = v;
+        DespesasBanda.comissao(v);
         box.innerHTML = '';
         carregarResumoVendedor();
       };
@@ -5865,6 +5878,7 @@ async function executarFechamentoV2(){
 
   Auth.apiCall('fecharComissaoVendedor', {
     idVendedor: payload.idVendedor,
+    parcelaBanda: document.getElementById('parcelaBanda')?.value || '',
     ajusteCredito: payload.ajusteCredito,
     ajusteDebito: payload.ajusteDebito,
     linkComprovante: payload.linkComprovante,
@@ -5883,6 +5897,7 @@ async function executarFechamentoV2(){
 
     consumirOperationKey('fechamento');
     resetFechamentoForm();
+    DespesasBanda.comissao(vendedorSelecionado);
     if (resp.pdfGerado === false && resp.idFechamento) {
       alert((resp.mensagem || 'Fechamento confirmado, PDF pendente') + '\\nTentando regenerar PDF...');
       showLoading('Regenerando PDF do fechamento...');

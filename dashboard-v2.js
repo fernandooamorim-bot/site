@@ -123,6 +123,7 @@
   function renderMetrics(view) {
     const totals = view.totals;
     const receivedRate = totals.contratado > 0 ? (totals.recebido - number(totals.recebidoCancelados)) / totals.contratado * 100 : 0;
+    const outstandingRate = totals.contratado > 0 ? number(totals.aReceber) / totals.contratado * 100 : null;
     const commissionRate = totals.contratado > 0 ? totals.comissaoPrevista / totals.contratado * 100 : 0;
     const paidRate = totals.comissaoPrevista > 0 ? totals.comissaoPaga / totals.comissaoPrevista * 100 : 0;
     const variation = state.data?.comparativo?.variacoes?.contratadoPct;
@@ -133,7 +134,7 @@
     setText('metricReceivedSub', `${pct(receivedRate, 1)} dos contratos ativos · ${money(totals.recebidoCancelados)} de cancelamentos`);
     $('receivedProgress').style.width = `${Math.min(100, Math.max(0, receivedRate))}%`;
     setText('metricReceivable', money(totals.aReceber));
-    setText('metricReceivableSub', `${pct(100 - Math.min(receivedRate, 100), 1)} ainda em aberto`);
+    setText('metricReceivableSub', outstandingRate === null ? 'Sem contratos no recorte' : `${pct(outstandingRate, 1)} do contratado em aberto`);
     setText('metricFutureEvents', `${number(totals.eventosFuturos)} eventos futuros`);
     setText('metricCommission', money(totals.comissaoPrevista));
     setText('metricCommissionRate', `Taxa efetiva prevista: ${pct(commissionRate, 2)}`);
@@ -146,7 +147,7 @@
 
     const coverage = totals.comissaoAPagar > 0 ? totals.recebido / totals.comissaoAPagar : null;
     setText('insightCoverage', coverage === null ? 'Sem comissão em aberto' : `${coverage.toFixed(1).replace('.', ',')}×`);
-    setText('insightCoverageText', coverage === null ? 'Nenhuma obrigação pendente neste recorte.' : 'Recebido disponível para cada R$ 1 de comissão pendente.');
+    setText('insightCoverageText', coverage === null ? 'Nenhuma comissão pendente no recorte.' : 'Recebido acumulado para cada R$ 1 de comissão pendente.');
     setText('insightProjected', money(totals.saldoProjetadoEventos));
     setText('insightRisks', `${view.risks.length} ${view.risks.length === 1 ? 'alerta' : 'alertas'}`);
     setText('insightRisksText', view.risks.some((risk) => risk.severidade === 'CRITICO') ? 'Há divergências críticas para conferência.' : 'Sem divergência crítica no recorte.');
@@ -319,6 +320,7 @@
 
   function render() {
     if (!state.data) return;
+    DespesasBanda.painel($('yearFilter').value, state.month);
     const view = sliceData();
     renderMetrics(view);
     renderMonthly(view);

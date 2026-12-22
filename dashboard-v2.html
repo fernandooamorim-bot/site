@@ -1,6 +1,8 @@
 <!DOCTYPE html>
 <html lang="pt-BR">
 <head>
+  <link rel="stylesheet" href="despesas-banda.css">
+  <script src="despesas-banda.js" defer></script>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#081425">
@@ -13,10 +15,10 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&amp;family=Manrope:wght@600;700;800&amp;display=swap" rel="stylesheet">
   <link rel="stylesheet" href="dashboard-v2.css?v=20260831a">
-  <link rel="stylesheet" href="dashboard-v2-inteligencia.css?v=20260831a">
+  <link rel="stylesheet" href="dashboard-v2-inteligencia.css?v=20261222recebimento">
   <script src="auth.js"></script>
-  <script src="dashboard-v2.js?v=20261128margem" defer></script>
-  <script src="dashboard-v2-inteligencia.js?v=20261128margem" defer></script>
+  <script src="dashboard-v2.js?v=20261222banda" defer></script>
+  <script src="dashboard-v2-inteligencia.js?v=20261222banda" defer></script>
 </head>
 <body>
   <div class="app-shell">
@@ -83,9 +85,10 @@
         </div>
 
         <div class="workspace-panel active" role="tabpanel" data-dashboard-panel="geral">
-          <div class="executive-kpis">
+          <div class="executive-kpis overview-kpis">
             <article class="executive-kpi dark"><small>Caixa líquido atual <span class="data-badge real">REAL</span></small><strong id="intelCashNow">—</strong><p id="intelCashNowSub">Recebido menos custos processados</p></article>
             <article class="executive-kpi"><small>Contrato líquido projetado <span class="data-badge committed">PROJEÇÃO</span></small><strong id="intelNetContract">—</strong><p id="intelNetMargin">—</p></article>
+            <article class="executive-kpi"><small>Recebimento líquido projetado <span class="data-badge committed">PROJEÇÃO</span></small><strong id="intelNetReceipts">—</strong><p id="intelNetReceiptsMargin">—</p><p>Recebido + a receber − custos projetados</p></article>
             <article class="executive-kpi"><small>Saldo futuro líquido <span class="data-badge estimated">ESTIMATIVA</span></small><strong id="intelFutureNet">—</strong><p id="intelFutureNetSub">A receber menos custos restantes</p></article>
             <article class="executive-kpi"><small>Execução da agenda</small><strong id="intelExecution">—</strong><p id="intelExecutionSub">—</p></article>
           </div>
@@ -144,6 +147,7 @@
         </div>
       </section>
 
+    <section id="painelBanda" hidden></section>
       <section class="metric-grid" id="metricGrid" aria-label="Indicadores principais">
         <article class="metric-card metric-primary"><div class="metric-top"><span>Vendido</span><span class="metric-symbol">↗</span></div><strong id="metricContracted">—</strong><small id="metricContractedSub">Contratos no período</small><div class="metric-trend" id="metricContractedTrend"></div></article>
         <article class="metric-card"><div class="metric-top"><span>Recebido</span><span class="metric-symbol positive">●</span></div><strong id="metricReceived">—</strong><small id="metricReceivedSub">—</small><div class="metric-progress"><i id="receivedProgress"></i></div></article>
