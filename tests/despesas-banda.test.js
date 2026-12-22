@@ -243,7 +243,7 @@ test('MOV usa a data de caixa e competência identifica o vencimento, mesmo em o
   c.alterarBanda_(pagar);
   assert.equal(linhas.length,4);
   assert.equal(linhas[3][0],'MOV-20250104-009');
-  assert.equal(linhas[3][19],'2024-12');
+  assert.equal(c.dataBanda_(linhas[3][19]),'2024-12-01');
   assert.equal(linhas[3][18],cadastro.operationKey);
   assert.equal(c.consultarBanda_('2024').itens[11].pagamento,pagar.data);
   assert.throws(()=>c.alterarBanda_({...pagar,data:'2025-01-05'}),/paga/);
@@ -283,7 +283,7 @@ test('dois adicionais do fechamento reservam IDs distintos após ajuste por esto
   c.baixarAdicionaisBanda_(base,extras,'');
   c.baixarAdicionaisBanda_(c.lerBanda_(),extras,'');
   assert.deepEqual(linhas.slice(2).map(r=>r[0]),['MOV-20240101-005','MOV-20240101-006']);
-  assert.ok(linhas.slice(2).every(r=>r[14]==='F' && r[19]==='2024-01'));
+  assert.ok(linhas.slice(2).every(r=>r[14]==='F' && c.dataBanda_(r[19])==='2024-01-01'));
 });
 
 test('gerador de evento respeita sequência usada pela banda e ignora ID DB', () => {
