@@ -2,7 +2,7 @@
   --linha: #e1e8ef;
   min-width: 0;
   font-size: 13px;
-  color: #243c52;
+  color: var(--banda-texto, #243c52);
   line-height: 1.45;
   font-variant-numeric: tabular-nums;
 }
@@ -21,31 +21,61 @@
   overflow-wrap: anywhere;
 }
 .saidas-agenda .saida-linha > :last-child { margin-left: auto; text-align: right }
-.saidas-agenda small { display: block; color: #566b80; font-size: 12px; margin-top: 2px }
-.saidas-agenda summary { cursor: pointer; font-weight: 600; color: #155aa0; padding: 11px 0 }
+.saidas-agenda small { display: block; color: var(--banda-secundario, #566b80); font-size: 12px; margin-top: 2px }
+.saidas-agenda summary { cursor: pointer; font-weight: 600; color: var(--banda-link, #155aa0); padding: 11px 0 }
 .saidas-agenda summary.saida-linha { list-style: none }
 .saidas-agenda summary.saida-linha::-webkit-details-marker { display: none }
 .saidas-agenda summary.saida-linha > span:first-child::before { content: '▸ '; }
 .saidas-agenda details[open] > summary.saida-linha > span:first-child::before { content: '▾ '; }
-.saidas-agenda .saida-grupo { padding: 0 12px; border-radius: 8px; background: #f5f8fb }
+.saidas-agenda .saida-grupo { padding: 0 12px; border-radius: 8px; background: var(--banda-fundo, #f5f8fb) }
 .saidas-agenda .saida-item { font-size: 12px }
 .saidas-agenda .saida-total .saida-linha {
-  background: #edf5ff;
-  color: #153e74;
+  background: var(--banda-destaque, #edf5ff);
+  color: var(--banda-titulo, #153e74);
   padding: 12px;
   font-weight: 700;
   border: 0;
   border-radius: 9px;
 }
-.saidas-agenda a { display: inline-block; padding: 8px 0; color: #155aa0; font-weight: 600 }
+.saidas-agenda a { display: inline-block; padding: 8px 0; color: var(--banda-link, #155aa0); font-weight: 600 }
 .saidas-agenda .saida-pendente { border-top: 1px solid var(--linha) }
-#saidasResumoMes:has(.saidas-agenda) { display: block; max-height: none; overflow: visible }
-#intelSaidas { margin-bottom: 16px }
-#intelSaidas:empty, #intelReservasBanda:empty { display: none }
-#intelCostComposition { min-width: 0 }
-#intelCashNow, #metricResult, #metricReceived { overflow-wrap: anywhere; font-variant-numeric: tabular-nums }
-@media (max-width: 500px) {
-  #intelCashNow, #metricResult, #metricReceived { font-size: clamp(16px, 4.6vw, 22px) }
-  .saidas-agenda .saida-linha { gap: 5px 8px }
+
+#gestaoBanda #visaoBanda { padding: 0 14px 14px }
+#visaoBanda { min-width:0; overflow-wrap:anywhere }
+#visaoBanda.workspace-panel {
+  --banda-texto:#e4edf6;
+  --banda-secundario:#acbed1;
+  --banda-link:#91c9ff;
+  --banda-fundo:#142940;
+  --banda-destaque:#1d3b55;
+  --banda-titulo:#d8eeff;
+  color:var(--banda-texto);
 }
-.metric-progress:has(#receivedProgress[hidden]) { display: none }
+#visaoBanda.workspace-panel .saidas-agenda { --linha:#2b4056 }
+#visaoBanda h3 { margin:0 0 6px; font-size:16px; font-weight:750; color:inherit }
+.banda-topo, .banda-ano { display:flex; gap:8px; justify-content:space-between; align-items:center; flex-wrap:wrap }
+.banda-topo { margin:4px 0 14px }
+.banda-kpis, .banda-grade { display:grid; gap:14px; grid-template-columns:repeat(3,minmax(0,1fr)) }
+.banda-grade { grid-template-columns:repeat(2,minmax(0,1fr)) }
+.banda-kpis > div, .banda-bloco {
+  border:1px solid var(--linha);
+  padding:clamp(12px,1.5vw,20px);
+  border-radius:14px;
+}
+.banda-bloco { margin-top:14px }
+.banda-kpis > div:last-child { background:var(--banda-destaque,#edf5ff) }
+.banda-kpis strong { display:block; font-size:clamp(18px,1.8vw,26px); letter-spacing:-.04em; margin:6px 0 }
+.banda-kpis small:first-child { font-size:13px; font-weight:700; color:inherit }
+.banda-trilho { height:6px; border-radius:5px; background:var(--linha); flex:1 }
+.banda-trilho i { display:block; height:100%; background:var(--banda-link,#296ab0); border-radius:5px }
+.banda-ano::before { content:'▸' }
+details[open] > .banda-ano::before { content:'▾' }
+@media(max-width:820px) {
+  .banda-grade { grid-template-columns:minmax(0,1fr); gap:0 }
+  .banda-kpis { gap:8px }
+}
+@media(max-width:640px) {
+  .banda-kpis { grid-template-columns:minmax(0,1fr) }
+  .banda-kpis strong { margin:2px 0 }
+  .saidas-agenda .saida-linha { gap:5px 8px }
+}

@@ -75,11 +75,8 @@
   }
 
   function renderOverview(intel, summary, data) {
-    const {caixa, filtrado} = lastContext;
-    text('intelCashNow', moneyExact(caixa?.resultado ?? summary.caixaLiquidoAtual));
-    text('intelCashNowSub', caixa
-      ? `${moneyExact(caixa.entradas)} recebidos − ${moneyExact(caixa.saidas)} pagos · Margem ${caixa.margem}`
-      : filtrado ? 'Somente eventos do filtro' : 'Somente eventos · caixa indisponível');
+    text('intelCashNow', money(summary.caixaLiquidoAtual));
+    text('intelCashNowSub', `${money(summary.recebido)} recebido − ${money(summary.custosProcessados)} processado`);
     text('intelNetContract', money(summary.contratoLiquidoProjetado));
     text('intelNetMargin', `Margem econômica estimada: ${pct(summary.margemProjetada)}`);
     const grossReceipts = num(summary.recebido) + num(summary.aReceber);
@@ -87,8 +84,8 @@
     text('intelNetReceipts', money(netReceipts));
     const receiptsMargin = grossReceipts > 0 ? (netReceipts / grossReceipts) * 100 : null;
     text('intelNetReceiptsMargin', `Margem sobre recebimentos: ${pct(receiptsMargin)}`);
-    text('intelFutureNet', moneyExact(summary.saldoFuturoLiquido - (caixa?.pendente || 0)));
-    text('intelFutureNetSub', `${money(summary.aReceber)} a receber − ${moneyExact(summary.custosRestantes + (caixa?.pendente || 0))} em custos restantes`);
+    text('intelFutureNet', money(summary.saldoFuturoLiquido));
+    text('intelFutureNetSub', `${money(summary.aReceber)} a receber − ${money(summary.custosRestantes)} em custos restantes`);
     text('intelExecution', `${num(summary.realizados)} / ${num(summary.eventos)}`);
     text('intelExecutionSub', `${num(summary.realizados)} realizados · ${num(summary.futuros)} ainda faltam`);
     const ticket = num(summary.eventos) ? num(summary.contrato) / num(summary.eventos) : 0;
@@ -131,11 +128,11 @@
     text('intelReceiptsPaid', money(summary.recebido));
     text('intelReceiptsRate', `${pct(summary.recebimentoPct)} do contratado`);
     text('intelReceiptsOpen', money(summary.aReceber));
-    const movement = lastContext.geral?.fluxo ?? selectMonth(intel.recebimentos?.mensalMovimento || []);
+    const movement = selectMonth(intel.recebimentos?.mensalMovimento || []);
     const movementNet = sum(movement, 'caixaLiquido');
-    text('intelMovementNet', moneyExact(movementNet));
+    text('intelMovementNet', money(movementNet));
     const max = Math.max(1, ...movement.flatMap((item) => [num(item.entradasLiquidas), num(item.saidas)]));
-    $('intelCashflowChart').innerHTML = movement.length ? movement.map((item) => `<div class="cashflow-row"><span>${MONTHS[num(item.mes) - 1]}</span><div class="cashflow-track"><i style="--width:${Math.max(0, num(item.entradasLiquidas)) / max * 100}%"></i><i class="out" style="--width:${num(item.saidas) / max * 100}%"></i></div><strong class="${num(item.caixaLiquido) < 0 ? 'neg' : ''}">${moneyExact(item.caixaLiquido)}</strong></div>`).join('') : '<div class="empty-intel">Sem movimentações neste recorte.</div>';
+    $('intelCashflowChart').innerHTML = movement.length ? movement.map((item) => `<div class="cashflow-row"><span>${MONTHS[num(item.mes) - 1]}</span><div class="cashflow-track"><i style="--width:${Math.max(0, num(item.entradasLiquidas)) / max * 100}%"></i><i class="out" style="--width:${num(item.saidas) / max * 100}%"></i></div><strong class="${num(item.caixaLiquido) < 0 ? 'neg' : ''}">${money(item.caixaLiquido)}</strong></div>`).join('') : '<div class="empty-intel">Sem movimentações neste recorte.</div>';
     const strongest = [...movement].sort((a, b) => num(b.entradasLiquidas) - num(a.entradasLiquidas))[0];
     const highestOut = [...movement].sort((a, b) => num(b.saidas) - num(a.saidas))[0];
     const negative = movement.filter((item) => num(item.caixaLiquido) < 0);
@@ -150,10 +147,6 @@
   }
 
   function renderCosts(intel, summary) {
-    const {caixa, filtrado} = lastContext;
-    text('intelBaseCustos', caixa ? 'Saídas no recorte pela data do pagamento'
-      : filtrado ? 'O filtro mostra apenas custos dos eventos selecionados.' : 'Caixa indisponível. Atualize o dashboard.');
-    $('intelSaidas').innerHTML = caixa ? SaidasAgenda.composicao(caixa) : '';
     const scopedAudit = selectMonth(intel.auditoria || []);
     const definitions = [['COMISSAO', 'Comissões', 'comissao'], ['FOLHA', 'Folha de custos', 'folha'], ['BV', 'BV', 'bv'], ['NF', 'Notas fiscais', 'nf']];
     const rows = num(lastContext.month) ? definitions.map(([codigo, nome, field]) => {
@@ -177,12 +170,8 @@
 
   function renderForecast(intel, summary) {
     text('intelFutureGross', money(summary.aReceber));
-    const caixa = lastContext.caixa;
-    const reserva = caixa?.pendente || 0;
-    $('intelReservasBanda').innerHTML = caixa ? SaidasAgenda.pendencias(caixa) : '';
-    text('intelFutureCosts', moneyExact(summary.custosRestantes + reserva));
-    text('intelFutureCostsSub', reserva ? `Inclui ${moneyExact(reserva)} da banda em aberto` : 'Custos restantes dos eventos');
-    text('intelFutureLiquid', moneyExact(summary.saldoFuturoLiquido - reserva));
+    text('intelFutureCosts', money(summary.custosRestantes));
+    text('intelFutureLiquid', money(summary.saldoFuturoLiquido));
     text('intelFutureFolha', money(summary.folhaEstimadaFutura));
     text('intelFutureFolhaSub', `${num(intel.custos?.amostraFolhaGlobal)} folhas processadas sustentam a base geral`);
     const currentMonth = new Date().getMonth() + 1;
@@ -275,12 +264,9 @@
     const openMonths = (intel.formacaoAgenda?.meses || []).filter((item) => num(item.eventosAtuais) === 0 && num(item.amostra) >= 3);
     const costs = intel.custos?.categorias || [];
     const biggestCost = [...costs].sort((a, b) => num(b.projetado) - num(a.projetado))[0];
-    const caixa = lastContext.caixa;
     const cards = [
-      caixa ? { type:'CAIXA · REAL', title:'Resultado após investimentos',
-        body:`${moneyExact(caixa.operacional)} antes dos investimentos e ${moneyExact(caixa.resultado)} após as compras. Despesas operacionais de ${moneyExact(caixa.operacionais)} no período.` }
-        : { type: 'CAIXA · REAL', title: 'Posição líquida já realizada', body: `O recorte tem ${money(summary.caixaLiquidoAtual)} em caixa líquido vinculado aos eventos: ${money(summary.recebido)} recebidos menos ${money(summary.custosProcessados)} em custos processados.` },
-      { type: 'FUTURO · ESTIMATIVA', title: 'O que tende a sobrar do saldo futuro', body: `${money(summary.aReceber)} ainda devem entrar. Após ${moneyExact(summary.custosRestantes + (caixa?.pendente || 0))} em custos restantes, a estimativa líquida é ${moneyExact(summary.saldoFuturoLiquido - (caixa?.pendente || 0))}.` },
+      { type: 'CAIXA · REAL', title: 'Posição líquida já realizada', body: `O recorte tem ${money(summary.caixaLiquidoAtual)} em caixa líquido vinculado aos eventos: ${money(summary.recebido)} recebidos menos ${money(summary.custosProcessados)} em custos processados.` },
+      { type: 'FUTURO · ESTIMATIVA', title: 'O que tende a sobrar do saldo futuro', body: `${money(summary.aReceber)} ainda devem entrar. Após ${money(summary.custosRestantes)} em custos restantes, a estimativa líquida é ${money(summary.saldoFuturoLiquido)}.` },
       { type: 'MARGEM · PROJEÇÃO', title: 'Resultado econômico da agenda', body: `O líquido projetado é ${money(summary.contratoLiquidoProjetado)}, equivalente a ${pct(summary.margemProjetada)} da receita prevista: contratos não cancelados mais recebimentos retidos, líquidos de estornos.` },
       biggestCost && { type: 'CUSTOS', title: `${biggestCost.nome} é a maior categoria`, body: `Representa ${money(biggestCost.projetado)} projetados, sendo ${money(biggestCost.processado)} já processados e ${money(biggestCost.restante)} ainda necessários.` },
       biggestType && { type: 'PORTFÓLIO', title: `${biggestType.nome} lidera o mix`, body: `${biggestType.eventos} eventos somam ${money(biggestType.contrato)} contratados, com margem projetada de ${pct(biggestType.margemProjetada)}.` },

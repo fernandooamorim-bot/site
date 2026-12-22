@@ -2,7 +2,7 @@
   'use strict';
 
   const MONTHS = ['Jan', 'Fev', 'Mar', 'Abr', 'Mai', 'Jun', 'Jul', 'Ago', 'Set', 'Out', 'Nov', 'Dez'];
-  const CACHE_PREFIX = 'dashboard:v2beta:3';
+  const CACHE_PREFIX = 'dashboard:v2beta:4';
   const CACHE_TTL_MS = 5 * 60 * 1000;
   const state = { data: null, month: 0, eventLimit: 12, user: null, loading: false };
 
@@ -19,7 +19,7 @@
   function setText(id, value) { const element = $(id); if (element) element.textContent = value; }
   function setLoading(active) {
     state.loading = active;
-    for (const id of ['yearFilter','typeFilter','projectFilter','refreshButton']) $(id).disabled = active;
+    $('refreshButton').disabled = active;
     $('refreshButton').classList.toggle('is-loading', active);
     if (!state.data || !active) $('loadingOverlay').classList.toggle('hidden', !active);
   }
@@ -120,9 +120,8 @@
     };
   }
 
-  function renderMetrics(view, caixa) {
+  function renderMetrics(view) {
     const totals = view.totals;
-    const formatoCaixa = caixa ? moneyExact : money;
     const receivedRate = totals.contratado > 0 ? (totals.recebido - number(totals.recebidoCancelados)) / totals.contratado * 100 : 0;
     const outstandingRate = totals.contratado > 0 ? number(totals.aReceber) / totals.contratado * 100 : null;
     const commissionRate = totals.contratado > 0 ? totals.comissaoPrevista / totals.contratado * 100 : 0;
@@ -131,9 +130,8 @@
     setText('metricContracted', money(totals.contratado));
     setText('metricContractedSub', `${number(totals.eventos)} eventos no ${view.isMonth ? 'mês' : 'período'}`);
     setText('metricContractedTrend', !view.isMonth && variation !== null && variation !== undefined ? `${variation >= 0 ? '↑' : '↓'} ${pct(Math.abs(variation), 1)} versus ano anterior` : 'Base: contratos dos eventos');
-    setText('metricReceived', formatoCaixa(caixa?.entradas ?? totals.recebido));
-    setText('metricReceivedSub', caixa ? `Por movimentação · ${moneyExact(totals.recebido)} dos eventos do período · ${pct(receivedRate, 1)} dos ativos · ${money(totals.recebidoCancelados)} retidos` : `${pct(receivedRate, 1)} dos contratos ativos · ${money(totals.recebidoCancelados)} de cancelamentos`);
-    $('receivedProgress').hidden = !!caixa;
+    setText('metricReceived', money(totals.recebido));
+    setText('metricReceivedSub', `${pct(receivedRate, 1)} dos contratos ativos · ${money(totals.recebidoCancelados)} de cancelamentos`);
     $('receivedProgress').style.width = `${Math.min(100, Math.max(0, receivedRate))}%`;
     setText('metricReceivable', money(totals.aReceber));
     setText('metricReceivableSub', outstandingRate === null ? 'Sem contratos no recorte' : `${pct(outstandingRate, 1)} do contratado em aberto`);
@@ -143,11 +141,9 @@
     setText('metricCommissionDue', money(totals.comissaoAPagar));
     setText('metricCommissionDueSub', `${pct(paidRate, 1)} da previsão já paga`);
     setText('metricCommission90', `${money(totals.comissaoProximos90Dias)} nos próximos 90 dias`);
-    const resultado = caixa?.resultado ?? totals.resultadoCaixa;
-    setText('metricResult', formatoCaixa(resultado));
-    setText('metricResultBase', caixa ? 'Após despesas e investimentos' : 'Somente eventos');
-    setText('metricResultSub', `${formatoCaixa(caixa?.saidas ?? totals.saidasPagas)} em saídas`);
-    $('metricResult').style.color = number(resultado) < 0 ? 'var(--coral)' : '';
+    setText('metricResult', money(totals.resultadoCaixa));
+    setText('metricResultSub', `${money(totals.saidasPagas)} em saídas processadas`);
+    $('metricResult').style.color = number(totals.resultadoCaixa) < 0 ? 'var(--coral)' : '';
 
     const coverage = totals.comissaoAPagar > 0 ? totals.recebido / totals.comissaoAPagar : null;
     setText('insightCoverage', coverage === null ? 'Sem comissão em aberto' : `${coverage.toFixed(1).replace('.', ',')}×`);
@@ -324,17 +320,17 @@
 
   function render() {
     if (!state.data) return;
-    const geral = SaidasAgenda.recorte(state.financeiro, state.month);
-    const caixa = state.filtrado ? null : geral;
     const view = sliceData();
-    renderMetrics(view, caixa);
+    renderMetrics(view);
     renderMonthly(view);
     renderProjection(view);
     renderCommission(view);
     renderRisks(view);
     renderAdvanced();
     renderEvents(view);
-    window.DashboardV2Intelligence?.render(state.data, { month: state.month, caixa, geral, filtrado:state.filtrado });
+    window.DashboardV2Intelligence?.render(state.data, { month: state.month });
+    const perfil = normalize(state.user?.perfil || state.user?.PERFIL);
+    if (perfil === 'proprietario') window.SaidasAgenda?.configurar(state.data, $('yearFilter').value, state.month);
   }
 
   async function loadDashboard(force = false) {
@@ -343,8 +339,6 @@
     setLoading(true);
     setText('dataStatus', force ? 'Atualizando dados financeiros…' : 'Carregando visão executiva…');
     try {
-      const financeiro = SaidasAgenda.carregar(year).catch(() => null);
-      const filtrado = Boolean($('typeFilter').value || $('projectFilter').value);
       const cacheLocal = !force ? readCache(year) : null;
       let data;
       let source = 'dados atualizados';
@@ -357,10 +351,8 @@
         data = cacheLocal;
         source = 'cache local (sem conexão)';
       }
-      state.financeiro = await financeiro;
-      state.filtrado = filtrado;
       state.data = data;
-      yearOptions([...(data.anosDisponiveis || []), ...(state.financeiro?.anos || [])]);
+      yearOptions(data.anosDisponiveis || []);
       filterOptions('typeFilter', data.analise?.filtros?.tipos || []);
       filterOptions('projectFilter', data.analise?.filtros?.projetos || []);
       $('yearFilter').value = String(data.ano || year);
