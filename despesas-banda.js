@@ -24,6 +24,21 @@ function linhasBanda_(aba) {
   return aba.getRange(1, 1, aba.getLastRow(), aba.getLastColumn()).getValues();
 }
 
+// DB embutia a competência. Um MOV nunca pode inferi-la pelo dia da baixa.
+function chaveMovimentoBanda_(movimento, origem, competencia) {
+  const id = String(movimento || '').trim();
+  const antigo = /^DB-([a-f0-9-]{36}):(\d{4}-\d{2})$/.exec(id);
+  const regra = String(origem || '').trim() || (antigo && antigo[1]);
+  const mes = (competencia instanceof Date ? dataBanda_(competencia).slice(0,7)
+    : String(competencia || '').trim()) || (antigo && antigo[2]);
+  if ((!antigo && !/^MOV-\d{8}-\d{3,}$/.test(id)) ||
+      !/^[a-f0-9-]{36}$/.test(regra) || !/^\d{4}-(0[1-9]|1[0-2])$/.test(mes) ||
+      (antigo && (regra !== antigo[1] || mes !== antigo[2]))) {
+    throw new Error('Confira ID, origem e competência da despesa antes de continuar.');
+  }
+  return regra + ':' + mes;
+}
+
 function lerBanda_(movimentos) {
   const ss = SpreadsheetApp.getActive();
   const aba = ss.getSheetByName('DESPESAS_BANDA');
@@ -40,6 +55,10 @@ function lerBanda_(movimentos) {
   const dados = movimentos || linhasBanda_(livro);
   const colunas = dados[0] || [];
   const pagos = new Map();
+  const origem = colunas.indexOf('ID_DESPESA_ORIGEM');
+  const competencia = colunas.indexOf('COMPETENCIA_DESPESA');
+  if ((competencia >= 0 && (origem < 0 || colunas.lastIndexOf('COMPETENCIA_DESPESA') !== competencia)) ||
+      colunas.lastIndexOf('ID_DESPESA_ORIGEM') !== origem) throw new Error('Confira as colunas de identificação da despesa.');
   const categoria = colunas.indexOf('CATEGORIA_FINANCEIRA');
   const tipo = colunas.indexOf('TIPO_MOVIMENTACAO');
   const status = colunas.indexOf('STATUS');
@@ -51,7 +70,9 @@ function lerBanda_(movimentos) {
   if ([tipo,status,id,data,valor,link,fechamento].includes(-1)) throw new Error('Confira os cabeçalhos do livro financeiro.');
   for (const row of dados) {
     if (row[tipo] !== 'DESPESA_BANDA' || row[status] !== 'PROCESSADO') continue;
-    pagos.set(String(row[id]).slice(3), {
+    const chave = chaveMovimentoBanda_(row[id], row[origem], row[competencia]);
+    if (pagos.has(chave)) throw new Error('Há duas baixas para a mesma parcela da banda. Confira o livro financeiro.');
+    pagos.set(chave, {
       ...(categoriasBanda_.includes(row[categoria]) ? {categoria:row[categoria]} : {}),
       valor:dashboardV2Numero_(row[valor]), pagamento: dataBanda_(normalizarData(row[data])), link: String(row[link] || ''), fechamento: String(row[fechamento] || '')
     });
@@ -168,20 +189,32 @@ function pagarBanda_(base, item, data, link, fechamento) {
   validarDataBanda_(data);
   if (data > dataBanda_(new Date())) throw new Error('A data de pagamento deve ser hoje ou anterior.');
   if (link && !/^https:\/\/[^\s<>"]{1,1024}$/i.test(link)) throw new Error('Informe um comprovante HTTPS válido.');
+  const headers = base.dados[0];
+  const usaMov = headers.includes('COMPETENCIA_DESPESA');
+  // O lock de pagamento/fechamento envolve a reserva e o append. Ajustes por
+  // estorno podem ter sido gravados depois da leitura inicial do fechamento.
+  if (usaMov && !base.sequencias) {
+    const n = base.livro.getLastRow();
+    const idx = headers.indexOf('ID_MOVIMENTACAO');
+    base.sequencias = n === base.dados.length ? sequenciasMovimento_(base.dados, idx)
+      : sequenciasMovimento_(base.livro.getRange(1,idx+1,n,1).getValues(),0);
+  }
+  const idMov = usaMov ? reservarMovimento_(base.sequencias, data.replace(/-/g,''), 'MOV') : 'DB-' + item.chave;
   const movimento = {
-    ID_MOVIMENTACAO:'DB-' + item.chave, TIPO_MOVIMENTACAO:'DESPESA_BANDA', NATUREZA:'SAÍDA',
+    ID_MOVIMENTACAO:idMov, TIPO_MOVIMENTACAO:'DESPESA_BANDA', NATUREZA:'SAÍDA',
     DATA_MOVIMENTACAO:normalizarData(data), VALOR:item.valor, CONTRAPARTE:item.beneficiario,
     ID_CONTRAPARTE:item.vendedor, LINK_COMPROVANTE:link, OBSERVACOES:item.categoria + ' • ' + item.descricao,
     PROCESSADO_POR:resolverProcessadoPorFinanceiro_('DESPESA_BANDA'), TIMESTAMP:new Date(),
     INCLUIDO_EM_FECHAMENTO:fechamento, STATUS:'PROCESSADO'
   };
-  const headers = base.dados[0];
   if (Object.keys(movimento).some(k => !headers.includes(k))) throw new Error('Livro financeiro incompleto.');
-  // As três colunas são opcionais. A chave da parcela continua controlando a baixa.
+  // Mantém a gravação legada apenas nos livros ainda sem competência.
   movimento.ORIGEM_FINANCEIRA = 'BANDA';
   movimento.CATEGORIA_FINANCEIRA = item.categoria;
   movimento.ID_DESPESA_ORIGEM = item.id;
+  movimento.COMPETENCIA_DESPESA = item.chave.split(':')[1];
   appendRowComVerificacao_(base.livro, headers.map(k => movimento[k] || ''),'DESPESA_BANDA');
+  base.pagos.set(item.chave,{pagamento:data,valor:item.valor,fechamento,link,categoria:item.categoria});
   bvObrigacaoInvalidarCachesFinanceiros_();
 }
 
@@ -274,6 +307,5 @@ function baixarAdicionaisBanda_(base, adicionais, link) {
     if (base.pagos.has(item.chave)) continue;
     if (!base.regras.has(regra.id)) gravarRegraBanda_(base,regra);
     pagarBanda_(base,item,regra.inicio,link,regra.fechamento);
-    base.pagos.set(item.chave,{pagamento:regra.inicio,valor:regra.valor,fechamento:regra.fechamento});
   }
 }

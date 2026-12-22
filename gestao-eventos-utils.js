@@ -76,19 +76,27 @@ function gerarIDMovimentacao() {
   const dia = String(hoje.getDate()).padStart(2, '0');
   const dataStr = `${ano}${mes}${dia}`;
   
-  const data = sheet.getDataRange().getValues();
-  let maxSeq = 0;
-  
-  for (let i = 1; i < data.length; i++) {
-    const id = data[i][0];
-    if (id && id.includes(dataStr)) {
-      const seq = parseInt(id.split('-')[2]);
-      if (seq > maxSeq) maxSeq = seq;
-    }
+  const ids = sheet.getRange(1, 1, Math.max(1, sheet.getLastRow()), 1).getValues();
+  return reservarMovimento_(sequenciasMovimento_(ids, 0), dataStr, prefixo);
+}
+
+// Uma única sequência diária para eventos, despesas e ajustes do mesmo fechamento.
+function sequenciasMovimento_(linhas, coluna) {
+  const mapa = new Map();
+  for (const row of linhas) {
+    const partes = /^(.+)-(\d{8})-(\d+)$/.exec(String(row[coluna] || '').trim());
+    if (!partes) continue;
+    const dia = partes[2];
+    mapa.set(dia, Math.max(mapa.get(dia) || 0, Number(partes[3])));
   }
-  
-  const novoSeq = String(maxSeq + 1).padStart(3, '0');
-  return `${prefixo}-${dataStr}-${novoSeq}`;
+  return mapa;
+}
+
+function reservarMovimento_(mapa, dia, prefixo) {
+  const proximo = (mapa.get(dia) || 0) + 1;
+  if (!/^\d{8}$/.test(dia) || !Number.isSafeInteger(proximo)) throw new Error('Sequência financeira inválida.');
+  mapa.set(dia, proximo);
+  return prefixo + '-' + dia + '-' + String(proximo).padStart(3,'0');
 }
 
 /**
