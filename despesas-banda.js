@@ -89,7 +89,7 @@ function consultarBanda_(ano, dashboard) {
       if (parcela) itens.push({...parcela, ...pago});
     }
   }
-  const datas = dashboard ? datasPagamentoComissoesBanda_(base.ss) : undefined;
+  const datas = dashboard ? datasPagamentoComissoesBanda_(base.ss) : new Map();
   const fluxo = dashboardV2LivroInteligencia_(base.dados, Number(ano), datas).mensal;
   if (dashboard) {
     const anos = new Set([Number(ano)]);
@@ -99,8 +99,18 @@ function consultarBanda_(ano, dashboard) {
       for (let y = primeiro; y <= Math.max(primeiro,ultimo); y++) anos.add(y);
       if (regra.mensal && !regra.fim) anos.add(Number(ano) + 1);
     }
-    for (const pago of base.pagos.values()) anos.add(Number(pago.pagamento.slice(0,4)));
-    return { sucesso:true, ano:Number(ano), anos:[...anos], fluxo, itens };
+    const historico = {};
+    for (const [chave, pago] of base.pagos) {
+      const anoPago = Number(pago.pagamento.slice(0,4));
+      anos.add(anoPago);
+      const regra = base.regras.get(chave.split(':')[0]);
+      if (!regra) continue;
+      if (!historico[anoPago]) historico[anoPago] = {fixas:0, extras:0, investimentos:0};
+      const campo = regra.categoria === 'Equipamentos' ? 'investimentos' : regra.mensal ? 'fixas' : 'extras';
+      const resumo = historico[anoPago];
+      resumo[campo] = dashboardV2Dinheiro_(resumo[campo] + pago.valor);
+    }
+    return { sucesso:true, ano:Number(ano), anos:[...anos], fluxo, itens, historico };
   }
   return { sucesso:true, categorias:categoriasBanda_, itens, fluxo, hoje:dataBanda_(new Date()) };
 }

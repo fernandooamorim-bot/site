@@ -127,3 +127,18 @@ test('caixa considera a data do fechamento, estornos e apenas pagamentos process
   assert.equal(jan.nfQtd,1);
   assert.equal(jan.bvQtd,1);
 });
+
+test('dashboard contratual ignora a ajuda e conserva a data original da comissão', () => {
+  const c = ambienteDespesasTeste();
+  c.alterarBanda_({...cadastro, inicio:'2024-01-31'});
+  const mov = c.livro.linhas;
+  mov.push(['MOV','COMISSAO_GERADA','SAÍDA','E','Evento','2024-01-01',10,'','','10','','','','','F','PROCESSADO']);
+  const antes = c.dashboardV2LivroInteligencia_(mov,2024);
+  c.fechamentos.appendRow([JSON.stringify({parcelaBanda:chave,idFechamento:'F',dataFechamento:'2024-02-20T12:00:00Z'})]);
+  c.alterarBanda_({operacao:'pagar',chave,data:'2024-02-20'});
+  assert.deepEqual(c.dashboardV2LivroInteligencia_(mov,2024),antes);
+  const banda = c.consultarBanda_('2024',true);
+  assert.equal(banda.fluxo[1].saidas,0);
+  assert.equal(banda.fluxo[2].saidas,52.25);
+  assert.equal(banda.historico[2024].fixas,42.25);
+});

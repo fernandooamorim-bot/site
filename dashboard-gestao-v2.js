@@ -561,7 +561,7 @@ function obterDashboardGestaoV2(params) {
   const forceRefresh = String((params && params.forceRefresh) || '').toUpperCase() === 'TRUE';
   const cache = CacheService.getScriptCache();
   const revisaoFinanceira = typeof bvObrigacaoRevisaoFinanceira_ === 'function' ? bvObrigacaoRevisaoFinanceira_() : '0';
-  const cacheKey = ['dashboard:gestao:v2beta:4', revisaoFinanceira, ano, incluirCancelados ? '1' : '0', tipoEvento || '-', projeto || '-'].join(':');
+  const cacheKey = ['dashboard:gestao:v2beta:5', revisaoFinanceira, ano, incluirCancelados ? '1' : '0', tipoEvento || '-', projeto || '-'].join(':');
   if (!forceRefresh) {
     const armazenado = dashboardV2LerCacheSegmentado_(cache, cacheKey);
     if (armazenado) return armazenado;
