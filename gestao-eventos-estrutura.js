@@ -362,7 +362,8 @@ function criarAbaMovimentacoesFinanceiras(ss) {
     'STATUS',
     'ORIGEM_FINANCEIRA',
     'CATEGORIA_FINANCEIRA',
-    'ID_DESPESA_ORIGEM'
+    'ID_DESPESA_ORIGEM',
+    'COMPETENCIA_DESPESA'
   ];
   
   sheet.getRange(1, 1, 1, headers.length).setValues([headers]);
@@ -380,6 +381,8 @@ function criarAbaMovimentacoesFinanceiras(ss) {
   sheet.setColumnWidth(17, 210);
   sheet.setColumnWidth(18, 240);
   sheet.setColumnWidth(19, 340);
+  sheet.setColumnWidth(20, 220);
+  sheet.getRange('T2:T').setNumberFormat('@');
 }
 
 /**

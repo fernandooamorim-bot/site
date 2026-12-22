@@ -36,6 +36,10 @@ function ambienteDespesasTeste() {
   for (const arquivo of ['dashboard-gestao-v2','dashboard-gestao-v2-inteligencia','despesas-banda']) {
     vm.runInContext(fs.readFileSync(path.join(__dirname,'..',arquivo+'.js'),'utf8'),contexto);
   }
+  const util = vm.createContext({Date});
+  vm.runInContext(fs.readFileSync(path.join(__dirname,'..','gestao-eventos-utils.js'),'utf8'),util);
+  contexto.sequenciasMovimento_ = util.sequenciasMovimento_;
+  contexto.reservarMovimento_ = util.reservarMovimento_;
   return contexto;
 }
 
@@ -225,4 +229,69 @@ test('parcela da Central não é copiada como crédito manual no mesmo fechament
   assert.equal(extras.length,1);
   assert.equal(extras[0].valor,20);
   assert.equal(ajustes.length,2);
+});
+
+const completa = [...extensao,'COMPETENCIA_DESPESA'];
+
+test('MOV usa a data de caixa e competência identifica o vencimento, mesmo em outro ano', () => {
+  const c = ambienteDespesasTeste(), linhas = c.livro.linhas;
+  linhas[0].push(...completa);
+  linhas.push(['MOV-20250104-008','RECEBIMENTO_CLIENTE'],['MOV-20250104-003','NF_EVENTO']);
+  c.alterarBanda_({...cadastro,vendedor:''});
+  const pagar = {operacao:'pagar',chave:cadastro.operationKey+':2024-12',data:'2025-01-04'};
+  c.alterarBanda_(pagar);
+  c.alterarBanda_(pagar);
+  assert.equal(linhas.length,4);
+  assert.equal(linhas[3][0],'MOV-20250104-009');
+  assert.equal(linhas[3][19],'2024-12');
+  assert.equal(linhas[3][18],cadastro.operationKey);
+  assert.equal(c.consultarBanda_('2024').itens[11].pagamento,pagar.data);
+  assert.throws(()=>c.alterarBanda_({...pagar,data:'2025-01-05'}),/paga/);
+  assert.equal(c.consultarBanda_('2025',true).historico[2025].fixas,42.25);
+});
+
+test('migração mantém leitura mista, inclusive quando a origem estava vazia, e recusa ambiguidade', () => {
+  const c = ambienteDespesasTeste(), linhas=c.livro.linhas;
+  c.alterarBanda_(cadastro);
+  const baixa={operacao:'pagar',chave,data:'2024-03-03'};
+  c.alterarBanda_(baixa);
+  const antes=JSON.stringify(c.consultarBanda_('2024',true));
+  linhas[0].push('COMPETENCIA_DESPESA',...extensao);
+  c.alterarBanda_(baixa);
+  assert.equal(linhas.length,2);
+  const legado=linhas[1].slice();
+  linhas[1][0]='MOV-20240303-001';
+  assert.throws(()=>c.alterarBanda_(baixa),/competência/);
+  linhas[1][16]='2024-02';
+  linhas[1][19]=cadastro.operationKey;
+  assert.equal(JSON.stringify(c.consultarBanda_('2024',true)),antes);
+  c.alterarBanda_(baixa);
+  assert.throws(()=>c.prepararFechamentoBanda_('10',chave,[],linhas));
+  linhas.push(legado);
+  assert.throws(()=>c.lerBanda_(),/duas baixas/);
+  linhas[2][16]='2024-01';
+  assert.throws(()=>c.lerBanda_(),/competência/);
+});
+
+test('dois adicionais do fechamento reservam IDs distintos após ajuste por estorno', () => {
+  const c=ambienteDespesasTeste(), linhas=c.livro.linhas;
+  linhas[0].push(...completa);
+  const base=c.lerBanda_();
+  base.dados=linhas.slice();
+  linhas.push(['MOV-20240101-004','AJUSTE_COMISSAO_ESTORNO']);
+  const extras=[1,2].map(i=>({id:crypto.randomUUID(),inicio:'2024-01-01',valor:i,descricao:'Extra',categoria:'Comercial',beneficiario:'Teste',vendedor:'10',fechamento:'F'}));
+  c.baixarAdicionaisBanda_(base,extras,'');
+  c.baixarAdicionaisBanda_(c.lerBanda_(),extras,'');
+  assert.deepEqual(linhas.slice(2).map(r=>r[0]),['MOV-20240101-005','MOV-20240101-006']);
+  assert.ok(linhas.slice(2).every(r=>r[14]==='F' && r[19]==='2024-01'));
+});
+
+test('gerador de evento respeita sequência usada pela banda e ignora ID DB', () => {
+  const hoje=new Date().toLocaleDateString('sv-SE').replace(/-/g,'');
+  const ids=[['ID_MOVIMENTACAO'],['MOV-'+hoje+'-008'],['DB-'+hoje+'-999:x'],[42]];
+  const sh={getLastRow:()=>ids.length,getRange:(...args)=>{assert.deepEqual(args,[1,1,ids.length,1]);return {getValues:()=>ids}}};
+  const c=vm.createContext({Date,SpreadsheetApp:{getActiveSpreadsheet:()=>({getSheetByName:()=>sh})}});
+  vm.runInContext(fs.readFileSync(path.join(__dirname,'..','gestao-eventos-utils.js'),'utf8'),c);
+  c.getConfig=()=>({});
+  assert.equal(c.gerarIDMovimentacao(),'MOV-'+hoje+'-009');
 });
