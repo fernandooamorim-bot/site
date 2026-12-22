@@ -21,11 +21,9 @@ body[data-mode="banda"] .main > * { min-width:0 }
 .db-dialog { width:min(460px,94vw); max-height:90dvh; border:none; border-radius:18px; padding:22px; box-shadow:0 20px 80px #112a4533 }
 .db-dialog::backdrop { background:#10283f80; backdrop-filter:blur(3px) }
 .db-dialog [role=alert] { color:#a32b25; margin:14px 0 }
-.db-painel { background:white; padding:clamp(16px,2vw,26px); margin:16px 0; border:1px solid #dce6ed; border-radius:16px; min-width:0 }
 .db-numeros { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(200px,100%),1fr)); gap:10px; margin:14px 0 }
 .db-numeros div { background:#f2f6f9; padding:12px 16px; border-radius:12px }
 .db-numeros strong { font-size:clamp(18px,2vw,24px); letter-spacing:-.04em; font-variant-numeric:tabular-nums }
-.db-painel .db-numeros div:last-child { background:#e2f5ef; color:#08635c }
 @media(max-width:600px) {
   .db-acoes button { flex:1 1 100% }
   .db-dialog { padding:16px }

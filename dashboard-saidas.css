@@ -1,0 +1,51 @@
+.saidas-agenda {
+  --linha: #e1e8ef;
+  min-width: 0;
+  font-size: 13px;
+  color: #243c52;
+  line-height: 1.45;
+  font-variant-numeric: tabular-nums;
+}
+.saidas-agenda .saida-linha, .saidas-agenda .saida-item {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 5px 12px;
+  border-top: 1px solid var(--linha);
+  padding: 11px 0;
+}
+.saidas-agenda .saida-linha > :first-child, .saidas-agenda .saida-item > span {
+  flex: 1 1 120px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.saidas-agenda .saida-linha > :last-child { margin-left: auto; text-align: right }
+.saidas-agenda small { display: block; color: #566b80; font-size: 12px; margin-top: 2px }
+.saidas-agenda summary { cursor: pointer; font-weight: 600; color: #155aa0; padding: 11px 0 }
+.saidas-agenda summary.saida-linha { list-style: none }
+.saidas-agenda summary.saida-linha::-webkit-details-marker { display: none }
+.saidas-agenda summary.saida-linha > span:first-child::before { content: '▸ '; }
+.saidas-agenda details[open] > summary.saida-linha > span:first-child::before { content: '▾ '; }
+.saidas-agenda .saida-grupo { padding: 0 12px; border-radius: 8px; background: #f5f8fb }
+.saidas-agenda .saida-item { font-size: 12px }
+.saidas-agenda .saida-total .saida-linha {
+  background: #edf5ff;
+  color: #153e74;
+  padding: 12px;
+  font-weight: 700;
+  border: 0;
+  border-radius: 9px;
+}
+.saidas-agenda a { display: inline-block; padding: 8px 0; color: #155aa0; font-weight: 600 }
+.saidas-agenda .saida-pendente { border-top: 1px solid var(--linha) }
+#saidasResumoMes:has(.saidas-agenda) { display: block; max-height: none; overflow: visible }
+#intelSaidas { margin-bottom: 16px }
+#intelSaidas:empty, #intelReservasBanda:empty { display: none }
+#intelCostComposition { min-width: 0 }
+#intelCashNow, #metricResult, #metricReceived { overflow-wrap: anywhere; font-variant-numeric: tabular-nums }
+@media (max-width: 500px) {
+  #intelCashNow, #metricResult, #metricReceived { font-size: clamp(16px, 4.6vw, 22px) }
+  .saidas-agenda .saida-linha { gap: 5px 8px }
+}
+.metric-progress:has(#receivedProgress[hidden]) { display: none }

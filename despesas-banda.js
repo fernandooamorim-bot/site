@@ -29,30 +29,6 @@ window.DespesasBanda = (() => {
         `<p>${data(i.pagamento)} · ${texto(i.beneficiario)} · ${texto(i.descricao)} · ${moeda(i.valor)}</p>`).join('')}</details>`).join('');
   }
 
-  let sequencia = 0;
-  async function painel(ano,mes) {
-    const box = document.getElementById('painelBanda');
-    if (!box || !ano) return;
-    const pedido = ++sequencia;
-    box.hidden = false;
-    box.className = 'db-area db-painel';
-    box.textContent = 'Consultando caixa da banda…';
-    try {
-      const {itens,fluxo} = await consultar(ano);
-      if (pedido !== sequencia) return;
-      const periodo = Number(mes) > 0 ? ano + '-' + String(mes).padStart(2,'0') : String(ano);
-      const pagos = itens.filter(i => i.pagamento?.startsWith(periodo));
-      const pendentes = itens.filter(i => !i.pagamento && i.vencimento.startsWith(periodo));
-      const caixa = Object.values(fluxo).filter(f => !Number(mes) || f.mes === Number(mes)).reduce((s,f) => s + f.caixaLiquido,0);
-      box.innerHTML = `<div class="db-topo"><h3>Caixa da banda</h3><a href="central-financeira.html?mode=banda">Ver despesas ↗</a></div>
-        <p>Todos os projetos · ${data(periodo)} · Pagamentos pela data de movimentação</p>
-        ${indicadores([['Despesas pagas',total(pagos)],['Em aberto por vencimento',total(pendentes)],['Fluxo líquido com despesas',caixa]])}
-        ${categorias(pagos)}`;
-    } catch (err) {
-      if (pedido === sequencia) box.textContent = 'Caixa da banda indisponível. ' + err.message;
-    }
-  }
-
   function formulario(titulo, campos, acao, enviar) {
     const dialog = document.createElement('dialog');
     dialog.className = 'db-area db-dialog';
@@ -120,7 +96,7 @@ window.DespesasBanda = (() => {
           if (!/^\d{1,9}(\.\d{1,2})?$/.test(valor) || !(Number(valor)>0)) throw new Error('Confira o valor em reais.');
           return salvar('criar',{...valores,valor,operationKey});
         });
-      for (const nome of resposta.categorias) campos.categoria.add(opcao(nome,nome));
+      for (const nome of resposta.categorias) campos.categoria.add(opcao(nome,nome === 'Equipamentos' ? 'Equipamentos · Investimento' : nome));
       campos.vendedor.onchange = () => {
         campos.beneficiario.readOnly = !!campos.vendedor.value;
         campos.beneficiario.value = campos.vendedor.value ? campos.vendedor.selectedOptions[0].text : '';
@@ -236,5 +212,5 @@ window.DespesasBanda = (() => {
   function valorSelecionado() {
     return Number(document.getElementById('parcelaBanda')?.selectedOptions[0]?.dataset.valor || 0);
   }
-  return { abrir, painel, comissao, valorSelecionado };
+  return { abrir, comissao, valorSelecionado };
 })();
