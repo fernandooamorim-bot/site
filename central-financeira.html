@@ -2575,7 +2575,7 @@ function renderComissao(){
         <h4>Ajustes</h4>
         <span class="commission-optional">Opcional</span>
       </div>
-      <p class="commission-section-copy">Adicione créditos ou débitos somente quando necessário.</p>
+      <p class="commission-section-copy">Cada crédito manual vira uma despesa da banda ao confirmar. Se escolher uma parcela abaixo, não repita o valor como crédito.</p>
       <div id="vinculoBanda"></div>
       <div id="ajustesDetalhadosComissao"></div>
       <button type="button" class="btn secondary" onclick="adicionarAjusteDetalhadoComissao_()">+ Adicionar ajuste</button>
@@ -4920,7 +4920,7 @@ function carregarResumoVendedor(){
         ${alertaAjusteHtml}
         <div id="resumoLiquidoComissao" style="margin-top:10px"></div>
         <div class="muted">
-          Nenhuma comissão nova pendente, porém o fechamento possui ajustes a serem aplicados.
+          ${existeAjuste ? 'Há ajustes de estorno a aplicar.' : 'Nenhuma comissão ou ajuste pendente.'}
         </div>
       `;
       atualizarResumoLiquidoComissao_();
@@ -5150,6 +5150,22 @@ function aoAlternarHistoricoFechamentos_(details) {
   carregarHistoricoFechamentos_(false);
 }
 
+async function emitirSegundaViaComissao_(botao) {
+  if (botao.disabled || !confirm('Gerar outra via do PDF e atualizar o link no histórico? Os lançamentos permanecerão iguais.')) return;
+  botao.disabled = true;
+  botao.textContent = 'Gerando PDF…';
+  try {
+    const resultado = await Auth.apiCall('regerarPdfFechamentoComissao', {idFechamento:botao.dataset.fechamento});
+    if (!resultado?.sucesso || !normalizarLinkHttpSeguro_(resultado.linkPdf)) throw new Error('Não foi possível gerar a segunda via.');
+    if (botao.isConnected) carregarHistoricoFechamentos_(true);
+  } catch (erro) {
+    tratarErroApi(erro);
+  } finally {
+    botao.disabled = false;
+    botao.textContent = 'Gerar segunda via';
+  }
+}
+
 function carregarHistoricoFechamentos_(forcar) {
   const box = document.getElementById('historicoFechamentosConteudo');
   if (!box || !vendedorSelecionado) return;
@@ -5192,6 +5208,7 @@ function carregarHistoricoFechamentos_(forcar) {
             </div>
             <div class="ch-actions">
               ${linkPdf ? `<a class="ch-btn" href="${escaparAttr_(linkPdf)}" target="_blank" rel="noopener noreferrer">📄 Abrir PDF</a>` : '<span class="muted">PDF indisponível</span>'}
+              ${status === 'CONFIRMADO' && item.idFechamento ? `<button type="button" class="ch-btn" data-fechamento="${escaparAttr_(String(item.idFechamento))}" onclick="emitirSegundaViaComissao_(this)">${linkPdf ? 'Gerar segunda via' : 'Gerar PDF'}</button>` : ''}
               ${linkComprovante ? `<a class="ch-btn" href="${escaparAttr_(linkComprovante)}" target="_blank" rel="noopener noreferrer">🧾 Comprovante do pagamento</a>` : '<span class="muted">Sem comprovante</span>'}
             </div>
           </article>`;
@@ -5897,7 +5914,10 @@ async function executarFechamentoV2(){
 
     consumirOperationKey('fechamento');
     resetFechamentoForm();
+    historicoFechamentosVendedorCarregado_ = '';
     DespesasBanda.comissao(vendedorSelecionado);
+    carregarResumoVendedor();
+    if (document.getElementById('historicoFechamentosComissao')?.open) carregarHistoricoFechamentos_(true);
     if (resp.pdfGerado === false && resp.idFechamento) {
       alert((resp.mensagem || 'Fechamento confirmado, PDF pendente') + '\\nTentando regenerar PDF...');
       showLoading('Regenerando PDF do fechamento...');
