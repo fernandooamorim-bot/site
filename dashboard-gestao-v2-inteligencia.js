@@ -36,6 +36,13 @@ function dashboardV2LivroInteligencia_(movimentos, ano) {
   }
   if (!Array.isArray(movimentos) || movimentos.length < 2) return { porEvento: porEvento, mensal: mensal };
   const m = dashboardV2Indice_(movimentos[0]);
+  // No pagamento conjunto, comissão e despesa saem no mesmo dia.
+  const datasConjuntas = new Map();
+  for (const row of movimentos) {
+    if (row[m('TIPO_MOVIMENTACAO')] === 'DESPESA_BANDA' && row[m('STATUS')] === 'PROCESSADO' && row[m('INCLUIDO_EM_FECHAMENTO')]) {
+      datasConjuntas.set(row[m('INCLUIDO_EM_FECHAMENTO')], row[m('DATA_MOVIMENTACAO')]);
+    }
+  }
   for (let i = 1; i < movimentos.length; i++) {
     const row = movimentos[i];
     const idEvento = String(dashboardV2Valor_(row, m, 'ID_EVENTO', '') || '').trim();
@@ -44,7 +51,8 @@ function dashboardV2LivroInteligencia_(movimentos, ano) {
     const tipo = dashboardV2TextoNormalizado_(dashboardV2Valor_(row, m, 'TIPO_MOVIMENTACAO', ''));
     const natureza = dashboardV2TextoNormalizado_(dashboardV2Valor_(row, m, 'NATUREZA', ''));
     const valor = dashboardV2Numero_(dashboardV2Valor_(row, m, 'VALOR', 0));
-    const data = dashboardV2Data_(dashboardV2Valor_(row, m, 'DATA_MOVIMENTACAO', ''));
+    const conjunta = tipo === 'COMISSAO_GERADA' && datasConjuntas.get(row[m('INCLUIDO_EM_FECHAMENTO')]);
+    const data = dashboardV2Data_(conjunta || dashboardV2Valor_(row, m, 'DATA_MOVIMENTACAO', ''));
     const bucket = porEvento[idEvento] || {
       recebido: 0, estornado: 0, recebimentosRegistrados: 0, estornosRegistrados: 0,
       comissao: dashboardV2BucketCusto_(), bv: dashboardV2BucketCusto_(),

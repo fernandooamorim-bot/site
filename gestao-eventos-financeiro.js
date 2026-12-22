@@ -1924,7 +1924,7 @@ function listarFechamentosComissaoVendedor(idVendedor, limite) {
  * O fechamento NUNCA recalcula ou reaplica ajustes.
  * Qualquer alteração nessa regra gera DESCONTO DUPLO e PREJUÍZO.
  */
-function fecharComissaoVendedor(idVendedor, _, __, ajusteCredito, ajusteDebito, linkComprovante, ajustesDetalhados) {
+function fecharComissaoVendedor(idVendedor, _, __, ajusteCredito, ajusteDebito, linkComprovante, ajustesDetalhados, parcelaBanda) {
   exigirAcao('comissao:fechar');
   let etapa = 'inicio';
   const logPrefix = '[FECHAMENTO_COMISSAO][idVendedor=' + String(idVendedor) + '] ';
@@ -1932,7 +1932,7 @@ function fecharComissaoVendedor(idVendedor, _, __, ajusteCredito, ajusteDebito, 
   let lock = null;
   try {
   log('Iniciando fechamento');
-  lock = LockService.getDocumentLock();
+  lock = LockService.getDocumentLock() || LockService.getScriptLock();
   if (!lock.tryLock(30000)) {
     throw new Error('Não foi possível obter lock para fechamento de comissão');
   }
@@ -2010,6 +2010,10 @@ function fecharComissaoVendedor(idVendedor, _, __, ajusteCredito, ajusteDebito, 
   );
 
   const ajustesDetalhadosNorm = normalizarAjustesDetalhadosFechamento_(ajustesDetalhados);
+  if (parcelaBanda && linkComprovante && !/^https:\/\/[^\s<>"]{1,1024}$/i.test(String(linkComprovante).trim())) {
+    throw new Error('Informe um comprovante HTTPS válido.');
+  }
+  const vinculoBanda = prepararFechamentoBanda_(idVendedor, parcelaBanda, ajustesDetalhadosNorm, movData, ajusteCredito);
   const somaAjustesDetalhados = somarAjustesDetalhadosFechamento_(ajustesDetalhadosNorm);
   const ajusteCreditoNum = ajustesDetalhadosNorm.length
     ? somaAjustesDetalhados.totalCredito
@@ -2055,6 +2059,7 @@ function fecharComissaoVendedor(idVendedor, _, __, ajusteCredito, ajusteDebito, 
     totalComissoes: total,
     ajusteCredito: ajusteCreditoNum,
     ajusteDebito: ajusteDebitoNum,
+    parcelaBanda: parcelaBanda || undefined,
     ajustesDetalhados: ajustesDetalhadosNorm,
     linkComprovante: String(linkComprovante || '').trim(),
     valorFinal: valorFinal
@@ -2140,6 +2145,10 @@ function fecharComissaoVendedor(idVendedor, _, __, ajusteCredito, ajusteDebito, 
   let linkPdf = '';
   let pdfGerado = false;
   let mensagemPdf = '';
+  if (vinculoBanda) {
+    etapa = 'baixar_despesa';
+    pagarBanda_(vinculoBanda.base, vinculoBanda.item, dataBanda_(linhaFechamento[12]), String(linkComprovante || '').trim(), idFechamento);
+  }
   etapa = 'gerar_pdf';
   try {
     linkPdf = gerarPdfFechamentoComissao(idFechamento);
