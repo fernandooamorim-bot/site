@@ -2070,11 +2070,15 @@ function fecharComissaoVendedor(idVendedor, _, __, ajusteCredito, ajusteDebito, 
     valorFinalEvento: Number((e.valorComissao + (e.ajusteComissao || 0)).toFixed(2))
   }));
 
+  const dataFechamento = new Date();
+  const adicionaisBanda = adicionaisFechamentoBanda_(vinculoBanda, ajustesDetalhadosNorm,
+    idVendedor, vendedor.nome, dataBanda_(dataFechamento), idFechamento, ajusteCreditoNum);
   const snapshotJson = JSON.stringify({
     idFechamento,
+    adicionaisBanda: adicionaisBanda.length ? adicionaisBanda : undefined,
     idVendedor,
     vendedor: vendedor.nome,
-    dataFechamento: new Date(),
+    dataFechamento,
     comissoes: snapshotComissoes,
     ajustesEstorno: ajustesEstorno.map(a => ({
       idEvento: a.idEvento,
@@ -2107,7 +2111,7 @@ function fecharComissaoVendedor(idVendedor, _, __, ajusteCredito, ajusteDebito, 
     descricaoAjusteFechamento,
     valorFinal,
     'CONFIRMADO',
-    new Date(),
+    dataFechamento,
     usuario,
     String(linkComprovante || '').trim(),
     '',
@@ -2171,9 +2175,13 @@ function fecharComissaoVendedor(idVendedor, _, __, ajusteCredito, ajusteDebito, 
   let linkPdf = '';
   let pdfGerado = false;
   let mensagemPdf = '';
-  if (vinculoBanda) {
+  if (vinculoBanda && vinculoBanda.item) {
     etapa = 'baixar_despesa';
     pagarBanda_(vinculoBanda.base, vinculoBanda.item, dataBanda_(linhaFechamento[12]), String(linkComprovante || '').trim(), idFechamento);
+  }
+  if (adicionaisBanda.length) {
+    etapa = 'baixar_adicionais';
+    baixarAdicionaisBanda_(vinculoBanda.base, adicionaisBanda, String(linkComprovante || '').trim());
   }
   etapa = 'gerar_pdf';
   try {

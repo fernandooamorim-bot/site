@@ -191,3 +191,38 @@ test('livro com extensões fora de ordem preserva campos legados e separa evento
     assert.equal(c.classificarMovimentoEvento_(sh,outra),outra);
   }
 });
+
+test('créditos do gerador viram avulsas uma vez mesmo com nova leitura, sem transformar débitos em despesas', () => {
+  const c = ambienteDespesasTeste();
+  c.Utilities.getUuid = () => crypto.randomUUID();
+  c.livro.linhas[0].push(...extensao);
+  const ajustes = [{tipo:'CREDITO',valor:500,descricao:'Ajuda de custo'},
+    {tipo:'CREDITO',valor:35,descricao:'Transporte'},{tipo:'DEBITO',valor:15}];
+  const vinculo = c.prepararFechamentoBanda_('10','',ajustes,c.livro.linhas,535);
+  const montar = itens => c.adicionaisFechamentoBanda_(vinculo,itens,'10','Teste','2024-02-10','F',535);
+  assert.throws(()=>montar([...ajustes,ajustes[0]]),/repetido/);
+  const adicionais = montar(ajustes);
+  assert.equal(adicionais.length,2);
+  c.baixarAdicionaisBanda_(vinculo.base,adicionais,'');
+  c.baixarAdicionaisBanda_(c.lerBanda_(),adicionais,'');
+  assert.equal(c.livro.linhas.length,3);
+  assert.equal(c.abas.DESPESAS_BANDA.linhas.length,3);
+  assert.equal(c.consultarBanda_('2024',true).historico[2024].extras,535);
+  assert.equal(c.consultarBanda_('2024').itens.length,2);
+  for (const row of c.livro.linhas.slice(1)) {
+    assert.equal(row[14],'F');
+    assert.equal(row[16],'BANDA');
+    assert.equal(row[3],'');
+  }
+});
+
+test('parcela da Central não é copiada como crédito manual no mesmo fechamento', () => {
+  const c = ambienteDespesasTeste();
+  c.alterarBanda_(cadastro);
+  const ajustes = [{tipo:'CREDITO',valor:20,descricao:'Transporte'}];
+  const vinculo = c.prepararFechamentoBanda_('10',chave,ajustes,c.livro.linhas,62.25);
+  const extras = c.adicionaisFechamentoBanda_(vinculo,ajustes,'10','Teste','2024-02-10','F',62.25);
+  assert.equal(extras.length,1);
+  assert.equal(extras[0].valor,20);
+  assert.equal(ajustes.length,2);
+});

@@ -434,7 +434,9 @@ function gerarPdfFechamentoComissao(idFechamento) {
   const ano = new Date(dataGeracao).getFullYear();
   const root = DriveApp.getRootFolder();
 
-  const pastaCentral = getOrCreateFolder_(root, 'Central Financeira');
+  const homologacao = typeof agendaEhHomologacao_ === 'function' && agendaEhHomologacao_();
+  const pastaCentral = getOrCreateFolder_(root, homologacao
+    ? 'Agenda FA - Homologação - Central Financeira' : 'Central Financeira');
   const pastaFech    = getOrCreateFolder_(pastaCentral, 'Fechamentos de Comissão');
   const pastaAno     = getOrCreateFolder_(pastaFech, String(ano));
 

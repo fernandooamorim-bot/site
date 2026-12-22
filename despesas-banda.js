@@ -145,9 +145,15 @@ function cadastrarBanda_(base, p) {
     if (mesmaPessoa && (mesmoItem || regra.vendedor) && (regra.mensal || anterior.mensal || regra.valor === anterior.valor) &&
         parcelaBanda_(regra,mes) && parcelaBanda_(anterior,mes)) throw new Error('Já existe despesa equivalente nesse período. Confira os lançamentos.');
   }
+  gravarRegraBanda_(base, regra);
+}
+
+function gravarRegraBanda_(base, regra) {
   const aba = base.aba || base.ss.insertSheet('DESPESAS_BANDA');
+  base.aba = aba;
   if (!aba.getLastRow()) aba.appendRow(['ID_REGISTRO','REGRA_JSON','RESPONSAVEL','REGISTRADO_EM']);
   appendRowComVerificacao_(aba,[regra.id,JSON.stringify(regra),resolverProcessadoPorFinanceiro_('DESPESA_BANDA'),new Date()],'DESPESAS_BANDA');
+  base.regras.set(regra.id,regra);
 }
 
 function buscarParcelaBanda_(base, chave) {
@@ -188,7 +194,7 @@ function fechamentoBanda_(base, chave) {
   for (const row of linhas) {
     if (!String(row[indice]).includes(chave)) continue;
     const snapshot = JSON.parse(row[indice]);
-    if (snapshot.parcelaBanda === chave) return snapshot;
+    if (snapshot.parcelaBanda === chave || (snapshot.adicionaisBanda || []).some(a => a.id + ':' + a.inicio.slice(0,7) === chave)) return snapshot;
   }
   return null;
 }
@@ -222,7 +228,6 @@ function alterarBanda_(p) {
 
 function prepararFechamentoBanda_(vendedor, chave, ajustes, movimentos, credito) {
   if (!chave && !(credito > 0) && !ajustes.some(a => a.tipo === 'CREDITO')) return null;
-  if (!chave && !SpreadsheetApp.getActive().getSheetByName('DESPESAS_BANDA')) return null;
   const base = lerBanda_(movimentos);
   const mesAtual = dataBanda_(new Date()).slice(0,7);
   const vinculadas = [...base.regras.values()].filter(r => r.vendedor === String(vendedor) && parcelaBanda_(r,mesAtual));
@@ -230,7 +235,7 @@ function prepararFechamentoBanda_(vendedor, chave, ajustes, movimentos, credito)
   if (vinculadas.some(r => creditos.includes(r.valor))) {
     throw new Error('Crédito igual à despesa vinculada. Use a parcela da banda ou confira a baixa já realizada.');
   }
-  if (!chave) return null;
+  if (!chave) return {base};
   exigirPerfilProprietario_();
   const item = buscarParcelaBanda_(base,chave);
   if (!item.vendedor || item.vendedor !== String(vendedor) || base.pagos.has(chave) || fechamentoBanda_(base,chave)) {
@@ -239,4 +244,36 @@ function prepararFechamentoBanda_(vendedor, chave, ajustes, movimentos, credito)
   if (creditos.includes(item.valor)) throw new Error('Remova o crédito repetido antes de incluir esta parcela.');
   ajustes.push({tipo:'CREDITO',valor:item.valor,descricao:item.descricao + ' • ' + item.vencimento.slice(0,7)});
   return {base,item};
+}
+
+// O fechamento é a origem. A segunda via do PDF nunca executa estas gravações.
+function adicionaisFechamentoBanda_(vinculo, ajustes, vendedor, nome, data, fechamento, credito) {
+  if (!vinculo) return [];
+  // A parcela selecionada é o último ajuste incluído por prepararFechamentoBanda_.
+  const manuais = vinculo.item ? ajustes.slice(0,-1) : ajustes;
+  const adicionais = manuais.filter(a => a.tipo === 'CREDITO');
+  if (!ajustes.length && credito > 0) adicionais.push({valor:credito});
+  const vistos = new Set();
+  return adicionais.map(a => {
+    const descricao = String(a.descricao || '').trim() || 'Crédito no fechamento';
+    const valor = Number(a.valor);
+    const chave = dashboardV2TextoNormalizado_(descricao) + ':' + valor;
+    if (!Number.isFinite(valor) || valor <= 0 || valor > 999999999.99 || descricao.length > 120) {
+      throw new Error('Confira valor e descrição do crédito (até 120 caracteres).');
+    }
+    if (vistos.has(chave)) throw new Error('Crédito repetido neste fechamento. Confira os adicionais.');
+    vistos.add(chave);
+    return {id:Utilities.getUuid(),inicio:data,mensal:false,descricao,categoria:'Comercial',
+      beneficiario:nome,vendedor:String(vendedor),valor,fechamento};
+  });
+}
+
+function baixarAdicionaisBanda_(base, adicionais, link) {
+  for (const regra of adicionais) {
+    const item = parcelaBanda_(regra,regra.inicio.slice(0,7));
+    if (base.pagos.has(item.chave)) continue;
+    if (!base.regras.has(regra.id)) gravarRegraBanda_(base,regra);
+    pagarBanda_(base,item,regra.inicio,link,regra.fechamento);
+    base.pagos.set(item.chave,{pagamento:regra.inicio,valor:regra.valor,fechamento:regra.fechamento});
+  }
 }
