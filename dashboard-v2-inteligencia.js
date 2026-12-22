@@ -79,8 +79,11 @@
     text('intelCashNowSub', `${money(summary.recebido)} recebido − ${money(summary.custosProcessados)} processado`);
     text('intelNetContract', money(summary.contratoLiquidoProjetado));
     text('intelNetMargin', `Margem econômica estimada: ${pct(summary.margemProjetada)}`);
-    const netReceipts = num(summary.recebido) + num(summary.aReceber) - num(summary.custoTotalProjetado);
+    const grossReceipts = num(summary.recebido) + num(summary.aReceber);
+    const netReceipts = grossReceipts - num(summary.custoTotalProjetado);
     text('intelNetReceipts', money(netReceipts));
+    const receiptsMargin = grossReceipts > 0 ? (netReceipts / grossReceipts) * 100 : null;
+    text('intelNetReceiptsMargin', `Margem sobre recebimentos: ${pct(receiptsMargin)}`);
     text('intelFutureNet', money(summary.saldoFuturoLiquido));
     text('intelFutureNetSub', `${money(summary.aReceber)} a receber − ${money(summary.custosRestantes)} em custos restantes`);
     text('intelExecution', `${num(summary.realizados)} / ${num(summary.eventos)}`);
@@ -133,10 +136,11 @@
     const strongest = [...movement].sort((a, b) => num(b.entradasLiquidas) - num(a.entradasLiquidas))[0];
     const highestOut = [...movement].sort((a, b) => num(b.saidas) - num(a.saidas))[0];
     const negative = movement.filter((item) => num(item.caixaLiquido) < 0);
+    const exposure = summary.contrato > 0 ? ` (${pct(num(summary.aReceber) / num(summary.contrato) * 100)} do contratado)` : '';
     const items = [
       strongest && { title: 'Maior entrada líquida', body: `${MONTHS[num(strongest.mes) - 1]} registrou ${money(strongest.entradasLiquidas)} em recebimentos líquidos.` },
       highestOut && { title: 'Maior concentração de saídas', body: `${MONTHS[num(highestOut.mes) - 1]} concentrou ${money(highestOut.saidas)} em custos processados.` },
-      { title: 'Exposição a receber', body: `${money(summary.aReceber)} ainda dependem de recebimentos futuros (${pct(100 - num(summary.recebimentoPct))} do contrato).` },
+      { title: 'Exposição a receber', body: `${money(summary.aReceber)} ainda dependem de recebimentos futuros${exposure}.` },
       negative.length && { title: 'Meses com caixa negativo', body: `${negative.length} mês(es) tiveram mais saídas processadas que entradas pela data da movimentação.` }
     ].filter(Boolean);
     $('intelReceiptInsights').innerHTML = items.map((item) => `<div class="intel-insight"><span>↗</span><div><strong>${esc(item.title)}</strong><p>${esc(item.body)}</p></div></div>`).join('');
