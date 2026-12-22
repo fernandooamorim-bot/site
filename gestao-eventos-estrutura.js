@@ -359,7 +359,10 @@ function criarAbaMovimentacoesFinanceiras(ss) {
     'PROCESSADO_POR',
     'TIMESTAMP',
     'INCLUIDO_EM_FECHAMENTO',
-    'STATUS'
+    'STATUS',
+    'ORIGEM_FINANCEIRA',
+    'CATEGORIA_FINANCEIRA',
+    'ID_DESPESA_ORIGEM'
   ];
   
   sheet.getRange(1, 1, 1, headers.length).setValues([headers]);
@@ -374,6 +377,9 @@ function criarAbaMovimentacoesFinanceiras(ss) {
   sheet.setColumnWidth(1, 150); // ID
   sheet.setColumnWidth(2, 180); // TIPO
   sheet.setColumnWidth(5, 200); // NOME_EVENTO
+  sheet.setColumnWidth(17, 210);
+  sheet.setColumnWidth(18, 240);
+  sheet.setColumnWidth(19, 340);
 }
 
 /**

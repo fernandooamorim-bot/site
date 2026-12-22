@@ -142,3 +142,52 @@ test('dashboard contratual ignora a ajuda e conserva a data original da comissã
   assert.equal(banda.fluxo[2].saidas,52.25);
   assert.equal(banda.historico[2024].fixas,42.25);
 });
+
+const extensao = ['ORIGEM_FINANCEIRA','CATEGORIA_FINANCEIRA','ID_DESPESA_ORIGEM'];
+
+test('parcela mensal mantém vínculo, categoria e baixa única com histórico misto', () => {
+  const c = ambienteDespesasTeste();
+  const linhas = c.livro.linhas;
+  c.alterarBanda_({...cadastro,vendedor:'',categoria:'Equipamentos'});
+  const janeiro = {operacao:'pagar',chave:cadastro.operationKey+':2024-01',data:'2024-01-31'};
+  c.alterarBanda_(janeiro);
+  const antigo = JSON.stringify(linhas[1]);
+  const antes = JSON.stringify(c.consultarBanda_('2024',true));
+  linhas[0].push(...extensao);
+  c.alterarBanda_(janeiro);
+  assert.equal(JSON.stringify(c.consultarBanda_('2024',true)),antes);
+  c.alterarBanda_({operacao:'pagar',chave,data:'2024-02-29'});
+  assert.equal(linhas.length,3);
+  assert.equal(JSON.stringify(linhas[1]),antigo);
+  assert.deepEqual(Array.from(linhas[2].slice(16)),['BANDA','Equipamentos',cadastro.operationKey]);
+  assert.equal(c.consultarBanda_('2024',true).historico[2024].investimentos,84.5);
+});
+
+test('livro com extensões fora de ordem preserva campos legados e separa eventos', () => {
+  const c = ambienteDespesasTeste();
+  const sh = c.livro;
+  const h = sh.linhas[0];
+  sh.getName = () => 'MOVIMENTACOES_FINANCEIRAS';
+  sh.getRange = (r,col,n,w) => ({getValues:()=>[sh.linhas[r-1].slice(col-1,col-1+w)]});
+  c.SpreadsheetApp.flush = () => {};
+  vm.runInContext(fs.readFileSync(path.join(__dirname,'..','gestao-eventos-financeiro.js'),'utf8'),c);
+  const linha = ['mov','NF_EVENTO','SAÍDA','e',...Array(12).fill('')];
+  c.appendRowComVerificacao_(sh,linha,'teste');
+  assert.deepEqual(sh.linhas[1],linha);
+  h.push('OUTRA',extensao[1],extensao[2],extensao[0]);
+  for (const tipo of ['NF_EVENTO','BV_EVENTO','BV_GERADO','FOLHA_EVENTO','RECEBIMENTO_CLIENTE','COMISSAO_GERADA','AJUSTE_COMISSAO_ESTORNO','ESTORNO_RECEBIMENTO']) {
+    const entrada = [...linha];
+    entrada[1] = tipo;
+    c.appendRowComVerificacao_(sh,entrada,'teste');
+    const gravada = sh.linhas.at(-1);
+    assert.deepEqual(gravada.slice(0,16),entrada);
+    assert.equal(gravada[16],'');
+    assert.ok(gravada[17]);
+    assert.equal(gravada[18],'');
+    assert.equal(gravada[19],'EVENTO');
+  }
+  for (const tipo of ['WOOVI','DESPESA_BANDA']) {
+    const outra = ['id',tipo,'','e'];
+    assert.equal(c.classificarMovimentoEvento_(sh,outra),outra);
+  }
+});

@@ -34,7 +34,33 @@ function executarComLockFinanceiro_(nomeOperacao, fn) {
   }
 }
 
+// A:P continua sendo o contrato legado. Nunca preencher por posição nas extensões.
+function classificarMovimentoEvento_(sheet, linha) {
+  const categorias = {
+    NF_EVENTO: 'Nota fiscal', BV_EVENTO: 'BV', BV_GERADO: 'BV',
+    FOLHA_EVENTO: 'Folha de custos', RECEBIMENTO_CLIENTE: 'Recebimento',
+    COMISSAO_GERADA: 'Comissão', AJUSTE_COMISSAO_ESTORNO: 'Ajuste de comissão',
+    ESTORNO_RECEBIMENTO: 'Estorno de recebimento'
+  };
+  if (!linha[3] || !Object.prototype.hasOwnProperty.call(categorias, linha[1])) return linha;
+  const largura = sheet.getLastColumn();
+  if (largura <= 16) return linha;
+  const extras = sheet.getRange(1, 17, 1, largura - 16).getValues()[0];
+  const resultado = linha.slice();
+  extras.forEach(function (nome, i) {
+    const valor = nome === 'ORIGEM_FINANCEIRA' ? 'EVENTO'
+      : nome === 'CATEGORIA_FINANCEIRA' ? categorias[linha[1]] : '';
+    if (!valor) return;
+    while (resultado.length <= 16 + i) resultado.push('');
+    resultado[16 + i] = valor;
+  });
+  return resultado;
+}
+
 function appendRowComVerificacao_(sheet, linha, contexto) {
+  if (sheet.getName && sheet.getName() === 'MOVIMENTACOES_FINANCEIRAS') {
+    linha = classificarMovimentoEvento_(sheet, linha);
+  }
   const before = sheet.getLastRow();
   sheet.appendRow(linha);
   SpreadsheetApp.flush();

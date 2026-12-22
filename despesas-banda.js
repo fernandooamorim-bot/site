@@ -40,6 +40,7 @@ function lerBanda_(movimentos) {
   const dados = movimentos || linhasBanda_(livro);
   const colunas = dados[0] || [];
   const pagos = new Map();
+  const categoria = colunas.indexOf('CATEGORIA_FINANCEIRA');
   const tipo = colunas.indexOf('TIPO_MOVIMENTACAO');
   const status = colunas.indexOf('STATUS');
   const id = colunas.indexOf('ID_MOVIMENTACAO');
@@ -51,6 +52,7 @@ function lerBanda_(movimentos) {
   for (const row of dados) {
     if (row[tipo] !== 'DESPESA_BANDA' || row[status] !== 'PROCESSADO') continue;
     pagos.set(String(row[id]).slice(3), {
+      ...(categoriasBanda_.includes(row[categoria]) ? {categoria:row[categoria]} : {}),
       valor:dashboardV2Numero_(row[valor]), pagamento: dataBanda_(normalizarData(row[data])), link: String(row[link] || ''), fechamento: String(row[fechamento] || '')
     });
   }
@@ -106,7 +108,7 @@ function consultarBanda_(ano, dashboard) {
       const regra = base.regras.get(chave.split(':')[0]);
       if (!regra) continue;
       if (!historico[anoPago]) historico[anoPago] = {fixas:0, extras:0, investimentos:0};
-      const campo = regra.categoria === 'Equipamentos' ? 'investimentos' : regra.mensal ? 'fixas' : 'extras';
+      const campo = (pago.categoria || regra.categoria) === 'Equipamentos' ? 'investimentos' : regra.mensal ? 'fixas' : 'extras';
       const resumo = historico[anoPago];
       resumo[campo] = dashboardV2Dinheiro_(resumo[campo] + pago.valor);
     }
@@ -169,6 +171,10 @@ function pagarBanda_(base, item, data, link, fechamento) {
   };
   const headers = base.dados[0];
   if (Object.keys(movimento).some(k => !headers.includes(k))) throw new Error('Livro financeiro incompleto.');
+  // As três colunas são opcionais. A chave da parcela continua controlando a baixa.
+  movimento.ORIGEM_FINANCEIRA = 'BANDA';
+  movimento.CATEGORIA_FINANCEIRA = item.categoria;
+  movimento.ID_DESPESA_ORIGEM = item.id;
   appendRowComVerificacao_(base.livro, headers.map(k => movimento[k] || ''),'DESPESA_BANDA');
   bvObrigacaoInvalidarCachesFinanceiros_();
 }
