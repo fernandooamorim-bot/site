@@ -93,6 +93,19 @@ function datasPagamentoComissoesBanda_(ss) {
   return datas;
 }
 
+// Classificação gerencial independente da frequência e da origem da baixa.
+function despesaFixaBanda_(regra) {
+  if (regra.mensal) return true;
+  const beneficiario = dashboardV2TextoNormalizado_(regra.beneficiario);
+  if (!/\bSUETONIO\b/.test(beneficiario)) return false;
+  const descricao = dashboardV2TextoNormalizado_(regra.descricao);
+  const importadoDoPdf = String(regra.origemImportacao || '').startsWith('PDF:');
+  return Boolean(
+    (regra.fechamento && descricao === 'AJUDA DE CUSTO') ||
+    (importadoDoPdf && ['AJUDA DE CUSTO', 'AJUDA DE CUSTO · DESLOCAMENTO'].includes(descricao))
+  );
+}
+
 function consultarBanda_(ano, dashboard) {
   exigirPerfilProprietario_();
   if (!/^(19|20)\d{2}$/.test(ano)) throw new Error('Ano inválido.');
@@ -129,11 +142,12 @@ function consultarBanda_(ano, dashboard) {
       const regra = base.regras.get(chave.split(':')[0]);
       if (!regra) continue;
       if (!historico[anoPago]) historico[anoPago] = {fixas:0, extras:0, investimentos:0};
-      const campo = (pago.categoria || regra.categoria) === 'Equipamentos' ? 'investimentos' : regra.mensal ? 'fixas' : 'extras';
+      const campo = (pago.categoria || regra.categoria) === 'Equipamentos' ? 'investimentos' : despesaFixaBanda_(regra) ? 'fixas' : 'extras';
       const resumo = historico[anoPago];
       resumo[campo] = dashboardV2Dinheiro_(resumo[campo] + pago.valor);
     }
-    return { sucesso:true, ano:Number(ano), anos:[...anos], fluxo, itens, historico };
+    return { sucesso:true, ano:Number(ano), anos:[...anos], fluxo,
+      itens:itens.map(item => ({...item, despesaFixa:despesaFixaBanda_(item)})), historico };
   }
   return { sucesso:true, categorias:categoriasBanda_, itens, fluxo, hoje:dataBanda_(new Date()) };
 }
