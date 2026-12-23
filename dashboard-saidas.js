@@ -43,7 +43,7 @@ window.SaidasAgenda = (() => {
     const diretos = (centavos(operacional) + centavos(operacionais)) / 100;
     return {fluxo, linhas, entradas, saidas, resultado, operacional, diretos,
       operacionais, investimentos, margem:percentual(resultado,entradas),
-      mensalPago:soma(despesas.filter(i => i.mensal),'valor'), pendente:soma(abertos,'valor'), recorrente:soma(abertos.filter(i => i.mensal),'valor'), abertos};
+      fixasPagas:soma(despesas.filter(i => i.despesaFixa ?? i.mensal),'valor'), pendente:soma(abertos,'valor'), recorrente:soma(abertos.filter(i => i.mensal),'valor'), abertos};
   }
 
   function detalhes(itens) {
@@ -99,7 +99,7 @@ window.SaidasAgenda = (() => {
     const caixa = recorte(dados,mes);
     const periodo = mes ? String(mes).padStart(2,'0') + '/' + dados.ano : dados.ano;
     const kpi = (nome, numero, nota) => `<div><small>${nome}</small><strong>${moeda(numero)}</strong><small>${nota}</small></div>`;
-    const fixas = caixa.mensalPago;
+    const fixas = caixa.fixasPagas;
     const extras = (centavos(caixa.operacionais) - centavos(fixas)) / 100;
     const compromissos = dados.itens.filter(i => i.mensal && !investimento(i) && i.vencimento.startsWith(String(dados.ano)));
     const fixoMensal = mes ? soma(compromissos.filter(i => Number(i.vencimento.slice(5,7)) === mes),'valor')
@@ -128,7 +128,7 @@ window.SaidasAgenda = (() => {
           </section>
           <section class="banda-bloco"><h3>Compromissos da banda</h3>
             <small>Por vencimento · Valores em aberto entram no caixa ao pagar.</small>
-            ${valor(mes ? 'Custo fixo do mês' : 'Custo fixo médio por mês no ano',fixoMensal)}
+            ${valor(mes ? 'Parcelas recorrentes do mês' : 'Média mensal das parcelas recorrentes',fixoMensal)}
             ${caixa.abertos.length ? `<details><summary>Em aberto da banda · ${moeda(caixa.pendente)}</summary>
               <small>${moeda(caixa.recorrente)} em parcelas recorrentes</small>${detalhes(caixa.abertos)}</details>` : '<small>Sem parcelas em aberto neste período.</small>'}
           </section>

@@ -43,3 +43,12 @@ test('filtro considera pagamentos pelo dia da baixa e pendências pelo venciment
   assert.equal(fevereiro.margem,'—');
   assert.equal(recorte(dados,3).saidas,0);
 });
+
+test('ajuda fixa lançada por fechamento compõe as fixas sem virar parcela recorrente', () => {
+  const entrada = {...dados,itens:dados.itens.map((item,i) => i === 0 ? {...item,despesaFixa:true,mensal:false} : item)};
+  const ano = recorte(entrada,0);
+  assert.equal(ano.fixasPagas,60.01);
+  assert.equal(ano.recorrente,10);
+  assert.equal(ano.saidas,recorte(dados,0).saidas);
+  assert.equal(ano.resultado,recorte(dados,0).resultado);
+});
