@@ -170,7 +170,7 @@ function cadastrarBanda_(base, p) {
   }
   if (base.regras.has(regra.id)) {
     if (JSON.stringify(base.regras.get(regra.id)) !== JSON.stringify(regra)) throw new Error('Recarregue o cadastro antes de alterar.');
-    return;
+    return regra;
   }
   for (const anterior of base.regras.values()) {
     const mesmaPessoa = regra.vendedor ? anterior.vendedor === regra.vendedor :
@@ -181,6 +181,7 @@ function cadastrarBanda_(base, p) {
         parcelaBanda_(regra,mes) && parcelaBanda_(anterior,mes)) throw new Error('Já existe despesa equivalente nesse período. Confira os lançamentos.');
   }
   gravarRegraBanda_(base, regra);
+  return regra;
 }
 
 function gravarRegraBanda_(base, regra) {
@@ -198,11 +199,15 @@ function buscarParcelaBanda_(base, chave) {
   return item;
 }
 
-function pagarBanda_(base, item, data, link, fechamento) {
-  if (base.pagos.has(item.chave)) throw new Error('Esta parcela já foi paga.');
+function validarBaixaBanda_(data, link) {
   validarDataBanda_(data);
   if (data > dataBanda_(new Date())) throw new Error('A data de pagamento deve ser hoje ou anterior.');
   if (link && !/^https:\/\/[^\s<>"]{1,1024}$/i.test(link)) throw new Error('Informe um comprovante HTTPS válido.');
+}
+
+function pagarBanda_(base, item, data, link, fechamento) {
+  if (base.pagos.has(item.chave)) throw new Error('Esta parcela já foi paga.');
+  validarBaixaBanda_(data, link);
   const headers = base.dados[0];
   const usaMov = headers.includes('COMPETENCIA_DESPESA');
   // O lock de pagamento/fechamento envolve a reserva e o append. Ajustes por
@@ -254,6 +259,23 @@ function alterarBanda_(p) {
   try {
     const base = lerBanda_();
     if (p.operacao === 'criar') cadastrarBanda_(base,p);
+    else if (p.operacao === 'criarPaga') {
+      if (p.mensal !== '0') throw new Error('Use Já paguei somente para despesas avulsas.');
+      const link = String(p.link || '').trim();
+      validarBaixaBanda_(p.data, link);
+      // A mesma chave retoma a baixa se o cadastro foi gravado antes de uma falha.
+      const regra = cadastrarBanda_(base, p);
+      const item = parcelaBanda_(regra, regra.inicio.slice(0,7));
+      const pago = base.pagos.get(item.chave);
+      if (pago) {
+        if (pago.fechamento || pago.pagamento !== p.data || pago.link !== link) {
+          throw new Error('Esta parcela já foi paga. Confira os dados do pagamento.');
+        }
+      } else {
+        if (item.vendedor && fechamentoBanda_(base,item.chave)) throw new Error('Parcela vinculada a um fechamento.');
+        pagarBanda_(base,item,p.data,link,'');
+      }
+    }
     else {
       const item = buscarParcelaBanda_(base,p.chave);
       const pago = base.pagos.get(item.chave);

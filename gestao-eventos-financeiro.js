@@ -2498,11 +2498,18 @@ function apiUploadComprovante(payload) {
     throw new Error('Arquivo maior que 2MB. Reduza o comprovante e tente novamente.');
   }
 
-  const pasta = obterPastaComprovantesFinanceiros_();
+  const banda = categoria === 'DESPESA_BANDA';
+  if (banda) {
+    exigirPerfilProprietario_();
+    if (!/^[a-f0-9-]{36}:(?:19|20)\d{2}-(0[1-9]|1[0-2])$/.test(referencia)) {
+      throw new Error('Confira a referência da despesa antes de enviar o comprovante.');
+    }
+  }
+  const pasta = banda ? pastaComprovantesBanda_() : obterPastaComprovantesFinanceiros_();
   const usuario = getUsuarioAtual().email;
   const ts = Utilities.formatDate(new Date(), Session.getScriptTimeZone(), 'yyyyMMdd-HHmmss');
   const ext = mimeType === 'application/pdf' ? 'pdf' : (mimeType.indexOf('png') !== -1 ? 'png' : 'jpg');
-  const nomeBase = obterNomeBaseComprovante_(categoria, referencia, nomeOriginal);
+  const nomeBase = banda ? referencia.replace(':','-') : obterNomeBaseComprovante_(categoria, referencia, nomeOriginal);
   const sufixoUnico = Utilities.getUuid().slice(0, 8).toUpperCase();
   const nomeArquivoFinal = `COMP-${categoria}-${nomeBase}-${ts}-${sufixoUnico}.${ext}`;
 
@@ -2517,6 +2524,13 @@ function apiUploadComprovante(payload) {
     linkArquivo: file.getUrl(),
     pastaId: pasta.getId()
   };
+}
+
+function pastaComprovantesBanda_() {
+  const raiz = agendaEhHomologacao_()
+    ? getOrCreateFolderFinanceiro_(DriveApp.getRootFolder(), 'Agenda FA - Homologação - Central Financeira')
+    : obterPastaComprovantesFinanceiros_();
+  return getOrCreateFolderFinanceiro_(raiz, 'Despesas da Banda');
 }
 
 function obterPastaComprovantesFinanceiros_() {

@@ -322,3 +322,49 @@ test('ajuda do fechamento e importações de PDF são fixas sem criar recorrênc
   assert.equal(c.despesaFixaBanda_({...adicionais[0],beneficiario:'Outro vendedor'}),false);
   assert.equal(c.despesaFixaBanda_({...adicionais[0],fechamento:''}),false);
 });
+
+test('avulsa já paga registra uma única baixa na data real, com comprovante e competência original', () => {
+  const c = ambienteDespesasTeste();
+  c.livro.linhas[0].push(...completa);
+  const pedido = {...cadastro, operacao:'criarPaga', mensal:'0', vendedor:'',
+    data:'2025-02-01', link:'https://drive.google.com/file/d/teste/view'};
+  c.alterarBanda_(pedido);
+  c.alterarBanda_(pedido);
+  assert.equal(c.abas.DESPESAS_BANDA.linhas.length,2);
+  assert.equal(c.livro.linhas.length,2);
+  const mov = c.livro.linhas[1];
+  assert.match(mov[0],/^MOV-20250201-/);
+  assert.equal(mov[10],pedido.link);
+  assert.equal(c.dataBanda_(mov[19]),'2024-01-01');
+  assert.equal(c.consultarBanda_('2025').fluxo[2].saidas,42.25);
+  assert.throws(()=>c.alterarBanda_({...pedido,data:'2025-02-02'}),/já foi paga/);
+  assert.throws(()=>c.alterarBanda_({...pedido,operationKey:crypto.randomUUID()}),/equivalente/);
+  assert.equal(c.livro.linhas.length,2);
+});
+
+test('validação da baixa antecipada ocorre antes da primeira gravação', () => {
+  const c = ambienteDespesasTeste();
+  const pedido = {...cadastro, operacao:'criarPaga', mensal:'0', data:'2024-01-31'};
+  for (const invalido of [{mensal:'1'},{data:''},{data:'2099-01-01'},{link:'javascript:alert(1)'}]) {
+    assert.throws(()=>c.alterarBanda_({...pedido,...invalido}));
+  }
+  assert.equal(c.abas.DESPESAS_BANDA,undefined);
+  assert.equal(c.livro.linhas.length,1);
+});
+
+test('retomar após falha entre cadastro e baixa ou após perda da resposta não duplica a despesa', () => {
+  const c = ambienteDespesasTeste();
+  const pedido = {...cadastro, operacao:'criarPaga', mensal:'0', data:'2024-01-31'};
+  const gravar = c.appendRowComVerificacao_;
+  c.appendRowComVerificacao_ = (aba,row) => {
+    if (aba === c.livro) throw new Error('Falha simulada');
+    gravar(aba,row);
+  };
+  assert.throws(()=>c.alterarBanda_(pedido),/Falha simulada/);
+  c.appendRowComVerificacao_ = gravar;
+  c.alterarBanda_(pedido);
+  c.alterarBanda_(pedido);
+  assert.equal(c.abas.DESPESAS_BANDA.linhas.length,2);
+  assert.equal(c.livro.linhas.length,2);
+  assert.equal(c.consultarBanda_('2024').itens[0].pagamento,pedido.data);
+});

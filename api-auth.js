@@ -518,7 +518,9 @@ if (action === 'apiRegistrarSaidaEvento') {
 if (action === 'apiUploadComprovante') {
   // Upload de comprovante é usado nas operações financeiras da Central.
   const categoriaComprovante = String(params.categoria || '').toUpperCase().trim();
-  if (categoriaComprovante === 'SAIDA_EVENTO') {
+  if (categoriaComprovante === 'DESPESA_BANDA') {
+    exigirPerfilProprietario_();
+  } else if (categoriaComprovante === 'SAIDA_EVENTO') {
     try {
       exigirAcao('eventos:registrarSaidaBV');
     } catch (err) {
