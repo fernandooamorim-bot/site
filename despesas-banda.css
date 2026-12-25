@@ -39,3 +39,15 @@ body[data-mode="banda"] .main > * { min-width:0 }
   .db-dialog { padding:16px }
   .db-area .db-topo h3 { font-size:17px }
 }
+
+.db-dialog [hidden] { display:none }
+.db-pagamento { border:0; margin:0; padding:0; min-width:0 }
+.db-comprovante .proof-choose { min-height:44px; padding:10px 12px }
+.db-comprovante .proof-item { padding:10px }
+.db-comprovante .proof-name { min-width:0 }
+.db-comprovante .proof-action { color:#075c52; padding:8px }
+.db-dialog .db-topo { margin-top:14px }
+@media(max-width:480px) {
+  .db-dialog .db-topo button { flex:1 1 auto }
+  .db-comprovante .proof-choose { width:100%; justify-content:center }
+}

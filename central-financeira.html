@@ -1476,8 +1476,8 @@
   </style>
   <link rel="stylesheet" href="header-profile.css?v=20260728c"/>
   <script src="header-profile.js?v=20260728c" defer></script>
-<link rel="stylesheet" href="despesas-banda.css?v=3">
-<script src="despesas-banda.js?v=3" defer></script>
+<link rel="stylesheet" href="despesas-banda.css?v=4">
+<script src="despesas-banda.js?v=4" defer></script>
 </head>
 <body>
   <!-- Global Header -->
@@ -5266,6 +5266,9 @@ function montarCampoComprovante_(id, target) {
 }
 
 function contextoComprovante_(id) {
+  if (id === 'fileComprovanteBanda') {
+    return { categoria:'DESPESA_BANDA', referencia:document.getElementById(id)?.dataset.referencia || '', target:'comprovanteBanda' };
+  }
   if (id === 'fileComprovanteFechamento') return { categoria: 'FECHAMENTO_COMISSAO', referencia: String(vendedorSelecionado?.id || ''), target: 'linkPagamento' };
   if (id === 'fileComprovanteSaida') return { categoria: 'SAIDA_EVENTO', referencia: String(eventoSelecionado || ''), target: 'comprovanteSaida' };
   return { categoria: 'RECEBIMENTO', referencia: String(eventoSelecionado || ''), target: 'comprovante' };
@@ -5275,6 +5278,10 @@ function validarContextoComprovante_(id) {
   if (uploadComprovanteAtivo_ || lockSubmit) return false;
   const contexto = contextoComprovante_(id);
   if (contexto.referencia) return true;
+  if (contexto.categoria === 'DESPESA_BANDA') {
+    alert('Informe o vencimento antes de anexar o comprovante.');
+    return false;
+  }
   alert(contexto.categoria === 'FECHAMENTO_COMISSAO' ? 'Selecione um vendedor antes de anexar o comprovante.' : 'Selecione um evento antes de anexar o comprovante.');
   document.getElementById(contexto.categoria === 'FECHAMENTO_COMISSAO' ? 'selectVendedor' : 'inputEvento')?.focus();
   return false;
