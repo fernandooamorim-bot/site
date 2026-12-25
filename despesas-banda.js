@@ -63,7 +63,8 @@ window.DespesasBanda = (() => {
     form.innerHTML = `<div class="db-area">
       <div class="db-topo"><h3>Despesas da Banda</h3><button class="db-primario" disabled>+ Nova despesa</button></div>
       <div class="db-filtros"><label>Vencimento<input type="month" min="1900-01" max="2099-12" value="${hoje().slice(0,7)}"></label>
-      <label>Situação<select><option>Todas</option><option>Em aberto</option><option>Pagas</option><option>Vencidas</option></select></label></div>
+      <label>Situação<select><option value="abertas" selected>Em aberto</option><option value="todas">Todas</option>
+      <option value="pagas">Pagas</option><option value="vencidas">Vencidas</option></select></label></div>
       <div class="db-lista" aria-live="polite"></div></div>`;
     const area = form.firstElementChild;
     const nova = area.querySelector('button');
@@ -75,8 +76,10 @@ window.DespesasBanda = (() => {
     async function salvar(operacao,campos) {
       const resultado = await Auth.apiCall('alterarDespesaBanda',{operacao,...campos});
       if (!resultado?.sucesso) throw new Error(resultado?.mensagem || 'Falha ao salvar.');
-      if (campos.inicio) mes.value = campos.inicio.slice(0,7);
-      situacao.selectedIndex = 0;
+      if (operacao === 'criar') {
+        mes.value = campos.inicio.slice(0,7);
+        situacao.value = 'abertas';
+      }
       carregar();
     }
     nova.onclick = async () => {
@@ -112,8 +115,10 @@ window.DespesasBanda = (() => {
       resumo.innerHTML = `<div class="db-area"><h4>Vencimentos de ${data(mes.value)}</h4>
         ${indicadores([['Total previsto',total(todos)],['Pago',total(pagos)],['Em aberto',total(abertos)],['Vencido',total(vencidos)]])}
         ${categorias(pagos)}</div>`;
-      const itens = [todos,abertos,pagos,vencidos][situacao.selectedIndex];
-      lista.textContent = itens.length ? '' : 'Nenhuma despesa para este filtro.';
+      const itens = {todas:todos, abertas:abertos, pagas:pagos, vencidas:vencidos}[situacao.value];
+      lista.textContent = itens.length ? '' : situacao.value === 'abertas'
+        ? 'Nenhuma parcela em aberto neste mês. Use Pagas ou Todas para ver os lançamentos registrados.'
+        : 'Nenhuma despesa para este filtro.';
       for (const i of itens) {
         const linha = document.createElement('article');
         const status = i.pagamento ? 'Pago em '+data(i.pagamento) : (i.vencimento < resposta.hoje ? 'Vencida' : 'Em aberto');
