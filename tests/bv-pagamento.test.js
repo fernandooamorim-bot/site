@@ -47,7 +47,7 @@ test('a Fiscalização recarrega a entrada após a gravação e descarta uma res
 });
 
 test('a etiqueta da Fiscalização mostra o estado sem repetir os valores do cartão',()=>{
-  assert.match(bv.etiquetaFiscal(espera),/Não pagar · Mínimo de R\$\s100,01/);
+  assert.match(bv.etiquetaFiscal(espera),/>BV aguardando entrada · Não pagar<\/span>$/);
   const liberado = {...espera,situacaoBV:'LIBERADO',valorRecebidoAteAgora:120};
   assert.match(bv.etiquetaFiscal(liberado),/BV liberado para pagamento/);
   assert.doesNotMatch(bv.etiquetaFiscal(liberado),/R\$/);

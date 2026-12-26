@@ -42,9 +42,7 @@ window.BVPagamento = (() => {
   function etiquetaFiscal(evento) {
     const estado = situacao(evento);
     if (estado === 'AGUARDANDO_RECEBIMENTO') {
-      const valor = Number(evento?.bv?.valor ?? evento?.custos?.bv?.valor ?? evento?.valorBV);
-      const minimo = valor > 0 ? ` · Mínimo de ${entradaMinima(valor)}` : '';
-      return `<span class="fiscal-tag bv-bloqueado"><i data-lucide="ban" aria-hidden="true"></i>${rotulo(evento)}${minimo}</span>`;
+      return `<span class="fiscal-tag bv-bloqueado"><i data-lucide="ban" aria-hidden="true"></i>${rotulo(evento)}</span>`;
     }
     if (estado === 'LIBERADO' || estado === 'PAGO') {
       return `<span class="fiscal-tag bv-liberado"><i data-lucide="circle-check" aria-hidden="true"></i>${rotulo(evento)}</span>`;

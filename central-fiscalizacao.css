@@ -155,6 +155,5 @@
   .fiscal-top strong { font-size: 14px }
   .fiscal-valores { gap: 4px 10px; font-size: 12px }
   .fiscal-actions .btn { font-size: 12px; gap: 4px }
-  .fiscal-tag.bv-bloqueado { width: 100%; border-radius: 8px }
   .fiscal-actions .btn:last-child:nth-child(odd) { grid-column: 1 / -1 }
 }
