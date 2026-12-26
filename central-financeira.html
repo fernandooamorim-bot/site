@@ -27,7 +27,7 @@
   <script src="status-formatters.js"></script>
   <script src="bv-pagamento.js?v=4"></script>
   <script src="central-resumo.js?v=1"></script>
-  <script src="fiscalizacao-consulta.js?v=2"></script>
+  <script src="fiscalizacao-consulta.js?v=3"></script>
   <link rel="stylesheet" href="bv-pagamento.css?v=2">
 
   <!-- Lucide Icons -->
@@ -1482,7 +1482,7 @@
   <script src="header-profile.js?v=20260728c" defer></script>
 <link rel="stylesheet" href="despesas-banda.css?v=4">
 <script src="despesas-banda.js?v=5" defer></script>
-  <link rel="stylesheet" href="central-fiscalizacao.css?v=5">
+  <link rel="stylesheet" href="central-fiscalizacao.css?v=6">
   <link rel="stylesheet" href="central-resumo.css?v=1">
 </head>
 <body>
@@ -1700,9 +1700,7 @@ const ALERTAS_LABEL = {
   BV_ORDEM_INCONSISTENTE: 'Confira a ordem de BV antes de pagar',
   FOLHA_NAO_REGISTRADA: 'Folha de custos não registrada',
   EVENTO_CANCELADO_COM_RECEBIMENTO: 'Evento cancelado com recebimento',
-  COMISSAO_PENDENTE: 'Comissão do vendedor pendente ou parcial',
   COMISSAO_INCONSISTENTE: 'Inconsistência grave na comissão do vendedor',
-  COMISSAO_NAO_PAGA_APOS_QUITACAO: 'Evento quitado, mas comissão ainda não foi paga',
   COMISSAO_PAGA_MAIOR_QUE_ESPERADO: 'Comissão paga maior que o valor esperado',
   COMISSAO_GERADA_MAIOR_QUE_ESPERADO: 'Comissão gerada maior que o valor esperado',
   EVENTO_QUITADO_COM_BV_PENDENTE: 'Evento quitado · BV liberado para pagamento',
@@ -1758,9 +1756,8 @@ function atualizarBadgeFiscalizacao_(lista) {
   const eventos = Array.isArray(lista) ? lista : [];
   const criticos = eventos.filter(ev => {
     if (eventoCanceladoSemImpactoFinanceiro_(ev)) return false;
-    const alertas = obterAlertasFiscalizacao_(ev).filter(a => !alertaEhInformativo_(a));
-    const divergencias = obterDivergenciasFiscalizacao_(ev);
-    return divergencias.length > 0 || alertas.length > 0;
+    const estado = estadoFiscalizacao_(ev);
+    return estado.erro || estado.alerta;
   }).length;
 
   if (criticos > 0) {
@@ -1813,7 +1810,9 @@ function eventoCanceladoSemImpactoFinanceiro_(ev) {
 }
 
 function obterAlertasFiscalizacao_(ev) {
-  const alertas = Array.isArray(ev?.alertas) ? ev.alertas : [];
+  const alertas = (Array.isArray(ev?.alertas) ? ev.alertas : []).filter(a =>
+    a !== 'COMISSAO_PENDENTE' && a !== 'COMISSAO_NAO_PAGA_APOS_QUITACAO'
+  );
   const statusNorm = normalizarStatusEventoFiscal_(ev);
   const isCancelado = statusNorm.includes('CANCEL') || alertas.includes('EVENTO_CANCELADO_COM_RECEBIMENTO');
   if (!isCancelado) return alertas;
@@ -1823,9 +1822,7 @@ function obterAlertasFiscalizacao_(ev) {
     'FOLHA_NAO_REGISTRADA',
     'BV_PENDENTE',
     'EVENTO_QUITADO_COM_BV_PENDENTE',
-    'EVENTO_QUITADO_COM_NF_PENDENTE',
-    'COMISSAO_PENDENTE',
-    'COMISSAO_NAO_PAGA_APOS_QUITACAO'
+    'EVENTO_QUITADO_COM_NF_PENDENTE'
   ].includes(String(a || '')));
 }
 
@@ -1839,6 +1836,18 @@ function obterDivergenciasAuditoriaFiscalizacao_(ev) {
   const statusNorm = normalizarStatusEventoFiscal_(ev);
   if (statusNorm.includes('CANCEL')) return [];
   return fiscalDivergenciasAuditoriaMap.get(String(ev?.idEvento || '')) || [];
+}
+
+function estadoFiscalizacao_(ev) {
+  const alertas = obterAlertasFiscalizacao_(ev);
+  const divergencias = obterDivergenciasFiscalizacao_(ev);
+  const divergenciasAuditoria = obterDivergenciasAuditoriaFiscalizacao_(ev);
+  const erro = !!ev.erro || ev.comissao?.status === 'ERRO' ||
+    divergencias.length > 0 || divergenciasAuditoria.length > 0 ||
+    alertas.some(a => a.startsWith('COMISSAO_'));
+  const alerta = alertas.some(a => !alertaEhInformativo_(a));
+  const regularizado = alertas.includes('CANCELAMENTO_FINANCEIRO_REGULARIZADO');
+  return {alertas, divergencias, divergenciasAuditoria, erro, alerta, regularizado};
 }
 
 function humanizarCodigoTecnico_(codigo) {
@@ -3427,6 +3436,7 @@ function auditoriaFiscalizacaoCacheValida_() {
 
 function aplicarResultadoAuditoriaFiscalizacao_(resumoAuditoria, mapaDivergencias) {
   fiscalDivergenciasAuditoriaMap = mapaDivergencias instanceof Map ? mapaDivergencias : new Map();
+  atualizarBadgeFiscalizacao_(fiscalEventosCache);
   const r = resumoAuditoria || {};
   resumo.innerHTML = `
     <div class="fiscal-resumo">
@@ -3546,22 +3556,18 @@ function aplicarFiltrosFiscalizacao_(resetarPaginacao) {
 
   if (tipo !== 'TODOS') {
     lista = lista.filter(ev => {
-      const alertas = obterAlertasFiscalizacao_(ev);
-      const alertasCriticos = alertas.filter(a => !alertaEhInformativo_(a));
-      const divergencias = obterDivergenciasFiscalizacao_(ev);
-      const divergenciasAuditoria = obterDivergenciasAuditoriaFiscalizacao_(ev);
-      const legado = !!(ev.metadados && ev.metadados.legado);
-      if (tipo === 'COM_ALERTA') return alertasCriticos.length > 0 || ev.comissao?.status === 'ERRO';
-      if (tipo === 'COM_DIVERGENCIA') return divergencias.length > 0 || divergenciasAuditoria.length > 0;
+      const {alertas, alerta, erro, divergencias, divergenciasAuditoria} = estadoFiscalizacao_(ev);
+      if (tipo === 'COM_ALERTA') return alerta || ev.comissao?.status === 'ERRO';
+      if (tipo === 'COM_DIVERGENCIA') return erro;
       if (tipo === 'AVISO_RECEBIDO_MAIOR') return alertas.includes('INCONSISTENCIA_RECEBIDO_MAIOR_QUE_CONTRATO');
       if (tipo === 'BV_LIBERADO') return BVPagamento.podePagar(ev);
       if (tipo === 'BV_AGUARDANDO') return BVPagamento.situacao(ev) === 'AGUARDANDO_RECEBIMENTO';
       if (tipo === 'QUITADO_BV_PENDENTE') return alertas.includes('EVENTO_QUITADO_COM_BV_PENDENTE');
       if (tipo === 'QUITADO_NF_PENDENTE') return alertas.includes('EVENTO_QUITADO_COM_NF_PENDENTE');
       if (tipo === 'SEM_FOLHA') return alertas.includes('FOLHA_NAO_REGISTRADA');
-      if (tipo === 'LEGADO') return legado;
+      if (tipo === 'LEGADO') return !!ev.metadados?.legado;
       return window.FiscalizacaoConsulta?.filtrar(tipo, ev, alertas,
-        [...divergencias, ...divergenciasAuditoria], alertasCriticos.length) ?? false;
+        [...divergencias, ...divergenciasAuditoria], alerta) ?? false;
     });
   }
 
@@ -3570,12 +3576,9 @@ function aplicarFiltrosFiscalizacao_(resetarPaginacao) {
   // 2) avisos informativos
   // 3) sem pendências
   const prioridadeFiscal_ = function (ev) {
-    const alertas = obterAlertasFiscalizacao_(ev);
-    const alertasCriticos = alertas.filter(a => !alertaEhInformativo_(a));
-    const divergencias = obterDivergenciasFiscalizacao_(ev);
-    const divergenciasAuditoria = obterDivergenciasAuditoriaFiscalizacao_(ev);
-    if (ev.erro || ev.comissao?.status === 'ERRO' || divergencias.length > 0 || divergenciasAuditoria.length > 0 || alertasCriticos.length > 0) return 0;
-    if (alertas.some(a => a !== 'CANCELAMENTO_FINANCEIRO_REGULARIZADO') || ['PENDENTE','PARCIAL'].includes(ev.comissao?.status)) return 1;
+    const {alertas, erro, alerta} = estadoFiscalizacao_(ev);
+    if (erro || alerta) return 0;
+    if (alertas.some(a => a !== 'CANCELAMENTO_FINANCEIRO_REGULARIZADO')) return 1;
     return 2;
   };
 
@@ -3624,30 +3627,27 @@ function renderListaFiscalizacao_(lista) {
   const restante = Math.max(total - visiveis.length, 0);
 
   const moeda = new Intl.NumberFormat('pt-BR', {style:'currency',currency:'BRL'});
+  const identificadores = window.FiscalizacaoConsulta?.identificadores(
+    fiscalEventosCache.filter(ev => !eventoCanceladoSemImpactoFinanceiro_(ev)), formatarDataFiscalizacao_
+  );
   const cartao = ev => {
     if (ev.erro) return `<div class="fiscal-card erro"><strong>${escaparHtml_(ev.idEvento)}</strong>
       <p>Não foi possível conferir o evento. Atualize a lista antes de pagar.</p></div>`;
-    const alertas = obterAlertasFiscalizacao_(ev);
-    const cancelamentoRegularizado = alertas.includes('CANCELAMENTO_FINANCEIRO_REGULARIZADO');
-    const alertasCriticos = alertas.filter(a => !alertaEhInformativo_(a));
-    const divergencias = obterDivergenciasFiscalizacao_(ev);
-    const divergenciasAuditoria = obterDivergenciasAuditoriaFiscalizacao_(ev);
-    const comissaoPendente = ev.comissao?.existe && ['PENDENTE','PARCIAL'].includes(ev.comissao.status);
-    const cardClasse = divergencias.length || divergenciasAuditoria.length || ev.comissao?.status === 'ERRO'
-      ? 'fiscal-card erro' : alertasCriticos.length || comissaoPendente ? 'fiscal-card alerta' : 'fiscal-card';
-    const statusCard = cancelamentoRegularizado && cardClasse === 'fiscal-card' ? 'Regularizado' :
-      cardClasse === 'fiscal-card erro' ? 'Divergência' : cardClasse === 'fiscal-card alerta' ? 'Alerta' : 'OK';
+    const {alertas, divergencias, divergenciasAuditoria, erro, alerta, regularizado} = estadoFiscalizacao_(ev);
+    const cardClasse = erro ? 'fiscal-card erro' : alerta ? 'fiscal-card alerta' : 'fiscal-card';
+    const statusCard = erro ? 'Divergência' : alerta ? 'Alerta' : regularizado ? 'Regularizado' : 'OK';
+    const comissao = window.FiscalizacaoConsulta?.comissao(ev, fiscalUiState.tipo);
+    const mostrarComissao = ev.comissao?.status === 'ERRO' || fiscalUiState.tipo === 'COMISSAO_PENDENTE';
     const bvValor = Number(ev?.bv?.valor || ev?.custos?.bv?.valor || 0);
     const podePagarBV = window.BVPagamento?.podePagar(ev) === true;
     const situacaoBV = window.BVPagamento?.situacao(ev);
     const nomeParceiroBV = obterNomeParceiroBV_(ev);
     const destinatario = nomeParceiroBV || String(ev.nomeCerimonialista || '').trim();
     const mostrarParceiroBVPendente = bvValor > 0 && destinatario && ['LIBERADO','AGUARDANDO_RECEBIMENTO','CONFERIR'].includes(situacaoBV);
-    const contratante = escaparHtml_(String(ev.nomeContratante || 'N/A'));
-    const nomeEvento = escaparHtml_(String(ev.nomeEvento || 'Evento'));
     const idEvento = String(ev.idEvento || '');
+    const nomeEvento = escaparHtml_(String(ev.nomeEvento || '').trim() || idEvento || 'Evento');
+    const identificador = identificadores?.get(ev.idEvento);
     const dataEvento = escaparHtml_(formatarDataFiscalizacao_(ev.dataEvento));
-    const tipoEvento = escaparHtml_(String(ev.tipoEvento || extrairTipoEventoFiscalizacao_(ev.nomeEvento) || 'Evento'));
     const podeGerenciarCompleto = ehProprietario_();
 
     return `
@@ -3655,8 +3655,7 @@ function renderListaFiscalizacao_(lista) {
         <div class="fiscal-top">
           <div>
             <div><strong>${dataEvento} - ${nomeEvento}</strong></div>
-            <div class="fiscal-id">Contratante: ${contratante}</div>
-            <div class="fiscal-id">${escaparHtml_(idEvento)} • ${tipoEvento}</div>
+            ${identificador ? `<div class="fiscal-id">${escaparHtml_(identificador)}</div>` : ''}
           </div>
           ${situacaoBV === 'AGUARDANDO_RECEBIMENTO' && statusCard === 'OK' ? '' :
             `<span class="fiscal-status"><strong>${escaparHtml_(statusCard)}</strong></span>`}
@@ -3666,10 +3665,10 @@ function renderListaFiscalizacao_(lista) {
           <span>Pendente <b>${moeda.format(Number(ev.valorPendente || 0))}</b></span>
           ${bvValor > 0 ? `<span>BV <b>${moeda.format(bvValor)}</b></span>` : ''}
         </div>
-        ${cancelamentoRegularizado ? `<div class="muted">${escaparHtml_(labelAlerta_('CANCELAMENTO_FINANCEIRO_REGULARIZADO'))}</div>` : ''}
+        ${regularizado ? `<div class="muted">${escaparHtml_(labelAlerta_('CANCELAMENTO_FINANCEIRO_REGULARIZADO'))}</div>` : ''}
         <div class="fiscal-tags">
-          ${ev.comissao?.existe && ['PARCIAL','PENDENTE','ERRO'].includes(ev.comissao.status)
-            ? `<span class="fiscal-tag"><i data-lucide="badge-percent" aria-hidden="true"></i>Comissão · ${ev.comissao.status === 'ERRO' ? 'Conferir' : 'Pendente'}</span>` : ''}
+          ${mostrarComissao && comissao && comissao !== '—'
+            ? `<span class="fiscal-tag"><i data-lucide="badge-percent" aria-hidden="true"></i>Comissão · ${comissao}</span>` : ''}
           ${mostrarParceiroBVPendente ? `<span class="fiscal-tag bv-partner"><i data-lucide="user-round" aria-hidden="true"></i>${nomeParceiroBV ? 'Parceiro BV' : 'Cerimonialista'}: ${escaparHtml_(destinatario)}</span>` : ''}
           ${window.BVPagamento?.etiquetaFiscal(ev) || ''}
           ${alertas.filter(a => !['CANCELAMENTO_FINANCEIRO_REGULARIZADO','BV_AGUARDANDO_RECEBIMENTO','BV_PENDENTE','EVENTO_QUITADO_COM_BV_PENDENTE','BV_ORDEM_INCONSISTENTE'].includes(a)).map(a => `<span class="fiscal-tag"><i data-lucide="${alertaEhInformativo_(a) ? 'info' : 'triangle-alert'}" aria-hidden="true"></i> ${escaparHtml_(labelAlerta_(a))}</span>`).join('')}
@@ -3695,7 +3694,7 @@ function renderListaFiscalizacao_(lista) {
   };
   const tabela = ehProprietario_() && fiscalUiState.tabela;
   const conteudo = tabela
-    ? FiscalizacaoConsulta.tabela(visiveis, formatarDataFiscalizacao_, escaparHtml_, moeda, cartao)
+    ? FiscalizacaoConsulta.tabela(visiveis, formatarDataFiscalizacao_, escaparHtml_, moeda, cartao, fiscalUiState.tipo, estadoFiscalizacao_)
     : visiveis.map(cartao).join('');
   box.innerHTML = conteudo + `
     <div class="muted" style="padding:8px 2px">
@@ -3704,6 +3703,7 @@ function renderListaFiscalizacao_(lista) {
     </div>
   `;
   if (tabela) {
+    FiscalizacaoConsulta.habilitarArraste(box.querySelector('.fiscal-tabela'));
     box.querySelectorAll('.fiscal-evento-link').forEach(botao => {
       botao.onclick = () => {
         const linha = document.getElementById(botao.getAttribute('aria-controls'));
