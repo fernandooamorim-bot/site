@@ -42,3 +42,19 @@ function bvObrigacaoRevisaoFinanceira_() {
 function bvObrigacaoInvalidarCachesFinanceiros_() {
   try { PropertiesService.getDocumentProperties().setProperty('FINANCEIRO_DASHBOARD_REVISAO', String(Date.now())); } catch (_) {}
 }
+
+function parceiroBVObrigatorio_(valor, id) {
+  if (!(valor > 0)) return { id: '', nome: '' };
+  const parceiro = buscarParceiroBVPorId_(id);
+  if (!parceiro || /^(BV|N\/?A|SEM|NAO INFORMADO|[-–—])?$/.test(bvObrigacaoStatus_(parceiro.nome))) {
+    throw new Error('Selecione um parceiro de BV válido para o valor informado.');
+  }
+  return parceiro;
+}
+
+function bvParceiroConfere_(id, nome, ordem) {
+  const codigo = String(id || '').trim();
+  const destinatario = bvObrigacaoStatus_(nome);
+  return !!codigo && !!destinatario && !!ordem &&
+    codigo === String(ordem.id || '').trim() && destinatario === bvObrigacaoStatus_(ordem.nome);
+}

@@ -8,6 +8,8 @@ function montarCenarioBV(perfil, entradas = []) {
   const cabecalho = 'ID_MOVIMENTACAO TIPO_MOVIMENTACAO NATUREZA ID_EVENTO NOME_EVENTO DATA_MOVIMENTACAO VALOR FORMA_PAGAMENTO CONTRAPARTE ID_CONTRAPARTE LINK_COMPROVANTE OBSERVACOES PROCESSADO_POR TIMESTAMP INCLUIDO_EM_FECHAMENTO STATUS'.split(' ');
   const mov = (tipo, valor, status, id='TST') => ['M',tipo,'',id,'','',valor,'','','','','Ordem original','','','',status];
   const livro = [cabecalho, mov('BV_EVENTO',100,'PENDENTE'), ...entradas.map(e=>mov(...e))];
+  livro[1][8] = 'Parceiro Teste';
+  livro[1][9] = '9';
   const dados = [Array(45).fill(''),Array(45).fill('')];
   const c = vm.createContext({Date,exigirAcao(){},exigirPerfilProprietario_(){
     if (perfil !== 'Proprietário') throw Error('FORBIDDEN_ACTION');
@@ -29,6 +31,9 @@ function montarCenarioBV(perfil, entradas = []) {
   const col = vm.runInContext('COL',c);
   for(const [key,i] of Object.entries(col)) if(Number.isInteger(i)) dados[0][i]=key;
   for(const [key,v] of Object.entries({ID_EVENTO:'TST',TIPO_REGISTRO:'Evento',STATUS_GERAL:'ATIVO',DATA_EVENTO:new Date(2027,1,1),VALOR_TOTAL:500,VALOR_RECEBIDO:500,VALOR_BV:100,STATUS_BV:'PENDENTE'})) dados[1][col[key]]=v;
+  dados[1][col.ID_BV] = '9';
+  dados[1][col.NOME_BV] = 'Parceiro Teste';
+  c.buscarParceiroBVPorId_ = id => id === '9' ? {id, nome:'Parceiro Teste'} : null;
   const ler = ()=>c.lerSaudeFinanceiraEvento_('TST',dados,livro,c.agruparMovimentacoesFinanceirasPorEvento_(livro));
   const pagar = meta=>c.registrarBVEvento('TST',{origemProcessamento:'CENTRAL_SAIDAS',...meta});
   return {c,ler,pagar,livro,dados,col};
@@ -93,4 +98,27 @@ test('ordens inconsistentes e eventos cancelados não permitem antecipação',()
   livro.pop();
   dados[1][col.STATUS_GERAL]='CANCELADO';
   assert.throws(()=>pagar(antecipacao),/ativos/);
+});
+
+test('ambas as rotas exigem o mesmo parceiro do cadastro, evento e ordem', () => {
+  for (const origemProcessamento of ['CENTRAL_SAIDAS','FISCALIZACAO']) {
+    const {c, pagar, livro, ler} = montarCenarioBV('Proprietário', [['RECEBIMENTO_CLIENTE',200,'PROCESSADO']]);
+    for (const [nome,id] of [['',''], ['Outro','9'], ['Parceiro Teste','8']]) {
+      livro[1][8] = nome;
+      livro[1][9] = id;
+      assert.equal(ler().custos.bv.situacao,'CONFERIR');
+      assert.equal(c.buscarResumoFinanceiroEvento('TST').situacaoBV,'CONFERIR');
+      assert.throws(() => pagar({origemProcessamento}), /parceiro/);
+      assert.equal(livro[1][15],'PENDENTE');
+    }
+    livro[1][8] = 'Parceiro Teste';
+    livro[1][9] = '9';
+    c.buscarParceiroBVPorId_ = () => null;
+    assert.throws(() => pagar({origemProcessamento}), /parceiro/);
+    c.buscarParceiroBVPorId_ = () => ({id:'9',nome:'Parceiro Teste'});
+    assert.equal(pagar({origemProcessamento,linkComprovante:'https://example.org/teste',observacoes:'Teste'}).sucesso,true);
+    assert.deepEqual(livro[1].slice(8,11), ['Parceiro Teste','9','https://example.org/teste']);
+    assert.match(livro[1][11], /Teste.*BV_BAIXADO/);
+    assert.equal(livro.length,3);
+  }
 });

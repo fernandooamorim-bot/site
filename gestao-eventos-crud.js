@@ -320,19 +320,20 @@ const horaInicio = dados.horaInicio
       ? buscarNomePorId('ENDERECOS', dados.idEndereco)
       : (isBloqueio ? 'N/A' : String(dados.nomeLocalDigitado || '').trim());
 
-    const nomeBV = isEvento
-      ? buscarNomePorId('PARCEIROS_BV', dados.idBV)
-      : '';
-
     // =====================================================
     // NORMALIZAÇÃO DE VALORES (evita variáveis indefinidas)
     // =====================================================
     const valorTotal = isEvento
       ? normalizarValorMonetario_(dados.valorTotal, { allowZero: false })
       : 0;
-    const valorBV = isEvento
-      ? (normalizarValorMonetario_(dados.valorBV, { allowZero: true }) || 0)
+    const valorBV = isEvento && String(dados.valorBV ?? '').trim()
+      ? normalizarValorMonetario_(dados.valorBV, { allowZero: true })
       : 0;
+    if (valorBV === null) {
+      throw new Error('Informe um valor de BV válido.');
+    }
+    const parceiroBV = parceiroBVObrigatorio_(valorBV, dados.idBV);
+    const nomeBV = parceiroBV.nome;
     const temNF = isEvento ? normalizarTemNF(dados.temNF) : false;
     const regraComissao = normalizarRegraComissaoCadastro_(dados, user, isEvento);
     const comissaoTipo = regraComissao.tipo;
@@ -340,9 +341,6 @@ const horaInicio = dados.horaInicio
 
     if (isEvento && !(valorTotal > 0)) {
       throw new Error('Valor Total inválido. Use apenas números e separadores válidos.');
-    }
-    if (isEvento && valorBV < 0) {
-      throw new Error('Valor BV inválido.');
     }
     if (isEvento && (comissaoTipo === 'Fixo' || comissaoTipo === 'Percentual') && (comissaoValor === null || isNaN(comissaoValor))) {
       throw new Error('Valor da comissão inválido.');
@@ -357,8 +355,7 @@ const horaInicio = dados.horaInicio
           temNF,
           valorBV,
           comissaoTipo,
-          comissaoValor,
-          percentualNF: temNF ? Number(obterConfig('NF_PERCENTUAL')) : 0
+          comissaoValor
         })
       : null;
 
@@ -395,7 +392,7 @@ const horaInicio = dados.horaInicio
       financeiro ? financeiro.valorComissaoCalculado : 0, // 23
       0,                                                  // 24 VALOR_COMISSAO_PAGO
       financeiro ? financeiro.statusComissao : 'N/A',     // 25
-      dados.idBV || '',                  // 26
+      parceiroBV.id,                       // 26
       nomeBV,                            // 27 NOME_BV
       valorBV,                           // 28 VALOR_BV
       financeiro ? financeiro.statusBV : 'N/A', // 29
@@ -438,7 +435,7 @@ const horaInicio = dados.horaInicio
     temNF: temNF,
     valorNF: financeiro ? financeiro.valorNF : 0,
     valorBV: valorBV,
-    idBV: dados.idBV || '',
+    idBV: parceiroBV.id,
     nomeBV: nomeBV
   },
   email
@@ -527,8 +524,8 @@ function registrarBV(idEvento, idParceiro, tipoBV, valorBV, valorContrato, email
   const ss = SpreadsheetApp.getActiveSpreadsheet();
   const sheet = ss.getSheetByName('MOVIMENTACOES_FINANCEIRAS');
   
-  const nomeParceiro = buscarParceiroBV(idParceiro)?.nome || '';
   const valorCalculado = tipoBV === 'Percentual' ? (valorContrato * valorBV) : valorBV;
+  const nomeParceiro = parceiroBVObrigatorio_(valorCalculado, idParceiro).nome;
   
   const idMov = gerarIDMovimentacao();
   const nomeEvento = buscarEvento(idEvento)?.nome || '';
@@ -1812,35 +1809,6 @@ function listarProjetosSugeridos() {
 }
 
 /**
- * Obtém o percentual de NF da CONFIG
- * @returns {number} - Percentual de NF (ex: 6.3)
- */
-function obterPercentualNF() {
-  try {
-    const valor = obterConfig('NF_PERCENTUAL');
-    
-    if (!valor) {
-      Logger.log('⚠️ NF_PERCENTUAL não configurado, usando padrão 6.3%');
-      return 6.3;
-    }
-    
-    const percentual = parseFloat(valor);
-    
-    if (isNaN(percentual)) {
-      Logger.log('⚠️ NF_PERCENTUAL inválido, usando padrão 6.3%');
-      return 6.3;
-    }
-    
-    Logger.log('✅ Percentual NF carregado: ' + percentual + '%');
-    return percentual;
-    
-  } catch (error) {
-    Logger.log('ERRO em obterPercentualNF: ' + error.message);
-    return 6.3;
-  }
-}
-
-/**
  * FUNÇÃO DE TESTE - Testa as funções CONFIG
  */
 function testarFuncoesConfig() {
@@ -2248,6 +2216,7 @@ function garantirMovimentacoesNF_BV(evento, email) {
   for (let i = 1; i < dadosMov.length; i++) {
     if (dadosMov[i][3] !== idEvento) continue;
 
+    if (String(dadosMov[i][15]).toUpperCase() === 'CANCELADO') continue;
     if (dadosMov[i][1] === 'NF_EVENTO') existeNF = true;
     if (dadosMov[i][1] === 'BV_EVENTO') existeBV = true;
   }
@@ -2270,7 +2239,7 @@ function garantirMovimentacoesNF_BV(evento, email) {
       formatarDataTexto(agora),    // DATA_MOVIMENTACAO
       Number(evento.valorNF || 0), // VALOR
       '',                          // FORMA_PAGAMENTO
-      'Receita Federal',           // CONTRAPARTE
+      'Nota Fiscal',           // CONTRAPARTE
       '',                          // ID_CONTRAPARTE
       '',                          // LINK_COMPROVANTE
       'NF registrada automaticamente no cadastro do evento',
@@ -2285,6 +2254,7 @@ function garantirMovimentacoesNF_BV(evento, email) {
   // BV_EVENTO (PENDENTE)
   // =========================
   if (Number(evento.valorBV || 0) > 0 && !existeBV) {
+    const parceiro = parceiroBVObrigatorio_(Number(evento.valorBV), evento.idBV);
     const idMovBV = gerarIDMovimentacao();
 
     appendRowComVerificacao_(sheetMov, [
@@ -2296,8 +2266,8 @@ function garantirMovimentacoesNF_BV(evento, email) {
       formatarDataTexto(agora),    // DATA_MOVIMENTACAO
       Number(evento.valorBV),      // VALOR
       '',                          // FORMA_PAGAMENTO
-      evento.nomeBV || '',         // CONTRAPARTE
-      evento.idBV || '',           // ID_CONTRAPARTE
+      parceiro.nome,               // CONTRAPARTE
+      parceiro.id,                 // ID_CONTRAPARTE
       '',                          // LINK_COMPROVANTE
       'BV registrada automaticamente no cadastro do evento',
       usuario,                     // PROCESSADO_POR

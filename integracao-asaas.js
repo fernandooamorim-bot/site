@@ -620,11 +620,13 @@ function reconciliarCobrancasAsaasCore_(opts) {
 
       const statusEhPago = (statusRemoto === 'RECEIVED' || statusRemoto === 'CONFIRMED');
       if (statusEhPago && !movExiste) {
+        const dataRecebimento = dataRecebimentoAsaas_(rem);
         if (!dryRun) {
           registrarRecebimentoAsaasViaSistema_({
             idEvento: idEventoRef,
             valor: valorRemoto > 0 ? valorRemoto : Number(data[i][iValorCobranca] || 0),
-            referencia: paymentId
+            referencia: paymentId,
+            dataRecebimento
           });
           referenciasMovimentacoes[paymentId] = true;
         }
@@ -752,22 +754,19 @@ function reconciliarCobrancasAsaasCore_(opts) {
 }
 
 function carregarReferenciasMovimentacoesAsaas_() {
-  const refs = {};
-  try {
-    const ss = SpreadsheetApp.getActiveSpreadsheet();
-    const sh = ss.getSheetByName('MOVIMENTACOES_FINANCEIRAS');
-    if (!sh) return refs;
-    const data = sh.getDataRange().getValues();
-    if (!data || data.length < 2) return refs;
-    const headers = data[0].map(function (h) { return String(h || '').trim(); });
-    const iRef = headers.indexOf('REFERENCIA');
-    if (iRef === -1) return refs;
-    for (var i = 1; i < data.length; i++) {
-      const ref = String(data[i][iRef] || '').trim();
-      if (ref) refs[ref] = true;
-    }
-  } catch (_) {}
-  return refs;
+  const sheet = SpreadsheetApp.getActiveSpreadsheet().getSheetByName('MOVIMENTACOES_FINANCEIRAS');
+  if (!sheet) throw new Error('Livro financeiro indisponível.');
+  return referenciasRecebimentos_(sheet);
+}
+
+function dataRecebimentoAsaas_(payment) {
+  const data = String(payment?.paymentDate || payment?.clientPaymentDate || '').trim();
+  const dia = normalizarData(data);
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(data) || !dia || dia.getFullYear() !== Number(data.slice(0,4)) ||
+      dia.getMonth() + 1 !== Number(data.slice(5,7)) || dia.getDate() !== Number(data.slice(8))) {
+    throw new Error('Confira a data de pagamento da cobrança no Asaas.');
+  }
+  return data;
 }
 
 function normalizarLinhaEscritaAsaas_(row, totalCols) {
@@ -807,6 +806,7 @@ function registrarRecebimentoAsaasViaSistema_(dados) {
       idEvento: String(dados.idEvento || '').trim(),
       valor: Number(dados.valor || 0),
       referencia: String(dados.referencia || '').trim(),
+      dataRecebimento: dados.dataRecebimento,
       origem: 'PIX_ASAAS_RECONCILIACAO'
     });
   });
@@ -868,19 +868,7 @@ function resolverEmailSistemaAsaas_() {
 
 function movimentoComReferenciaExisteAsaas_(referencia) {
   const alvo = String(referencia || '').trim();
-  if (!alvo) return false;
-  const ss = SpreadsheetApp.getActiveSpreadsheet();
-  const sh = ss.getSheetByName('MOVIMENTACOES_FINANCEIRAS');
-  if (!sh) return false;
-  const data = sh.getDataRange().getValues();
-  if (!data || data.length < 2) return false;
-  const headers = data[0].map(function (h) { return String(h || '').trim(); });
-  const iRef = headers.indexOf('REFERENCIA');
-  if (iRef === -1) return false;
-  for (var i = 1; i < data.length; i++) {
-    if (String(data[i][iRef] || '').trim() === alvo) return true;
-  }
-  return false;
+  return !!alvo && carregarReferenciasMovimentacoesAsaas_()[alvo] === true;
 }
 
 function parseDataSeguraAsaas_(valor) {
