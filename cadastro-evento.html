@@ -3238,7 +3238,7 @@ window.onload = function () {
             option.text = resultado.nome;
             option.selected = true;
             select.add(option);
-            
+            EventoFinanceiro.atualizar();
             fecharModal('modalParceiroBV');
           } else {
             mostrarAlerta('alertParceiroBV', resultado.mensagem, 'error');
