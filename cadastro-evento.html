@@ -28,7 +28,7 @@
   <title>Cadastro de Evento • FA Produções</title>
 
   <!-- Lucide Icons -->
-  <script src="https://unpkg.com/lucide@latest/dist/umd/lucide.min.js" defer></script>
+  <script src="https://unpkg.com/lucide@1.39.0/dist/umd/lucide.min.js" defer></script>
   <!-- Google Fonts - Inter -->
   <link rel="preconnect" href="https://fonts.googleapis.com"/>
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin/>
@@ -640,36 +640,6 @@
     /* ============================================
        HYBRID FIELDS (input + button)
        ============================================ */
-    .hybrid-field {
-      position: relative;
-    }
-
-    .hybrid-field input, .hybrid-field select {
-      padding-right: 120px;
-    }
-
-    .add-new-btn {
-      position: absolute;
-      right: 5px;
-      top: 50%;
-      transform: translateY(-50%);
-      background: linear-gradient(135deg, var(--navy-600), var(--navy-700));
-      color: white;
-      border: none;
-      padding: 7px 14px;
-      border-radius: 6px;
-      cursor: pointer;
-      font-size: 12px;
-      font-weight: 600;
-      font-family: var(--font);
-      transition: background 0.2s, transform 0.2s;
-    }
-
-    .add-new-btn:hover {
-      background: var(--navy-500);
-      transform: translateY(-50%) scale(1.03);
-    }
-
     /* ============================================
        CHECKBOX GROUP
        ============================================ */
@@ -1081,15 +1051,6 @@
       textarea {
         min-height: 96px;
       }
-      #formEvento > .actions {
-        position: sticky;
-        bottom: calc(var(--nav-height) + 8px);
-        z-index: 55;
-        padding: 12px;
-        margin-top: 10px;
-        border: 1px solid var(--gray-200);
-        box-shadow: var(--shadow-md);
-      }
       .modal {
         align-items: flex-start;
         padding: max(14px, env(safe-area-inset-top)) 12px 12px;
@@ -1220,7 +1181,7 @@
   </style>
   <link rel="stylesheet" href="header-profile.css?v=20260728c"/>
   <script src="header-profile.js?v=20260728c" defer></script>
-  <link rel="stylesheet" href="evento-financeiro.css?v=4">
+  <link rel="stylesheet" href="evento-financeiro.css?v=5">
   <script src="edicao-validacao.js?v=4"></script>
   <script src="evento-financeiro.js?v=3"></script>
 </head>
@@ -1255,7 +1216,7 @@
   </div>
   <div class="container">
     <div class="header">
-      <h1>➕ Novo Registro</h1>
+      <h1><i data-lucide="plus" aria-hidden="true"></i> Novo Registro</h1>
       <p>Evento • Reunião • Bloqueio de Data</p>
     </div>
     <div id="alertContainer" class="alert-global-container"></div>
@@ -1421,36 +1382,36 @@
 
           <!-- CONTRATANTE -->
           <div class="form-group">
-            <label for="contratante" id="labelContratante">Contratante (opcional)</label>
+            <label for="contratanteNome" id="labelContratante">Contratante (opcional)</label>
             <div class="hybrid-field">
               <input type="text" id="contratanteNome" placeholder="Digite o nome ou selecione">
               <input type="hidden" id="idContratante">
-              <button type="button" id="btnNovoContratanteCadastro" class="add-new-btn" onclick="abrirModalContratante()">
-                ➕ Novo
+              <button type="button" id="btnNovoContratanteCadastro" class="add-new-btn" aria-label="Novo contratante" onclick="abrirModalContratante()">
+                <i data-lucide="plus" aria-hidden="true"></i> Novo
               </button>
             </div>
           </div>
           
           <!-- CERIMONIALISTA (só para eventos) -->
           <div id="campoCerimonialista" class="form-group">
-            <label for="cerimonialista">Cerimonialista (opcional)</label>
+            <label for="cerimonialistaNome">Cerimonialista (opcional)</label>
             <div class="hybrid-field">
               <input type="text" id="cerimonialistaNome" placeholder="Digite o nome ou deixe em branco">
               <input type="hidden" id="idCerimonialista">
-              <button type="button" class="add-new-btn" onclick="abrirModalCerimonialista()">
-                ➕ Novo
+              <button type="button" class="add-new-btn" aria-label="Novo cerimonialista" onclick="abrirModalCerimonialista()">
+                <i data-lucide="plus" aria-hidden="true"></i> Novo
               </button>
             </div>
           </div>
           
           <!-- LOCAL/ENDEREÇO -->
           <div class="form-group">
-            <label for="local" id="labelLocal">Local</label>
+            <label for="localNome" id="labelLocal">Local</label>
             <div class="hybrid-field">
               <input type="text" id="localNome" placeholder="Digite o nome do local" >
               <input type="hidden" id="idEndereco">
-              <button type="button" id="btnNovoLocalCadastro" class="add-new-btn" onclick="abrirModalEndereco()">
-                ➕ Novo
+              <button type="button" id="btnNovoLocalCadastro" class="add-new-btn" aria-label="Novo local" onclick="abrirModalEndereco()">
+                <i data-lucide="plus" aria-hidden="true"></i> Novo
               </button>
             </div>
           </div>
@@ -1498,13 +1459,13 @@
             <label for="valorBV">Valor BV (R$)</label>
             <input type="text" id="valorBV" inputmode="decimal" autocomplete="off" placeholder="0,00">
           </div>
-          <div class="form-group bv-cadastro">
+          <div class="form-group">
             <label for="idBV">Parceiro BV <span id="regraBV" hidden>Obrigatório</span></label>
             <div class="hybrid-field">
               <select id="idBV">
                 <option value="">Sem parceiro BV</option>
               </select>
-              <button type="button" class="add-new-btn" onclick="abrirModalParceiroBV()">
+              <button type="button" class="add-new-btn" aria-label="Novo parceiro BV" onclick="abrirModalParceiroBV()">
                 <i data-lucide="plus" aria-hidden="true"></i> Novo
               </button>
             </div>
@@ -1551,7 +1512,7 @@
             Cancelar
           </button>
           <button type="submit" class="btn btn-primary">
-            💾 Salvar
+            <i data-lucide="save" aria-hidden="true"></i> <span>Salvar</span>
           </button>
         </div>
       </form>
@@ -1582,7 +1543,7 @@
   <div id="modalContratante" class="modal">
     <div class="modal-content">
       <div class="modal-header">
-        <h3>➕ Novo Contratante</h3>
+        <h3><i data-lucide="plus" aria-hidden="true"></i> Novo Contratante</h3>
         <button class="close-modal" onclick="fecharModal('modalContratante')">×</button>
       </div>
       
@@ -1632,7 +1593,7 @@
           Cancelar
         </button>
         <button type="button" id="btnSalvarContratante" class="btn btn-primary" onclick="salvarContratante()">
-          💾 Salvar
+          <i data-lucide="save" aria-hidden="true"></i> <span>Salvar</span>
         </button>
       </div>
     </div>
@@ -1642,7 +1603,7 @@
   <div id="modalCerimonialista" class="modal">
     <div class="modal-content">
       <div class="modal-header">
-        <h3>➕ Novo Cerimonialista</h3>
+        <h3><i data-lucide="plus" aria-hidden="true"></i> Novo Cerimonialista</h3>
         <button class="close-modal" onclick="fecharModal('modalCerimonialista')">×</button>
       </div>
       
@@ -1668,7 +1629,7 @@
           Cancelar
         </button>
         <button type="button" id="btnSalvarCerimonialista" class="btn btn-primary" onclick="salvarCerimonialista()">
-          💾 Salvar
+          <i data-lucide="save" aria-hidden="true"></i> <span>Salvar</span>
         </button>
       </div>
     </div>
@@ -1678,7 +1639,7 @@
   <div id="modalEndereco" class="modal">
     <div class="modal-content">
       <div class="modal-header">
-        <h3>➕ Novo Local/Endereço</h3>
+        <h3><i data-lucide="plus" aria-hidden="true"></i> Novo Local/Endereço</h3>
         <button class="close-modal" onclick="fecharModal('modalEndereco')">×</button>
       </div>
       
@@ -1750,7 +1711,7 @@
           Cancelar
         </button>
         <button type="button" id="btnSalvarEndereco" class="btn btn-primary" onclick="salvarEndereco()">
-          💾 Salvar
+          <i data-lucide="save" aria-hidden="true"></i> <span>Salvar</span>
         </button>
       </div>
     </div>
@@ -1760,7 +1721,7 @@
   <div id="modalParceiroBV" class="modal">
     <div class="modal-content">
       <div class="modal-header">
-        <h3>➕ Novo Parceiro BV</h3>
+        <h3><i data-lucide="plus" aria-hidden="true"></i> Novo Parceiro BV</h3>
         <button class="close-modal" onclick="fecharModal('modalParceiroBV')">×</button>
       </div>
       
@@ -1790,7 +1751,7 @@
           Cancelar
         </button>
         <button type="button" id="btnSalvarParceiroBV" class="btn btn-primary" onclick="salvarParceiroBV()">
-          💾 Salvar
+          <i data-lucide="save" aria-hidden="true"></i> <span>Salvar</span>
         </button>
       </div>
     </div>
@@ -3106,9 +3067,8 @@ window.onload = function () {
     function setBotaoSalvamentoModal_(idBotao, carregando) {
       const btn = document.getElementById(idBotao);
       if (!btn) return;
-      if (!btn.dataset.defaultText) btn.dataset.defaultText = btn.textContent.trim() || 'Salvar';
       btn.disabled = !!carregando;
-      btn.textContent = carregando ? 'Salvando...' : btn.dataset.defaultText;
+      btn.querySelector('span').textContent = carregando ? 'Salvando...' : 'Salvar';
     }
     
     // Salvar cadastros rápidos (mantido do código anterior)
@@ -3534,7 +3494,7 @@ if ((tipoRegistro === 'Evento' || tipoRegistro === 'Reunião' || tipoRegistro ==
     function abrirConfirmacao(tipo, nome, onConfirm) {
       document.getElementById('tituloConfirmacaoCriacao').textContent = '⚠️ Confirmação necessária';
       document.getElementById('btnCancelarConfirmacaoCriacao').textContent = 'Cancelar';
-      document.getElementById('btnConfirmarCriacao').textContent = '➕ Criar e continuar';
+      document.getElementById('btnConfirmarCriacao').textContent = 'Criar e continuar';
       document.getElementById('textoConfirmacao').innerHTML = `
         Você digitou <strong>${nome}</strong> como <strong>${tipo}</strong>,<br>
         mas ele ainda não existe no sistema.<br><br>
@@ -3913,7 +3873,7 @@ if ((tipoRegistro === 'Evento' || tipoRegistro === 'Reunião' || tipoRegistro ==
           Cancelar
         </button>
         <button class="btn btn-primary" id="btnConfirmarCriacao">
-          ➕ Criar e continuar
+          Criar e continuar
         </button>
       </div>
     </div>

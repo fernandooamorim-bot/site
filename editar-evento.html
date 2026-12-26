@@ -24,7 +24,7 @@
   <title>Editar Registro • FA Produções</title>
 
   <!-- Lucide Icons -->
-  <script src="https://unpkg.com/lucide@latest/dist/umd/lucide.min.js" defer></script>
+  <script src="https://unpkg.com/lucide@1.39.0/dist/umd/lucide.min.js" defer></script>
   <!-- Google Fonts - Inter -->
   <link rel="preconnect" href="https://fonts.googleapis.com"/>
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin/>
@@ -914,35 +914,6 @@
       letter-spacing: -0.1px;
     }
 
-    .label-indicator {
-      display: inline-flex;
-      align-items: center;
-      gap: 8px;
-    }
-
-    .indicator {
-      font-size: 11px;
-      padding: 2px 8px;
-      border-radius: 999px;
-      font-weight: 700;
-      letter-spacing: 0.1px;
-    }
-
-    .indicator-free {
-      background: rgba(16,185,129,0.1);
-      color: #065f46;
-    }
-
-    .indicator-warning {
-      background: rgba(245,158,11,0.1);
-      color: #92400e;
-    }
-
-    .indicator-critical {
-      background: rgba(239,68,68,0.08);
-      color: #991b1b;
-    }
-
     input, select, textarea {
       width: 100%;
       padding: 11px 14px;
@@ -1209,12 +1180,6 @@
     }
 
     #alertContainer { scroll-margin-top: 84px; }
-    #formEdicao .actions { flex-wrap:wrap; }
-    @media(max-width:600px) {
-      #formEdicao .actions .btn { flex:1 1 100%; min-height:46px; }
-    }
-
-
     .hidden {
       display: none !important;
     }
@@ -1247,7 +1212,6 @@
     }
 
     .skeleton label,
-    .skeleton .indicator,
     .skeleton .helper-text {
       color: transparent !important;
     }
@@ -1801,7 +1765,7 @@
       document.documentElement.classList.add('edicao-direta-pendente');
     }
   </script>
-  <link rel="stylesheet" href="evento-financeiro.css?v=4">
+  <link rel="stylesheet" href="evento-financeiro.css?v=5">
   <script src="evento-financeiro.js?v=3"></script>
 </head>
 <body>
@@ -1987,21 +1951,14 @@
         <div id="statusTipoRegistro"></div>
 
         <div class="form-group hidden" id="campoNomeEventoEdicao">
-          <label class="label-indicator">
-            <span>Nome do Evento</span>
-            <span class="indicator indicator-free">🟢 Título da Agenda</span>
-          </label>
+          <label for="nomeEvento"><span>Nome do Evento</span></label>
           <input type="text" id="nomeEvento" maxlength="180" placeholder="Ex: Nome dos noivos">
         </div>
         
         <div class="form-row">
           <div class="form-group">
-            <label class="label-indicator">
-              <span id="labelDataRegistroEdicao">Data do Evento</span>
-              <span class="indicator indicator-warning">⚠️ Verifica conflitos</span>
-            </label>
+            <label for="dataEvento"><span id="labelDataRegistroEdicao">Data do Evento</span></label>
             <input type="date" id="dataEvento">
-            <p class="helper-text">Alteração verifica conflitos na agenda</p>
           </div>
         </div>
         <div class="form-group form-toggle" id="campoEventoMultiDiasEdicao">
@@ -2018,27 +1975,18 @@
 </div>
 
         <div class="form-group hidden" id="grupoDataFim">
-          <label class="label-indicator">
-            <span>Data Fim</span>
-            <span class="indicator indicator-warning">⚠️ Verifica conflitos</span>
-          </label>
+          <label for="dataFim"><span>Data Fim</span></label>
           <input type="date" id="dataFim">
         </div>
         
         <div class="form-row">
           <div class="form-group">
-            <label class="label-indicator">
-              <span>Hora de Início</span>
-              <span class="indicator indicator-warning">⚠️ Verifica conflitos</span>
-            </label>
+            <label for="horaInicio"><span>Hora de Início</span></label>
             <input type="time" id="horaInicio">
           </div>
           
           <div class="form-group">
-            <label class="label-indicator">
-              <span id="labelDuracaoEdicao">Duração</span>
-              <span class="indicator indicator-free">🟢 Livre</span>
-            </label>
+            <label for="duracao"><span id="labelDuracaoEdicao">Duração</span></label>
             <select id="duracao">
               <option value="">Selecione...</option>
             </select>
@@ -2047,24 +1995,22 @@
         </div>
 
         <!-- CONFLITOS DE AGENDA -->
+        <p class="orientacao-evento">
+          <i data-lucide="calendar-search" aria-hidden="true"></i>
+          Ao alterar a data ou o horário, o sistema verifica conflitos na agenda.
+        </p>
         <div id="statusAgenda" class="status-agenda-slot"></div>
 
         <div class="form-row">
           <div class="form-group" id="campoTipoEventoEdicao">
-            <label class="label-indicator">
-              <span id="labelTipoRegistroDetalheEdicao">Tipo de Evento</span>
-              <span class="indicator indicator-free">🟢 Livre</span>
-            </label>
+            <label for="tipoEvento"><span id="labelTipoRegistroDetalheEdicao">Tipo de Evento</span></label>
             <select id="tipoEvento">
   <option value="">Selecione...</option>
 </select>
           </div>
           
           <div class="form-group" id="campoProjetoEdicao">
-            <label class="label-indicator">
-              <span>Formato/Projeto</span>
-              <span class="indicator indicator-free">🟢 Livre</span>
-            </label>
+            <label for="projeto"><span>Formato/Projeto</span></label>
             <select id="projeto">
               <option value="">Selecione...</option>
             </select>
@@ -2072,10 +2018,7 @@
         </div>
 
         <div class="form-group hidden" id="campoMotivoEdicao">
-          <label class="label-indicator">
-            <span id="labelMotivoEdicao">Motivo</span>
-            <span class="indicator indicator-warning">⚠️ Campo principal</span>
-          </label>
+          <label id="labelMotivoEdicao">Motivo</label>
           <div id="motivoReuniaoPresetWrapEdicao" class="hidden" style="margin-bottom:8px;">
             <select id="motivoReuniaoPresetEdicao">
               <option value="">Selecione o motivo...</option>
@@ -2100,26 +2043,20 @@
         <div id="secaoPessoasLocalCamposEdicao">
           <div class="form-row">
             <div class="form-group">
-              <label class="label-indicator">
-                <span id="labelContratanteEdicao">Contratante</span>
-                <span class="indicator indicator-warning">⚠️ Atualiza referência</span>
-              </label>
+              <label for="nomeContratante"><span id="labelContratanteEdicao">Contratante</span></label>
               <input type="text" id="nomeContratante" placeholder="Nome do contratante">
               <input type="hidden" id="idContratante">
               <div id="avisoRefContratante" class="helper-text hidden"></div>
               <div id="acoesContratanteContexto" class="cadastro-context-actions hidden">
-                <button type="button" id="btnRegularizarContratante" class="btn btn-secondary" onclick="regularizarContratanteEdicao()">Regularizar Contratante</button>
-                <button type="button" id="btnTrocarContratanteVinculo" class="btn btn-secondary hidden" onclick="iniciarTrocaVinculoContratante()">Trocar Vínculo</button>
-                <button type="button" id="btnEditarContratanteCadastro" class="btn btn-secondary" onclick="editarCadastroContratanteEdicao()">Editar Contratante</button>
+                <button type="button" id="btnRegularizarContratante" class="btn btn-secondary" onclick="regularizarContratanteEdicao()"><i data-lucide="link" aria-hidden="true"></i> Regularizar Contratante</button>
+                <button type="button" id="btnTrocarContratanteVinculo" class="btn btn-secondary hidden" onclick="iniciarTrocaVinculoContratante()"><i data-lucide="repeat-2" aria-hidden="true"></i> Trocar Vínculo</button>
+                <button type="button" id="btnEditarContratanteCadastro" class="btn btn-secondary" onclick="editarCadastroContratanteEdicao()"><i data-lucide="pencil" aria-hidden="true"></i> Editar Contratante</button>
               </div>
               <div id="hintVinculoContratante" class="helper-text helper-warning hidden"></div>
             </div>
             
             <div class="form-group" id="campoCerimonialistaEdicao">
-              <label class="label-indicator">
-                <span>Cerimonialista (opcional)</span>
-                <span class="indicator indicator-free">🟢 Livre</span>
-              </label>
+              <label for="idCerimonialista"><span>Cerimonialista (opcional)</span></label>
               <select id="idCerimonialista">
                 <option value="">-- Sem cerimonialista --</option>
               </select>
@@ -2127,17 +2064,14 @@
           </div>
           
           <div class="form-group">
-            <label class="label-indicator">
-              <span id="labelLocalEdicao">Local do Evento</span>
-              <span class="indicator indicator-warning">⚠️ Atualiza referência</span>
-            </label>
+            <label for="nomeLocal"><span id="labelLocalEdicao">Local do Evento</span></label>
             <input type="text" id="nomeLocal" placeholder="Local do evento">
             <input type="hidden" id="idEndereco">
             <div id="avisoRefEndereco" class="helper-text hidden"></div>
             <div id="acoesLocalContexto" class="cadastro-context-actions hidden">
-              <button type="button" id="btnRegularizarLocal" class="btn btn-secondary" onclick="regularizarLocalEdicao()">Regularizar Local</button>
-              <button type="button" id="btnTrocarLocalVinculo" class="btn btn-secondary hidden" onclick="iniciarTrocaVinculoLocal()">Trocar Vínculo</button>
-              <button type="button" id="btnEditarLocalCadastro" class="btn btn-secondary" onclick="editarCadastroLocalEdicao()">Editar Local</button>
+              <button type="button" id="btnRegularizarLocal" class="btn btn-secondary" onclick="regularizarLocalEdicao()"><i data-lucide="link" aria-hidden="true"></i> Regularizar Local</button>
+              <button type="button" id="btnTrocarLocalVinculo" class="btn btn-secondary hidden" onclick="iniciarTrocaVinculoLocal()"><i data-lucide="repeat-2" aria-hidden="true"></i> Trocar Vínculo</button>
+              <button type="button" id="btnEditarLocalCadastro" class="btn btn-secondary" onclick="editarCadastroLocalEdicao()"><i data-lucide="pencil" aria-hidden="true"></i> Editar Local</button>
             </div>
             <div id="hintVinculoLocal" class="helper-text helper-warning hidden"></div>
           </div>
@@ -2153,33 +2087,27 @@
         <div id="statusConversaoReserva"></div>
         <!-- STATUS / BLOQUEIO FINANCEIRO -->
         <div id="statusFinanceiro"></div>
+        <p class="orientacao-evento">
+          <i data-lucide="calculator" aria-hidden="true"></i>
+          Alterações no valor, BV, nota fiscal ou comissão podem recalcular comissões pendentes.
+          A troca de vendedor pode transferi-las.
+        </p>
         
         <div class="form-row">
           <div class="form-group">
-            <label class="label-indicator">
-              <span>Valor Total (R$)</span>
-              <span class="indicator indicator-critical">🔴 Crítico</span>
-            </label>
+            <label for="valorTotal"><span>Valor Total (R$)</span></label>
             <input type="text" id="valorTotal" inputmode="decimal" autocomplete="off" placeholder="0,00">
-            <p class="helper-text">⚠️ Recalcula comissões se houver pendentes</p>
           </div>
           
           <div class="form-group">
-            <label class="label-indicator">
-              <span>Vendedor</span>
-              <span class="indicator indicator-critical">🔴 Crítico</span>
-            </label>
+            <label for="idVendedor"><span>Vendedor</span></label>
             <select id="idVendedor"></select>
-            <p class="helper-text">⚠️ Pode transferir comissões pendentes</p>
           </div>
         </div>
 
         <div class="form-row">
           <div class="form-group">
-            <label class="label-indicator">
-              <span>Tipo de Comissão</span>
-              <span class="indicator indicator-critical">🔴 Crítico</span>
-            </label>
+            <label for="comissaoTipo"><span>Tipo de Comissão</span></label>
             <select id="comissaoTipo" onchange="alterarTipoComissaoEdicao()">
               <option value="Padrão">Padrão</option>
               <option value="Percentual">Percentual Customizado</option>
@@ -2190,10 +2118,7 @@
           </div>
 
           <div class="form-group" id="campoValorComissao">
-            <label class="label-indicator">
-              <span>Valor/Percentual</span>
-              <span class="indicator indicator-critical">🔴 Crítico</span>
-            </label>
+            <label for="comissaoValor"><span>Valor/Percentual</span></label>
             <input type="text" id="comissaoValor" inputmode="decimal" autocomplete="off" placeholder="Ex: 10,00%">
           </div>
         </div>
@@ -2231,27 +2156,18 @@
         
         <div class="form-row" id="campoLookSomEdicao">
           <div class="form-group">
-            <label class="label-indicator">
-              <span>Look/Figurino</span>
-              <span class="indicator indicator-free">🟢 Livre</span>
-            </label>
+            <label for="look"><span>Look/Figurino</span></label>
             <input type="text" id="look" placeholder="Ex: Terno">
           </div>
           
           <div class="form-group">
-            <label class="label-indicator">
-              <span>Responsável Som</span>
-              <span class="indicator indicator-free">🟢 Livre</span>
-            </label>
+            <label for="somResponsavel"><span>Responsável Som</span></label>
             <input type="text" id="somResponsavel" placeholder="Nome do músico">
           </div>
         </div>
         
         <div class="form-group" id="campoObservacoesEdicao">
-          <label class="label-indicator">
-            <span>Observações</span>
-            <span class="indicator indicator-free">🟢 Livre</span>
-          </label>
+          <label for="observacoes"><span>Observações</span></label>
           <textarea id="observacoes" placeholder="Anotações gerais sobre o evento..."></textarea>
         </div>
       </div>
@@ -2277,13 +2193,17 @@
       </details>
       
       <!-- AÇÕES -->
+      <div class="cancelamento-registro">
+        <button type="button" class="btn btn-danger" onclick="pedirCancelamentoRegistro()">
+          <i data-lucide="circle-x" aria-hidden="true"></i> Cancelar Registro
+        </button>
+      </div>
       <div id="pendenciasEdicao" role="alert"></div>
       <div id="erroSalvamento" role="alert"></div>
       <div class="actions">
         <button class="btn btn-secondary" onclick="voltarParaBusca()">Voltar para Busca</button>
-        <button class="btn btn-danger" onclick="pedirCancelamentoRegistro()">Cancelar Registro</button>
         <button class="btn btn-primary" id="btnRevisarEdicao" onclick="validarEMostrarResumo()">
-          Salvar Alterações
+          <i data-lucide="clipboard-check" aria-hidden="true"></i> <span>Salvar Alterações</span>
         </button>
       </div>
     </div>
@@ -2360,7 +2280,7 @@
       
       <div class="actions">
         <button class="btn btn-secondary" onclick="fecharModal()">Voltar</button>
-        <button class="btn btn-primary" id="btnConfirmarEdicao" onclick="confirmarEdicao()">Confirmar Alterações</button>
+        <button class="btn btn-primary" id="btnConfirmarEdicao" onclick="confirmarEdicao()"><i data-lucide="check" aria-hidden="true"></i> <span>Confirmar Alterações</span></button>
       </div>
     </div>
   </div>
@@ -4077,7 +3997,7 @@ function ativarConversaoReserva() {
 
 function configurarVisibilidadeCamposPorTipoEdicao_(tipoOriginal) {
   const tipo = String(tipoOriginal || 'Evento').trim();
-  document.getElementById('btnRevisarEdicao').textContent = modoConversaoReserva ? 'Revisar conversão' : 'Salvar Alterações';
+  document.querySelector('#btnRevisarEdicao span').textContent = modoConversaoReserva ? 'Revisar conversão' : 'Salvar Alterações';
   const isEvento = tipo === 'Evento' || modoConversaoReserva;
   const isReserva = tipo === 'Reserva' && !modoConversaoReserva;
   const isReuniao = tipo === 'Reunião';
@@ -4336,7 +4256,7 @@ function renderizarStatusTipoRegistro(evento) {
         <div>
           <strong>Registro atual: RESERVA</strong><br>
           Reserva não participa do financeiro até conversão para evento confirmado.
-          ${modoConversaoReserva ? '' : '<br><button class="btn btn-primary" style="margin-top:10px;padding:8px 12px;" onclick="ativarConversaoReserva()">Iniciar conversão para Evento</button>'}
+          ${modoConversaoReserva ? '' : '<br><button class="btn btn-primary iniciar-conversao" onclick="ativarConversaoReserva()"><i data-lucide="arrow-right" aria-hidden="true"></i> Iniciar conversão para Evento</button>'}
         </div>
       </div>
     `;
@@ -5431,7 +5351,7 @@ function formatarValorResumoAlteracao_(campo, valor, origem) {
       resumo.innerHTML = html;
       const btnConfirmar = document.getElementById('btnConfirmarEdicao');
       if (btnConfirmar) {
-        btnConfirmar.textContent = modoConversaoReserva ? 'Confirmar conversão' : infoDataPassada ? 'Confirmar data e alterações' : 'Confirmar Alterações';
+        btnConfirmar.querySelector('span').textContent = modoConversaoReserva ? 'Confirmar conversão' : infoDataPassada ? 'Confirmar data e alterações' : 'Confirmar Alterações';
       }
     }
 
