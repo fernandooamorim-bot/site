@@ -31,11 +31,11 @@ test('confirmar libera a tela depois de falhas, sem enviar alteração quando a 
   for(const erro of ['rede','excesso','incompleto','salvar','sucesso']){
     let bloqueado=false, carregando=false, envios=0, avisos=0;
     const contexto = vm.createContext({
-      EdicaoValidacao:window.EdicaoValidacao,eventoOriginal:{id:'TST'},registroEhEvento:()=>true,
+      EdicaoValidacao:{...window.EdicaoValidacao, falha(){avisos++}},eventoOriginal:{id:'TST'},registroEhEvento:()=>true,
       document:{getElementById:()=>({disabled:bloqueado,classList:{remove(){}}})},
       fecharModal(){}, coletarDadosFormulario:()=>({...dados}),validarCamposEdicao_:()=>true,
       mostrarLoadingGlobal(){carregando=true},esconderLoadingGlobal(){carregando=false},
-      travarAcoes(v){bloqueado=v},mostrarAlerta(){avisos++},dataPassadaAlteradaEdicao_:()=>false,
+      travarAcoes(v){bloqueado=v},dataPassadaAlteradaEdicao_:()=>false,
       Auth:{apiCall:async acao=>{
         if(acao==='salvarEdicaoEvento'){envios++;return {sucesso:erro!=='salvar'}}
         if(erro==='rede')throw new Error('Falha de conexão');
