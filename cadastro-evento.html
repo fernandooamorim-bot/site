@@ -1,7 +1,8 @@
 <!DOCTYPE html>
 <html>
 <head>
-  <script src="auth.js"></script>
+  <script src="duracoes-agenda.js?v=1"></script>
+<script src="auth.js"></script>
   <script>
   if (!window.Auth) {
     alert('Erro de autenticação. Volte ao menu.');
@@ -2842,9 +2843,8 @@ window.onload = function () {
       Auth.apiCall('listarDuracoesPadrao').then(lista => {
         const select = document.getElementById('duracao');
         select.innerHTML = '<option value="">Selecione...</option>';
-        (lista || []).forEach(d => {
-          const minutos = parseInt(d);
-          select.innerHTML += `<option value="${minutos}">${formatarDuracao(minutos)}</option>`;
+        DuracoesAgenda.opcoes(lista).forEach(minutos => {
+          select.add(new Option(formatarDuracao(minutos), String(minutos)));
         });
       });
 

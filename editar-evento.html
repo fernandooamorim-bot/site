@@ -2,6 +2,7 @@
 <html>
 <head>
  <script src="https://accounts.google.com/gsi/client" async defer></script>
+<script src="duracoes-agenda.js?v=1"></script>
 <script src="auth.js"></script>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
@@ -5032,12 +5033,11 @@ async function validarImpactoFinanceiroAntesSalvar(callback) {
       }
 
       if (resDuracoes.status === 'fulfilled') {
-        const duracoes = resDuracoes.value;
+        const duracoes = DuracoesAgenda.opcoes(resDuracoes.value);
         const sel = document.getElementById('duracao');
         if (sel) {
           sel.innerHTML = '<option value="">Selecione...</option>';
-          duracoes.forEach(min => {
-            const minutos = Number(min);
+          duracoes.forEach(minutos => {
             const h = Math.floor(minutos / 60);
             const m = minutos % 60;
             const label = m > 0 ? `${h}h${m}` : `${h}h`;
@@ -5151,7 +5151,7 @@ function preencherFormulario(evento) {
   setValueSafe('idVendedor', evento.idVendedor);
   setValueSafe('idBV', evento.idBV);
   setValueSafe('tipoEvento', evento.tipoEvento);
-  setValueSafe('duracao', evento.duracao);
+  setValueSafe('duracao', DuracoesAgenda.minutos(evento.duracao) || '');
   setValueSafe('projeto', evento.projeto);
   setValueSafe('temNF', evento.temNF || 'NÃO');
   setValueSafe('comissaoTipo', evento.comissaoTipo || 'Padrão');
