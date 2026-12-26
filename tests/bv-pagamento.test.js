@@ -25,3 +25,23 @@ test('exceção do proprietário exige justificativa e permanece recolhida',()=>
   assert.equal(bv.autorizacao(espera,true,'Acordo de antecipação').anteciparBV,'TRUE');
   assert.doesNotMatch(bv.formulario({...espera,situacaoBV:'PAGO'},true,'PAGAR'),/PAGAR/);
 });
+
+test('a Fiscalização recarrega a entrada após a gravação e descarta uma resposta antiga em trânsito', async ()=>{
+  const html = fs.readFileSync(path.join(__dirname,'../central-financeira.html'),'utf8');
+  let concluirConsultaAnterior;
+  const anterior = new Promise(resolve => { concluirConsultaAnterior = resolve; });
+  let consultas = 0;
+  const tela = vm.createContext({
+    window: {addEventListener(){}},
+    document: {getElementById:()=>null, querySelectorAll:()=>[], addEventListener(){}},
+    Auth: {apiCall:()=>++consultas === 1 ? anterior : [{totalRecebido:100.01}]}
+  });
+  for (const [,script] of html.matchAll(/<script>([\s\S]*?)<\/script>/g)) vm.runInContext(script,tela);
+  const consulta = tela.preaquecerBadgeFiscalizacao_();
+  tela.invalidarFiscalizacaoAposMovimento_();
+  assert.equal((await tela.obterEventosFinanceiros_())[0].totalRecebido,100.01);
+  concluirConsultaAnterior([{totalRecebido:100}]);
+  await consulta;
+  assert.equal((await tela.obterEventosFinanceiros_())[0].totalRecebido,100.01);
+  assert.equal(consultas,2);
+});

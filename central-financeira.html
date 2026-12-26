@@ -1643,6 +1643,7 @@ let ajustesDetalhadosComissao = [];
 let previewComissaoAtual = null;
 let fiscalEventosCache = [];
 let fiscalEventosCacheLoaded = false;
+let revisaoFiscalizacao = 0;
 let fiscalEventosCacheTs = 0;
 let fiscalDivergenciasAuditoriaMap = new Map();
 let fiscalBadgeWarmPromise = null;
@@ -2105,11 +2106,22 @@ function cacheListaBuscaEventoEstaFresco_() {
   return fiscalEventosCacheLoaded && fiscalEventosCacheTs > 0 && ((Date.now() - fiscalEventosCacheTs) <= BUSCA_EVENTO_LISTA_TTL_MS);
 }
 
+function invalidarFiscalizacaoAposMovimento_() {
+  revisaoFiscalizacao++;
+  fiscalEventosCacheLoaded = false;
+  fiscalEventosCacheTs = 0;
+  fiscalBadgeWarmPromise = null;
+  fiscalAuditoriaCache.ts = 0;
+  fiscalAuditoriaPromise = null;
+}
+
 async function preaquecerBadgeFiscalizacao_() {
   if (fiscalBadgeWarmPromise) return fiscalBadgeWarmPromise;
+  const revisao = revisaoFiscalizacao;
   fiscalBadgeWarmPromise = (async () => {
     try {
       const listaFin = await Auth.apiCall('listarEventosFinanceiros');
+      if (revisao !== revisaoFiscalizacao) return [];
       const eventosFin = normalizarListaEventosFinanceiros_(listaFin);
       atualizarBadgeFiscalizacao_(eventosFin);
       fiscalEventosCache = eventosFin;
@@ -2117,11 +2129,12 @@ async function preaquecerBadgeFiscalizacao_() {
       fiscalEventosCacheTs = Date.now();
       return eventosFin;
     } catch (e) {
+      if (revisao !== revisaoFiscalizacao) return [];
       console.warn('⚠️ Não foi possível pré-carregar badge da fiscalização:', e);
       atualizarBadgeFiscalizacao_([]);
       return [];
     } finally {
-      fiscalBadgeWarmPromise = null;
+      if (revisao === revisaoFiscalizacao) fiscalBadgeWarmPromise = null;
     }
   })();
   return fiscalBadgeWarmPromise;
@@ -2131,9 +2144,11 @@ async function obterEventosFinanceiros_(opts) {
   const op = opts || {};
   const forceRefresh = op.forceRefresh === true;
   if (!forceRefresh && fiscalEventosCacheLoaded) return fiscalEventosCache;
+  const revisao = revisaoFiscalizacao;
   if (!forceRefresh && fiscalBadgeWarmPromise) {
     try {
       const warmed = await fiscalBadgeWarmPromise;
+      if (revisao !== revisaoFiscalizacao) return obterEventosFinanceiros_(opts);
       if (Array.isArray(warmed)) {
         fiscalEventosCache = warmed;
         fiscalEventosCacheLoaded = true;
@@ -2143,6 +2158,7 @@ async function obterEventosFinanceiros_(opts) {
     } catch (_) {}
   }
   const lista = await Auth.apiCall('listarEventosFinanceiros');
+  if (revisao !== revisaoFiscalizacao) return obterEventosFinanceiros_(opts);
   const eventos = normalizarListaEventosFinanceiros_(lista);
   fiscalEventosCache = eventos;
   fiscalEventosCacheLoaded = true;
@@ -2319,6 +2335,7 @@ function submitEstorno(){
       return;
     }
 
+    invalidarFiscalizacaoAposMovimento_();
     consumirOperationKey('estorno');
     resumo.innerHTML = '<span class="muted">Devolução registrada no sistema. Este registro não realiza transferência bancária.</span>';
     alert('Devolução registrada no sistema. Este registro não realiza transferência bancária.');
@@ -2956,6 +2973,7 @@ async function submitSaidaEvento() {
       return;
     }
 
+    invalidarFiscalizacaoAposMovimento_();
     consumirOperationKey('saida');
     alert('Saída registrada com sucesso');
     resetObrigacaoForm();
@@ -3414,12 +3432,14 @@ async function executarAuditoriaFiscalizacao_(silencioso, opts) {
     return;
   }
   if (fiscalAuditoriaPromise) return fiscalAuditoriaPromise;
+  const revisao = revisaoFiscalizacao;
   fiscalAuditoriaPromise = (async () => {
   const t0 = performance.now();
   try {
     if (!silencioso) showLoading('Executando auditoria de integridade...');
     const diag = await Auth.apiCall('diagnosticarIntegridadeFinanceira', { limit: 1000 });
     if (!silencioso) hideLoading();
+    if (revisao !== revisaoFiscalizacao) return;
     if (!diag || diag.sucesso !== true) {
       fiscalDivergenciasAuditoriaMap = new Map();
       resumo.innerHTML = '<span class="muted">Falha na auditoria de integridade.</span>';
@@ -3441,11 +3461,12 @@ async function executarAuditoriaFiscalizacao_(silencioso, opts) {
     console.info('[CF][PERF] auditoriaFiscalizacao concluída em', Math.round(performance.now() - t0), 'ms');
   } catch (err) {
     if (!silencioso) hideLoading();
+    if (revisao !== revisaoFiscalizacao) return;
     console.error('Erro na auditoria:', err);
     fiscalDivergenciasAuditoriaMap = new Map();
     resumo.innerHTML = '<span class="muted">Erro ao executar auditoria.</span>';
   } finally {
-    fiscalAuditoriaPromise = null;
+    if (revisao === revisaoFiscalizacao) fiscalAuditoriaPromise = null;
   }
   })();
   return fiscalAuditoriaPromise;
@@ -5873,6 +5894,7 @@ async function submitRecebimento(){
         }
       : null;
 
+    invalidarFiscalizacaoAposMovimento_();
     consumirOperationKey('recebimento');
     limparCamposLancamentoRecebimento_();
 
