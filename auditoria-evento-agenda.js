@@ -185,7 +185,9 @@ function auditoriaAgendaResumo_(eventoDados, movimentosDados) {
   if (dataEvento && dataEvento < hoje && pendenteReceber > 0) alertas.push(recebido > 0 ? 'Evento realizado com recebimento parcial' : 'Evento realizado sem recebimento');
   if (mov.comissaoPaga > comissaoSnapshot + 0.01 || mov.comissaoGerada > comissaoSnapshot + 0.01) alertas.push('Comissão acima do snapshot previsto');
   if (bvSnapshot > 0 && mov.bvPago < bvSnapshot) {
-    alertas.push(recebido <= 0 ? 'BV aguardando recebimento · Não pagar' : 'BV pendente');
+    // A auditoria usa os valores do próprio retrato, inclusive quando executada isoladamente.
+    const entradaSuficiente = auditoriaAgendaDinheiro_(recebido) > auditoriaAgendaDinheiro_(bvSnapshot);
+    alertas.push(entradaSuficiente ? 'BV pendente' : 'BV aguardando entrada · Não pagar');
   }
   if (nfSnapshot > 0 && mov.nfPaga < nfSnapshot) alertas.push('NF pendente');
   if (dataEvento && dataEvento < hoje && folhaConhecida <= 0) alertas.push('Folha ainda não registrada');

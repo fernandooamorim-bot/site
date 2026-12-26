@@ -573,13 +573,17 @@ function registrarNFEvento(idEvento, meta) {
 
 // A ordem fica no livro desde o cadastro. A autorização considera o saldo
 // líquido das entradas processadas do evento, inclusive estornos.
+function entradaCobreBV_(recebido, valorBV) {
+  return Math.round(recebido * 100) > Math.round(valorBV * 100);
+}
+
 function situacaoBVFinanceira_(valorBV, cancelado, processados, pendentes, recebido) {
   if (cancelado) return 'CANCELADO';
   if (processados > 1 || (processados && pendentes) || pendentes > 1) return 'CONFERIR';
   if (processados) return 'PAGO';
   if (valorBV <= 0 && !pendentes) return 'SEM_BV';
   if (valorBV <= 0 || pendentes !== 1 || !Number.isFinite(recebido)) return 'CONFERIR';
-  return Math.round(recebido * 100) > 0 ? 'LIBERADO' : 'AGUARDANDO_RECEBIMENTO';
+  return entradaCobreBV_(recebido, valorBV) ? 'LIBERADO' : 'AGUARDANDO_RECEBIMENTO';
 }
 
 function alertaBVFinanceiro_(situacao, quitado) {
@@ -589,18 +593,19 @@ function alertaBVFinanceiro_(situacao, quitado) {
   return '';
 }
 
-function justificarAntecipacaoBV_(meta, recebido, origem) {
+function justificarAntecipacaoBV_(meta, recebido, valorBV, origem) {
   const solicitada = String(meta?.anteciparBV || '').toUpperCase() === 'TRUE';
-  if (Math.round(recebido * 100) > 0 && !solicitada) return '';
+  const liberado = entradaCobreBV_(recebido, valorBV);
+  if (liberado && !solicitada) return '';
   if (!solicitada || origem !== 'CENTRAL_SAIDAS' || String(meta?.autoFiscalizacao || '').toUpperCase() === 'TRUE') {
-    throw new Error('BV_SEM_RECEBIMENTO: pagamento bloqueado. Aguarde o recebimento do evento.');
+    throw new Error('BV_SEM_RECEBIMENTO: pagamento bloqueado. A entrada líquida do evento precisa superar o valor do BV.');
   }
   exigirPerfilProprietario_();
   const motivo = String(meta.justificativaBV || '').trim().replace(/\s+/g, ' ');
   if (motivo.length < 10 || motivo.length > 500 || !/[a-zA-ZÀ-ÿ]/.test(motivo)) {
     throw new Error('BV_JUSTIFICATIVA: informe o motivo da antecipação entre 10 e 500 caracteres.');
   }
-  if (Math.round(recebido * 100) > 0) throw new Error('BV_RECEBIMENTO_ALTERADO: atualize o evento e use a baixa normal.');
+  if (liberado) throw new Error('BV_RECEBIMENTO_ALTERADO: atualize o evento e use a baixa normal.');
   return '[BV_ANTECIPADO] Justificativa: ' + motivo;
 }
 
@@ -647,7 +652,7 @@ function registrarBVEvento(idEvento, meta) {
       const recebido = agruparMovimentacoesFinanceirasPorEvento_(movData, idEvento)[idEvento]?.recebido;
       if (!Number.isFinite(recebido)) throw new Error('ORDEM_BV_INCONSISTENTE: confira os recebimentos.');
       const origemProcessamento = detectarOrigemProcessamentoBV_(meta);
-      const antecipacao = justificarAntecipacaoBV_(meta, recebido, origemProcessamento);
+      const antecipacao = justificarAntecipacaoBV_(meta, recebido, valorBV, origemProcessamento);
       const informouValor = !!(meta && meta.valor !== undefined && meta.valor !== null && String(meta.valor).trim() !== '');
       const valorManual = informouValor ? normalizarValorMonetario_(meta.valor, { allowZero: true }) : null;
       if (informouValor && (valorManual === null || isNaN(valorManual) || Math.abs(Number(valorManual) - valorBV) > 0.01)) {
@@ -3977,7 +3982,7 @@ function obterDashboardGestao(params) {
     }
 
     const statusReceb = statusRecebimentoInterno_(recebido, valorTotal);
-    if (statusReceb === 'QUITADO' && valorBV > 0 && (bucket.bv.processado || 0) === 0) {
+    if (statusReceb === 'QUITADO' && situacaoBVFinanceira_(valorBV, false, bucket.bv.processado, bucket.bv.pendente, recebido) === 'LIBERADO') {
       riscos.push({
         idEvento: idEvento,
         severidade: 'CRITICO',

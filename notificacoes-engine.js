@@ -1309,7 +1309,8 @@ function processarPendenciasMatinaisNotificacoes() {
     }
     if (diasDesdeEvento > 2) continue;
     if (String(linha[COL.STATUS_RECEBIMENTO] || '').toUpperCase() === 'QUITADO') {
-      if (Number(linha[COL.VALOR_BV] || 0) > 0 && String(linha[COL.STATUS_BV] || '').toUpperCase() !== 'PROCESSADO') {
+      if (Number(linha[COL.VALOR_BV] || 0) > 0 && entradaCobreBV_(recebido, linha[COL.VALOR_BV]) &&
+          String(linha[COL.STATUS_BV] || '').toUpperCase() !== 'PROCESSADO') {
         adicionar('QUITADO_BV_PENDENTE', {
           idEvento: id, referencia: id + '|BV_PENDENTE|' + dataHojeNotificacao_(), valores: Object.assign({ EVENTO: id }, valores)
         }, 4);

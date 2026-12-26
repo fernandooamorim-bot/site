@@ -53,16 +53,32 @@ test('saldo zero, estorno total e entrada de outro evento bloqueiam ambas as rot
 test('antecipação só pelo proprietário, com justificativa na mesma ordem e uma única baixa',()=>{
   const socio=montarCenarioBV('Administrador');
   assert.throws(()=>socio.pagar({...antecipacao,perfil:'Proprietário'}),/FORBIDDEN_ACTION/);
-  const {pagar,livro,ler}=montarCenarioBV('Proprietário');
+  const {pagar,livro,ler}=montarCenarioBV('Proprietário',[['RECEBIMENTO_CLIENTE',100,'PROCESSADO']]);
   for(const motivo of ['','     ','abc','a'.repeat(501)]) assert.throws(()=>pagar({...antecipacao,justificativaBV:motivo}),/BV_JUSTIFICATIVA/);
   assert.equal(pagar(antecipacao).sucesso,true);
-  assert.equal(livro.length,2);
+  assert.equal(livro.length,3);
   assert.match(livro[1][11],/Ordem original.*BV_ANTECIPADO.*Acordo de antecipação.*BV_BAIXADO/);
   assert.equal(ler().custos.bv.situacao,'PAGO');
   assert.throws(()=>pagar(antecipacao),/já processado/);
 });
-test('entrada parcial líquida libera a baixa integral, sem alterar a regra de valor',()=>{
-  const {ler,pagar,livro}=montarCenarioBV('Administrador',[['RECEBIMENTO_CLIENTE',50,'PROCESSADO'],['ESTORNO_RECEBIMENTO',49,'PROCESSADO']]);
+test('entrada líquida menor ou igual ao BV bloqueia ambas as rotas, inclusive após estorno',()=>{
+  for(const entradas of [
+    [['RECEBIMENTO_CLIENTE',99.99,'PROCESSADO']],
+    [['RECEBIMENTO_CLIENTE',100,'PROCESSADO']],
+    [['RECEBIMENTO_CLIENTE',150,'PROCESSADO'],['ESTORNO_RECEBIMENTO',50,'PROCESSADO']]
+  ]){
+    const {c,ler,pagar,livro}=montarCenarioBV('Administrador',entradas);
+    assert.equal(ler().acoes.podePagarBV,false);
+    assert.equal(c.buscarResumoFinanceiroEvento('TST').situacaoBV,'AGUARDANDO_RECEBIMENTO');
+    assert.throws(()=>pagar({}),/BV_SEM_RECEBIMENTO/);
+    assert.throws(()=>pagar({autoFiscalizacao:'TRUE',origemProcessamento:'FISCALIZACAO'}),/BV_SEM_RECEBIMENTO/);
+    assert.equal(livro[1][15],'PENDENTE');
+  }
+});
+test('um centavo acima do BV libera a baixa integral, descontando estornos',()=>{
+  const entradas = [['RECEBIMENTO_CLIENTE',150.01,'PROCESSADO'],['ESTORNO_RECEBIMENTO',50,'PROCESSADO']];
+  const {ler,pagar,livro}=montarCenarioBV('Administrador',entradas);
+  assert.throws(()=>montarCenarioBV('Proprietário',entradas).pagar(antecipacao),/BV_RECEBIMENTO_ALTERADO/);
   assert.equal(ler().acoes.podePagarBV,true);
   assert.equal(ler().custos.bv.situacao,'LIBERADO');
   assert.throws(()=>pagar({valor:50}),/DIVERGENTE/);
