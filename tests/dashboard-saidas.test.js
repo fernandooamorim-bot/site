@@ -71,3 +71,13 @@ test('resultado dos eventos exclui futuros e cancelados, sem descontar duas veze
   assert.match(html,/Pagamentos por categoria/);
   assert.match(apresentar(dados,1,null),/indisponível/);
 });
+
+test('apenas o painel clássico tem fluxo de caixa aberto antes das consultas da banda',()=>{
+  const {apresentar}=window.SaidasAgenda;
+  const html=apresentar(dados,0,null,true);
+  assert.match(html,/<h3>Fluxo de caixa<\/h3>/);
+  assert.doesNotMatch(html,/<summary>Fluxo de caixa/);
+  assert.ok(html.indexOf('Resultado líquido') < html.indexOf('Despesas e investimentos'));
+  assert.match(html,/<summary>Composição das saídas/);
+  assert.match(apresentar(dados,0,null),/<summary>Fluxo de caixa/);
+});

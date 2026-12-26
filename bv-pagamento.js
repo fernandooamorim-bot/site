@@ -35,23 +35,43 @@ window.BVPagamento = (() => {
     return etiquetas[situacao(evento)] || 'Atualize o resumo financeiro antes de pagar.';
   }
 
-  function aviso(evento) {
+  function entradaMinima(valor) {
+    return valor > 0 ? moeda.format((Math.round(valor * 100) + 1) / 100) : '';
+  }
+
+  function etiquetaFiscal(evento) {
+    const estado = situacao(evento);
+    if (estado === 'AGUARDANDO_RECEBIMENTO') {
+      const valor = Number(evento?.bv?.valor ?? evento?.custos?.bv?.valor ?? evento?.valorBV);
+      const minimo = valor > 0 ? ` · Mínimo de ${entradaMinima(valor)}` : '';
+      return `<span class="fiscal-tag bv-bloqueado"><i data-lucide="ban" aria-hidden="true"></i>${rotulo(evento)}${minimo}</span>`;
+    }
+    if (estado === 'LIBERADO' || estado === 'PAGO') {
+      return `<span class="fiscal-tag bv-liberado"><i data-lucide="circle-check" aria-hidden="true"></i>${rotulo(evento)}</span>`;
+    }
+    if (estado === 'CONFERIR') {
+      return `<span class="fiscal-tag"><i data-lucide="triangle-alert" aria-hidden="true"></i>${rotulo(evento)}</span>`;
+    }
+    return '';
+  }
+
+  function aviso(evento, incluirValor = true) {
     const estado = situacao(evento);
     if (estado === 'SEM_BV' || estado === 'PAGO' || estado === 'CANCELADO') return '';
     const classe = estado === 'LIBERADO' ? 'liberado' : 'bloqueado';
     const recebido = Number(evento?.valorRecebidoAteAgora ?? evento?.totalRecebido);
     const valor = Number(evento?.bv?.valor ?? evento?.custos?.bv?.valor ?? evento?.valorBV);
     const minimo = estado === 'AGUARDANDO_RECEBIMENTO' && valor > 0
-      ? ` · Entrada mínima de ${moeda.format((Math.round(valor * 100) + 1) / 100)}` : '';
+      ? ` · Entrada mínima de ${entradaMinima(valor)}` : '';
     const detalhe = Number.isFinite(recebido) && Number.isFinite(valor)
-      ? `BV previsto de ${moeda.format(valor)} · Entrada líquida de ${moeda.format(recebido)}${minimo}` : '';
-    return `<div class="bv-aviso ${classe}" role="status"><strong>${rotulo(evento)}</strong>
+      ? `${incluirValor ? `BV previsto de ${moeda.format(valor)} · ` : ''}Entrada líquida de ${moeda.format(recebido)}${minimo}` : '';
+    return `<div class="bv-aviso ${classe}" role="status"><strong><i data-lucide="${estado === 'LIBERADO' ? 'circle-check' : 'ban'}" aria-hidden="true"></i>${rotulo(evento)}</strong>
       <span>${detalhe}</span></div>`;
   }
 
   function formulario(resumo, proprietario, campos) {
     const estado = situacao(resumo);
-    if (estado === 'LIBERADO') return aviso(resumo) + campos;
+    if (estado === 'LIBERADO') return aviso(resumo, false) + campos;
     if (estado !== 'AGUARDANDO_RECEBIMENTO') return `<p class="muted">${rotulo(resumo)}</p>`;
     const bloqueio = aviso(resumo) + '<p>A entrada do evento, descontados os estornos, precisa ser maior que o BV.</p>';
     if (!proprietario || resumo.situacaoBV !== estado) return bloqueio;
@@ -77,5 +97,5 @@ window.BVPagamento = (() => {
     return {anteciparBV:'TRUE', justificativaBV:motivo};
   }
 
-  return {situacao, podePagar, rotulo, aviso, formulario, autorizacao};
+  return {situacao, podePagar, rotulo, aviso, etiquetaFiscal, formulario, autorizacao};
 })();

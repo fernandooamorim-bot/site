@@ -86,3 +86,11 @@ details[open] > .banda-ano::before { content:'▾' }
 .saidas-agenda .banda-ano { padding:6px 0; font-variant-numeric:tabular-nums }
 .saidas-agenda .banda-selecionado { color:var(--banda-link,#155aa0); font-weight:700 }
 .saidas-agenda .banda-grade > div { min-width:0 }
+
+#gestaoBanda .banda-caixa h3 { font-size:18px; letter-spacing:-.02em }
+.banda-caixa .saida-linha { padding-block:12px }
+.banda-caixa .saida-total + .saida-linha { border-top:0 }
+.banda-caixa .saida-total:last-of-type b { font-size:18px; letter-spacing:-.02em }
+.banda-caixa .banda-composicao { margin-top:10px; border-top:1px solid var(--linha) }
+.banda-caixa .banda-composicao > summary { min-height:44px }
+#gestaoBanda .banda-grade > div { min-width:0 }

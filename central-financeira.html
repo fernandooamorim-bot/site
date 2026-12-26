@@ -25,11 +25,11 @@
   <!-- Auth padrão do sistema -->
   <script src="auth.js"></script>
   <script src="status-formatters.js"></script>
-  <script src="bv-pagamento.js?v=2"></script>
-  <link rel="stylesheet" href="bv-pagamento.css?v=1">
+  <script src="bv-pagamento.js?v=3"></script>
+  <link rel="stylesheet" href="bv-pagamento.css?v=2">
 
   <!-- Lucide Icons -->
-  <script src="https://unpkg.com/lucide@latest/dist/umd/lucide.min.js" defer></script>
+  <script src="https://unpkg.com/lucide@1.39.0/dist/umd/lucide.min.js" defer></script>
   <!-- Google Fonts - Inter -->
   <link rel="preconnect" href="https://fonts.googleapis.com"/>
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin/>
@@ -1480,6 +1480,7 @@
   <script src="header-profile.js?v=20260728c" defer></script>
 <link rel="stylesheet" href="despesas-banda.css?v=4">
 <script src="despesas-banda.js?v=4" defer></script>
+  <link rel="stylesheet" href="central-fiscalizacao.css?v=1">
 </head>
 <body>
   <!-- Global Header -->
@@ -1506,7 +1507,7 @@
 
 <div class="container">
 
-<h1>💰 Central Financeira</h1>
+<h1 class="cf-titulo"><i data-lucide="wallet" aria-hidden="true"></i>Central Financeira</h1>
 
 <div class="intent">
   <button data-mode="recebimento">
@@ -1547,7 +1548,7 @@
   <div id="form" class="box"></div>
 
   <div id="side" class="box side">
-    <h3>📊 Resumo</h3>
+    <h3 class="cf-titulo"><i data-lucide="chart-no-axes-column" aria-hidden="true"></i>Resumo</h3>
     <div id="resumo" class="muted">Selecione uma operação</div>
   </div>
 </div>
@@ -2023,6 +2024,7 @@ function ativarModoCentral_(novoModo) {
   buttons.forEach(x=>x.classList.remove('active'));
   const btn = document.querySelector(`.intent button[data-mode="${novoModo}"]`);
   if (btn) btn.classList.add('active');
+  buttons.forEach(item => item.setAttribute('aria-pressed', String(item === btn)));
   atualizarIndicadorModoAtivo_();
 
   eventoSelecionado = null;
@@ -2855,25 +2857,23 @@ function renderCamposSaida() {
     const valorSugerido = Number(ultimoResumoFinanceiro?.valorBV || 0);
     const antecipacao = BVPagamento.situacao(ultimoResumoFinanceiro) === 'AGUARDANDO_RECEBIMENTO';
     const campos = `
-      <label>Valor integral do BV</label>
-      <div class="muted" style="padding:10px 12px;border:1px solid var(--border,#d1d5db);border-radius:8px;background:var(--card,#fff)"><strong>R$ ${valorSugerido.toLocaleString('pt-BR',{minimumFractionDigits:2,maximumFractionDigits:2})}</strong><br><span>Baixa integral da ordem; pagamento parcial não está disponível.</span></div>
+      <div class="bv-valor"><span>Valor integral do BV</span><strong>R$ ${formatarMoedaBrInput_(valorSugerido)}</strong></div>
       <input type="hidden" id="valorSaida" value="${valorSugerido > 0 ? valorSugerido.toFixed(2) : ''}">
 
-      <label>Data</label>
+      <label for="dataSaida">Data da baixa</label>
       <input type="date" id="dataSaida" value="${hojeLocalISO()}" readonly>
 
       ${montarCampoComprovante_('fileComprovanteSaida', 'comprovanteSaida')}
 
-      <label>Observações</label>
+      <label for="obsSaida">Observações (opcional)</label>
       <textarea id="obsSaida"></textarea>
 
-      <button class="btn primary" onclick="submitSaidaEvento()">${antecipacao ? 'Registrar antecipação' : 'Registrar pagamento do BV'}</button>
+      <button class="btn primary bv-registrar" onclick="submitSaidaEvento()"><i data-lucide="hand-coins" aria-hidden="true"></i>${antecipacao ? 'Registrar antecipação' : 'Registrar pagamento do BV'}</button>
 
-      <div class="muted" style="margin-top:8px">
-        ℹ️ O valor é definido pela ordem de BV do evento e validado novamente pelo sistema ao processar.
-      </div>
+
     `;
     box.innerHTML = BVPagamento.formulario(ultimoResumoFinanceiro, ehProprietario_(), campos);
+    window.lucide?.createIcons();
   }
 
   if (tipo === 'FOLHA_EVENTO') {
@@ -3253,11 +3253,13 @@ async function aprovarTodasPendenciasFolhaCusto_() {
 
 function renderFiscalizacao() {
   form.innerHTML = `
-    <h3>🛡️ Fiscalização Financeira</h3>
-    <div class="muted">Auditoria operacional com ações rápidas por evento.</div>
+    <h3 class="cf-titulo"><i data-lucide="shield-check" aria-hidden="true"></i>Fiscalização Financeira</h3>
     <div class="fiscal-toolbar">
-      <input id="filtroFiscalBusca" placeholder="Buscar por ID ou nome do evento" oninput="agendarAplicarFiltrosFiscalizacao_()">
-      <select id="filtroFiscalTipo" onchange="agendarAplicarFiltrosFiscalizacao_(true)">
+      <div class="fiscal-busca">
+        <i data-lucide="search" aria-hidden="true"></i>
+        <input id="filtroFiscalBusca" aria-label="Buscar evento, contratante ou parceiro BV" placeholder="Buscar evento ou parceiro BV" oninput="agendarAplicarFiltrosFiscalizacao_()">
+      </div>
+      <select id="filtroFiscalTipo" aria-label="Filtrar eventos" onchange="agendarAplicarFiltrosFiscalizacao_(true)">
         <option value="TODOS">Todos</option>
         <option value="COM_ALERTA">Com alerta</option>
         <option value="COM_DIVERGENCIA">Com divergência</option>
@@ -3270,8 +3272,8 @@ function renderFiscalizacao() {
         <option value="LEGADO">Somente legado</option>
       </select>
       <div class="fiscal-toolbar-actions">
-        <button type="button" class="btn secondary" onclick="atualizarFiscalizacaoManual_()">Atualizar</button>
-        <button type="button" class="btn primary" onclick="executarAuditoriaFiscalizacao_(false, { force: true })">Auditar</button>
+        <button type="button" class="btn secondary" onclick="atualizarFiscalizacaoManual_()"><i data-lucide="refresh-cw" aria-hidden="true"></i>Atualizar</button>
+        <button type="button" class="btn primary" onclick="executarAuditoriaFiscalizacao_(false, { force: true })"><i data-lucide="clipboard-check" aria-hidden="true"></i>Auditar</button>
       </div>
     </div>
     <div id="listaFiscalizacao" class="fiscal-lista">
@@ -3279,6 +3281,7 @@ function renderFiscalizacao() {
     </div>
   `;
 
+  window.lucide?.createIcons();
   restaurarEstadoFiscalizacaoUi_();
   resumo.innerHTML = montarCarregamentoLocal_('Preparando resumo da fiscalização', 'A lista será exibida primeiro; a auditoria continuará em seguida.');
   carregarFiscalizacaoInicial_();
@@ -3402,10 +3405,12 @@ function aplicarResultadoAuditoriaFiscalizacao_(resumoAuditoria, mapaDivergencia
   fiscalDivergenciasAuditoriaMap = mapaDivergencias instanceof Map ? mapaDivergencias : new Map();
   const r = resumoAuditoria || {};
   resumo.innerHTML = `
-    <div><strong>Eventos analisados:</strong> ${Number(r.eventosAnalisados || 0)}</div>
-    <div><strong>Divergências:</strong> ${Number(r.divergencias || 0)}</div>
-    <div><strong>Eventos com divergência:</strong> ${Number(r.eventosComDivergencia || 0)}</div>
-    <div class="muted" style="margin-top:8px">Última auditoria executada agora.</div>
+    <div class="fiscal-resumo">
+      <span>Eventos analisados</span><strong>${Number(r.eventosAnalisados || 0)}</strong>
+      <span>Divergências</span><strong>${Number(r.divergencias || 0)}</strong>
+      <span>Eventos com divergência</span><strong>${Number(r.eventosComDivergencia || 0)}</strong>
+    </div>
+
   `;
   atualizarStatusSincronizacaoFiscal_(`Sincronizado em ${formatarDataHoraCurtaFiscal_(new Date())}.`, 'ok');
 }
@@ -3490,7 +3495,9 @@ function aplicarFiltrosFiscalizacao_(resetarPaginacao) {
       const hay = [
         String(ev.idEvento || ''),
         String(ev.nomeEvento || ''),
-        String(ev.nomeContratante || '')
+        String(ev.nomeContratante || ''),
+        obterNomeParceiroBV_(ev),
+        String(ev.nomeCerimonialista || '')
       ].join(' ').toLowerCase();
       return hay.indexOf(busca) >= 0;
     });
@@ -3568,6 +3575,7 @@ function renderListaFiscalizacao_(lista) {
   const visiveis = lista.slice(0, limit);
   const restante = Math.max(total - visiveis.length, 0);
 
+  const moeda = new Intl.NumberFormat('pt-BR', {style:'currency',currency:'BRL'});
   box.innerHTML = visiveis.map(ev => {
     const alertas = obterAlertasFiscalizacao_(ev);
     const cancelamentoRegularizado = alertas.includes('CANCELAMENTO_FINANCEIRO_REGULARIZADO');
@@ -3576,17 +3584,12 @@ function renderListaFiscalizacao_(lista) {
     const divergenciasAuditoria = obterDivergenciasAuditoriaFiscalizacao_(ev);
     const cardClasse = (divergencias.length > 0 || divergenciasAuditoria.length > 0) ? 'fiscal-card erro' : (alertasCriticos.length > 0 ? 'fiscal-card alerta' : 'fiscal-card');
     const statusCard = cancelamentoRegularizado && cardClasse === 'fiscal-card' ? 'Regularizado' : String(ev.status || 'ok').toUpperCase();
-    const bvStatus = String(ev?.bv?.status || ev?.custos?.bv?.status || 'N/A');
     const bvValor = Number(ev?.bv?.valor || ev?.custos?.bv?.valor || 0);
     const podePagarBV = window.BVPagamento?.podePagar(ev) === true;
     const situacaoBV = window.BVPagamento?.situacao(ev);
     const nomeParceiroBV = obterNomeParceiroBV_(ev);
-    const mostrarParceiroBVPendente = bvValor > 0 && nomeParceiroBV && (
-      podePagarBV ||
-      String(bvStatus || '').toUpperCase() === 'PENDENTE' ||
-      alertas.includes('BV_PENDENTE') ||
-      alertas.includes('EVENTO_QUITADO_COM_BV_PENDENTE')
-    );
+    const destinatario = nomeParceiroBV || String(ev.nomeCerimonialista || '').trim();
+    const mostrarParceiroBVPendente = bvValor > 0 && destinatario && ['LIBERADO','AGUARDANDO_RECEBIMENTO','CONFERIR'].includes(situacaoBV);
     const contratante = escaparHtml_(String(ev.nomeContratante || 'N/A'));
     const nomeEvento = escaparHtml_(String(ev.nomeEvento || 'Evento'));
     const idEvento = String(ev.idEvento || '');
@@ -3602,30 +3605,30 @@ function renderListaFiscalizacao_(lista) {
             <div class="fiscal-id">Contratante: ${contratante}</div>
             <div class="fiscal-id">${escaparHtml_(idEvento)} • ${tipoEvento}</div>
           </div>
-          <div><strong>${escaparHtml_(statusCard)}</strong></div>
+          <span class="fiscal-status"><strong>${escaparHtml_(statusCard)}</strong></span>
         </div>
-        <div class="muted">
-          Recebido: R$ ${Number(ev.totalRecebido || 0).toFixed(2)} •
-          Pendente: R$ ${Number(ev.valorPendente || 0).toFixed(2)} •
-          BV: R$ ${bvValor.toFixed(2)} (${escaparHtml_(situacaoBV === 'AGUARDANDO_RECEBIMENTO' ? 'Aguardando entrada' : bvStatus)})
+        <div class="fiscal-valores">
+          <span>Recebido <b>${moeda.format(Number(ev.totalRecebido || 0))}</b></span>
+          <span>Pendente <b>${moeda.format(Number(ev.valorPendente || 0))}</b></span>
+          ${bvValor > 0 ? `<span>BV <b>${moeda.format(bvValor)}</b></span>` : ''}
         </div>
-        ${window.BVPagamento?.aviso(ev) || ''}
         ${cancelamentoRegularizado ? `<div class="muted">${escaparHtml_(labelAlerta_('CANCELAMENTO_FINANCEIRO_REGULARIZADO'))}</div>` : ''}
         <div class="fiscal-tags">
-          ${mostrarParceiroBVPendente ? `<span class="fiscal-tag bv-partner">Parceiro BV: ${escaparHtml_(nomeParceiroBV)}</span>` : ''}
-          ${alertas.filter(a => !['CANCELAMENTO_FINANCEIRO_REGULARIZADO','BV_AGUARDANDO_RECEBIMENTO','BV_PENDENTE'].includes(a)).map(a => `<span class="fiscal-tag">${alertaEhInformativo_(a) ? 'ℹ️' : '⚠️'} ${escaparHtml_(labelAlerta_(a))}</span>`).join('')}
-          ${divergencias.map(d => `<span class="fiscal-tag">🧩 ${escaparHtml_(labelDivergencia_(d))}</span>`).join('')}
-          ${divergenciasAuditoria.slice(0, 3).map(d => `<span class="fiscal-tag">🧩 ${escaparHtml_(humanizarCodigoTecnico_(d))}</span>`).join('')}
-          ${divergenciasAuditoria.length > 3 ? `<span class="fiscal-tag">🧩 +${divergenciasAuditoria.length - 3} divergências</span>` : ''}
-          ${ev?.metadados?.legado ? '<span class="fiscal-tag">📦 LEGADO</span>' : ''}
+          ${mostrarParceiroBVPendente ? `<span class="fiscal-tag bv-partner"><i data-lucide="user-round" aria-hidden="true"></i>${nomeParceiroBV ? 'Parceiro BV' : 'Cerimonialista'}: ${escaparHtml_(destinatario)}</span>` : ''}
+          ${window.BVPagamento?.etiquetaFiscal(ev) || ''}
+          ${alertas.filter(a => !['CANCELAMENTO_FINANCEIRO_REGULARIZADO','BV_AGUARDANDO_RECEBIMENTO','BV_PENDENTE','EVENTO_QUITADO_COM_BV_PENDENTE','BV_ORDEM_INCONSISTENTE'].includes(a)).map(a => `<span class="fiscal-tag"><i data-lucide="${alertaEhInformativo_(a) ? 'info' : 'triangle-alert'}" aria-hidden="true"></i> ${escaparHtml_(labelAlerta_(a))}</span>`).join('')}
+          ${divergencias.map(d => `<span class="fiscal-tag"><i data-lucide="circle-alert" aria-hidden="true"></i>${escaparHtml_(labelDivergencia_(d))}</span>`).join('')}
+          ${divergenciasAuditoria.slice(0, 3).map(d => `<span class="fiscal-tag"><i data-lucide="circle-alert" aria-hidden="true"></i>${escaparHtml_(humanizarCodigoTecnico_(d))}</span>`).join('')}
+          ${divergenciasAuditoria.length > 3 ? `<span class="fiscal-tag"><i data-lucide="circle-alert" aria-hidden="true"></i>+${divergenciasAuditoria.length - 3} divergências</span>` : ''}
+          ${ev?.metadados?.legado ? '<span class="fiscal-tag"><i data-lucide="archive" aria-hidden="true"></i>Legado</span>' : ''}
         </div>
         <div class="fiscal-actions">
-          <button class="btn secondary" onclick="abrirEdicaoEventoFinanceiro_('${escaparAttr_(idEvento)}')">Editar</button>
-          <button class="btn secondary" onclick="abrirSaidasEventoFinanceiro_('${escaparAttr_(idEvento)}','${escaparAttr_(contratante)}','${escaparAttr_(nomeEvento)}')">Saídas</button>
-          ${podeGerenciarCompleto ? `<button class="btn primary" onclick="reconciliarEventoFinanceiro_('${escaparAttr_(idEvento)}')">Reconciliar</button>` : ''}
+          <button class="btn secondary" onclick="abrirEdicaoEventoFinanceiro_('${escaparAttr_(idEvento)}')"><i data-lucide="pencil" aria-hidden="true"></i>Editar</button>
+          <button class="btn secondary" onclick="abrirSaidasEventoFinanceiro_('${escaparAttr_(idEvento)}','${escaparAttr_(contratante)}','${escaparAttr_(nomeEvento)}')"><i data-lucide="arrow-up-right" aria-hidden="true"></i>Saídas</button>
+          ${podeGerenciarCompleto ? `<button class="btn primary" onclick="reconciliarEventoFinanceiro_('${escaparAttr_(idEvento)}')"><i data-lucide="list-checks" aria-hidden="true"></i>Reconciliar</button>` : ''}
           ${(podeGerenciarCompleto && podePagarBV)
-            ? `<button class="btn danger" onclick="processarBVEventoFinanceiro_('${escaparAttr_(idEvento)}', ${bvValor})">Processar BV</button>`
-            : (situacaoBV === 'PAGO' ? '<span class="muted">BV pago</span>' : '')}
+            ? `<button class="btn primary fiscal-bv-acao" onclick="processarBVEventoFinanceiro_('${escaparAttr_(idEvento)}', ${bvValor})"><i data-lucide="hand-coins" aria-hidden="true"></i>Processar BV</button>`
+            : ''}
         </div>
       </div>
     `;
@@ -3635,6 +3638,7 @@ function renderListaFiscalizacao_(lista) {
       ${restante > 0 ? `<button type="button" class="btn secondary" style="margin-left:8px" onclick="carregarMaisFiscalizacao_()">Carregar mais ${Math.min(FISCAL_RENDER_STEP, restante)}</button>` : ''}
     </div>
   `;
+  window.lucide?.createIcons();
   if (fiscalRestoreScrollTop !== null) {
     box.scrollTop = Number(fiscalRestoreScrollTop || 0);
     fiscalRestoreScrollTop = null;

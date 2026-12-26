@@ -45,3 +45,11 @@ test('a Fiscalização recarrega a entrada após a gravação e descarta uma res
   assert.equal((await tela.obterEventosFinanceiros_())[0].totalRecebido,100.01);
   assert.equal(consultas,2);
 });
+
+test('a etiqueta da Fiscalização mostra o estado sem repetir os valores do cartão',()=>{
+  assert.match(bv.etiquetaFiscal(espera),/Não pagar · Mínimo de R\$\s100,01/);
+  const liberado = {...espera,situacaoBV:'LIBERADO',valorRecebidoAteAgora:120};
+  assert.match(bv.etiquetaFiscal(liberado),/BV liberado para pagamento/);
+  assert.doesNotMatch(bv.etiquetaFiscal(liberado),/R\$/);
+  assert.equal(bv.etiquetaFiscal({...espera,situacaoBV:'SEM_BV'}),'');
+});
