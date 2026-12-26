@@ -72,7 +72,8 @@ window.EdicaoValidacao = (() => {
       if (!['nomeContratante','nomeLocal'].includes(id)) {
         campo.addEventListener('change', () => {
           if (!aviso.isConnected || !campo.value) return;
-          if (['duracao','valorTotal'].includes(id) && !(Number(campo.value.replace(',','.')) > 0)) return;
+          if (id === 'duracao' && !(Number(campo.value) > 0)) return;
+          if (id === 'valorTotal' && !(parseNumeroFinanceiroEdicao_(campo.value, {allowZero:false,decimals:2}) > 0)) return;
           if (id === 'dataFim' && campo.value < document.getElementById('dataEvento').value) return;
           resolver(id);
         }, {once:true});
