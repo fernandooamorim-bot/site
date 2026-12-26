@@ -2196,7 +2196,6 @@
               <option value="Fixo">Valor Fixo</option>
               <option value="Sem Comissão">Sem Comissão</option>
             </select>
-            <p class="helper-text">Proprietário pode usar regras customizadas; demais perfis ficam limitados ao padrão ou sem comissão.</p>
           </div>
 
           <div class="form-group" id="campoValorComissao">
@@ -5205,6 +5204,8 @@ function formatarValorResumoAlteracao_(campo, valor, origem) {
   const raw = String(valor ?? '').trim();
   if (!raw) return '(vazio)';
 
+  if (campo === 'nomeEvento') return escapeHtml(raw);
+
   if (campo === 'dataEvento' || campo === 'dataFim') {
     return formatarDataIsoResumo_(raw);
   }
@@ -5346,6 +5347,7 @@ function formatarValorResumoAlteracao_(campo, valor, origem) {
       const contextoEvento = registroEhEvento();
       const contextoCompromisso = String(eventoOriginal?.tipoRegistro || '').trim() === 'Compromisso';
       const campos = {
+        nomeEvento: document.querySelector('#campoNomeEventoEdicao label span')?.textContent || 'Nome do Evento',
         dataEvento: contextoCompromisso ? 'Data do Compromisso' : 'Data do Evento',
         horaInicio: 'Hora de Início',
         duracao: 'Duração',
@@ -5392,13 +5394,15 @@ function formatarValorResumoAlteracao_(campo, valor, origem) {
   }
 
   const valorAntigo = String(
-    campo === 'nomeContratante'
-      ? (eventoOriginal.nomeContratanteAtual ?? '')
-      : campo === 'nomeLocal'
-        ? (eventoOriginal.nomeLocalAtual ?? '')
-        : campo === 'motivoRegistro'
-          ? (eventoOriginal.observacoes ?? '')
-        : (eventoOriginal[campo] ?? '')
+    campo === 'nomeEvento'
+      ? (eventoOriginal.nomeEventoProprio ?? '')
+      : campo === 'nomeContratante'
+        ? (eventoOriginal.nomeContratanteAtual ?? '')
+        : campo === 'nomeLocal'
+          ? (eventoOriginal.nomeLocalAtual ?? '')
+          : campo === 'motivoRegistro'
+            ? (eventoOriginal.observacoes ?? '')
+            : (eventoOriginal[campo] ?? '')
   );
   const valorNovo = String(dados[campo] ?? '');
 
@@ -5583,7 +5587,7 @@ function formatarValorResumoAlteracao_(campo, valor, origem) {
         projeto: (ehEventoVisual || ehReservaVisual) ? document.getElementById('projeto').value : '',
         idContratante: ehCompromissoVisual ? '' : document.getElementById('idContratante').value,
         nomeContratante: document.getElementById('nomeContratante').value,
-        nomeEvento: document.getElementById('nomeEvento')?.value || '',
+        nomeEvento: document.getElementById('nomeEvento')?.value.trim() || '',
         nomeContratanteEditado: ehCompromissoVisual ? '' : document.getElementById('nomeContratante').value,
         idCerimonialista: document.getElementById('idCerimonialista').value,
         idEndereco: document.getElementById('idEndereco').value,

@@ -64,3 +64,32 @@ test('ao abrir reserva, a comissão começa como Padrão mesmo com N/A no regist
   }
   assert.deepEqual(valores,['Padrão','Fixo']);
 });
+
+
+test('a edição compara o nome próprio, mostra o título anterior e reconhece a alteração isolada', () => {
+  const eventoOriginal = {tipoRegistro:'Evento', nomeEvento:'Festa - Ana', nomeEventoProprio:'Ana'};
+  const formulario = {nomeEvento:'Ana'};
+  const contexto = vm.createContext({
+    eventoOriginal, registroEhEvento:()=>true, coletarDadosFormulario:()=>formulario,
+    document:{getElementById:()=>null, querySelector:()=>({textContent:'Nome do Evento'})}
+  });
+  for (const [inicio, fim] of [
+    ['function escapeHtml(str)', 'function mostrarAvisoReferencia'],
+    ['function formatarValorResumoAlteracao_', 'async function validarEMostrarResumo'],
+    ['function detectarAlteracoes()', 'let financeiroRevisado']
+  ]) {
+    vm.runInContext(html.slice(html.indexOf(inicio), html.indexOf(fim, html.indexOf(inicio))), contexto);
+  }
+  assert.equal(contexto.detectarAlteracoes().length, 0);
+  formulario.nomeEvento = 'Ana & <Bruno>';
+  const alteracoes = contexto.detectarAlteracoes();
+  assert.equal(alteracoes.length, 1);
+  const [titulo] = alteracoes;
+  assert.equal(titulo.idCampo, 'nomeEvento');
+  assert.equal(titulo.valorAntigo, 'Ana');
+  assert.equal(titulo.valorNovo, formulario.nomeEvento);
+  assert.equal(contexto.formatarValorResumoAlteracao_(titulo.idCampo, titulo.valorNovo), 'Ana &amp; &lt;Bruno&gt;');
+  eventoOriginal.nomeEventoProprio = '';
+  formulario.nomeEvento = '';
+  assert.equal(contexto.detectarAlteracoes().length, 0);
+});
