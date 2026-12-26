@@ -1,0 +1,13 @@
+.bv-aviso { padding:12px 14px; border-radius:10px; line-height:1.45; margin:10px 0; overflow-wrap:anywhere }
+.bv-aviso strong,.bv-aviso span { display:block }
+.bv-aviso span { margin-top:4px; font-size:13px }
+.bv-aviso.bloqueado { border:1px solid #f0c7a9; background:#fff5ec; color:#853a14 }
+.bv-aviso.liberado { border:1px solid #b6decc; background:#eef9f3; color:#155c42 }
+.bv-excecao { border:1px solid #e8d0bd; padding:12px; border-radius:12px; margin:12px 0 }
+.bv-excecao summary { color:#853a14; font-weight:700; cursor:pointer; padding:8px 0 }
+.bv-excecao textarea { min-height:94px }
+.bv-excecao button.btn.primary { background:#8c3a12; color:#fff }
+@media(max-width:600px) {
+  .bv-aviso { padding:10px; font-size:14px }
+  .bv-excecao button.btn.primary { width:100%; min-height:46px }
+}

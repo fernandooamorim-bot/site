@@ -25,6 +25,8 @@
   <!-- Auth padrão do sistema -->
   <script src="auth.js"></script>
   <script src="status-formatters.js"></script>
+  <script src="bv-pagamento.js?v=1"></script>
+  <link rel="stylesheet" href="bv-pagamento.css?v=1">
 
   <!-- Lucide Icons -->
   <script src="https://unpkg.com/lucide@latest/dist/umd/lucide.min.js" defer></script>
@@ -1688,7 +1690,9 @@ const ALERTAS_LABEL = {
   INCONSISTENCIA_RECEBIDO_MAIOR_QUE_CONTRATO: 'Recebimento acima do contrato (informativo)',
   CANCELAMENTO_FINANCEIRO_REGULARIZADO: 'Cancelamento regularizado. O histórico financeiro foi preservado.',
   EVENTO_CANCELADO_COM_IMPACTO_FINANCEIRO: 'Evento cancelado com movimentação financeira ativa',
-  BV_PENDENTE: 'BV ainda não foi pago',
+  BV_PENDENTE: 'BV liberado para pagamento',
+  BV_AGUARDANDO_RECEBIMENTO: 'BV aguardando recebimento · Não pagar',
+  BV_ORDEM_INCONSISTENTE: 'Confira a ordem de BV antes de pagar',
   FOLHA_NAO_REGISTRADA: 'Folha de custos não registrada',
   EVENTO_CANCELADO_COM_RECEBIMENTO: 'Evento cancelado com recebimento',
   COMISSAO_PENDENTE: 'Comissão do vendedor pendente ou parcial',
@@ -1696,7 +1700,7 @@ const ALERTAS_LABEL = {
   COMISSAO_NAO_PAGA_APOS_QUITACAO: 'Evento quitado, mas comissão ainda não foi paga',
   COMISSAO_PAGA_MAIOR_QUE_ESPERADO: 'Comissão paga maior que o valor esperado',
   COMISSAO_GERADA_MAIOR_QUE_ESPERADO: 'Comissão gerada maior que o valor esperado',
-  EVENTO_QUITADO_COM_BV_PENDENTE: 'Evento quitado com BV pendente',
+  EVENTO_QUITADO_COM_BV_PENDENTE: 'Evento quitado · BV liberado para pagamento',
   EVENTO_QUITADO_COM_NF_PENDENTE: 'Evento quitado com NF pendente',
   DUPLICIDADE_BV_PROCESSADO: 'Duplicidade de BV processado',
   DUPLICIDADE_NF_PROCESSADO: 'Duplicidade de NF processada',
@@ -1768,7 +1772,7 @@ function atualizarBadgeFiscalizacao_(lista) {
 }
 
 function alertaEhInformativo_(codigo) {
-  return ['INCONSISTENCIA_RECEBIDO_MAIOR_QUE_CONTRATO', 'CANCELAMENTO_FINANCEIRO_REGULARIZADO'].includes(String(codigo || '').trim());
+  return ['BV_AGUARDANDO_RECEBIMENTO', 'INCONSISTENCIA_RECEBIDO_MAIOR_QUE_CONTRATO', 'CANCELAMENTO_FINANCEIRO_REGULARIZADO'].includes(String(codigo || '').trim());
 }
 
 function normalizarStatusEventoFiscal_(ev) {
@@ -1988,6 +1992,7 @@ function possuiDadosNaoProcessadosNoModoAtual_() {
 
   if (modoAtual === 'obrigacao') {
     return (
+      campoTextoPreenchido_('justificativaBV') ||
       campoTextoPreenchido_('obsSaida') ||
       campoTextoPreenchido_('comprovanteSaida') ||
       inputTemArquivoSelecionado_('fileComprovanteSaida')
@@ -2171,6 +2176,15 @@ async function aplicarRotaInicialFinanceira_() {
     }
 
     if (!idEvento) return true;
+    if (mode === 'fiscalizacao') {
+      const busca = document.getElementById('filtroFiscalBusca');
+      if (busca) {
+        busca.value = idEvento;
+        capturarEstadoFiscalizacaoUi_();
+        aplicarFiltrosFiscalizacao_(true);
+      }
+      return true;
+    }
 
     const selecionado = await selecionarEventoPorIdNoModo_(idEvento);
     if (!selecionado) {
@@ -2822,8 +2836,9 @@ function renderCamposSaida() {
 
   if (tipo === 'BV_EVENTO') {
     const valorSugerido = Number(ultimoResumoFinanceiro?.valorBV || 0);
-    box.innerHTML = `
-      <label>BV a quitar</label>
+    const antecipacao = BVPagamento.situacao(ultimoResumoFinanceiro) === 'AGUARDANDO_RECEBIMENTO';
+    const campos = `
+      <label>Valor integral do BV</label>
       <div class="muted" style="padding:10px 12px;border:1px solid var(--border,#d1d5db);border-radius:8px;background:var(--card,#fff)"><strong>R$ ${valorSugerido.toLocaleString('pt-BR',{minimumFractionDigits:2,maximumFractionDigits:2})}</strong><br><span>Baixa integral da ordem; pagamento parcial não está disponível.</span></div>
       <input type="hidden" id="valorSaida" value="${valorSugerido > 0 ? valorSugerido.toFixed(2) : ''}">
 
@@ -2835,12 +2850,13 @@ function renderCamposSaida() {
       <label>Observações</label>
       <textarea id="obsSaida"></textarea>
 
-      <button class="btn primary" onclick="submitSaidaEvento()">Registrar Saída</button>
+      <button class="btn primary" onclick="submitSaidaEvento()">${antecipacao ? 'Registrar antecipação' : 'Registrar pagamento do BV'}</button>
 
       <div class="muted" style="margin-top:8px">
         ℹ️ O valor é definido pela ordem de BV do evento e validado novamente pelo sistema ao processar.
       </div>
     `;
+    box.innerHTML = BVPagamento.formulario(ultimoResumoFinanceiro, ehProprietario_(), campos);
   }
 
   if (tipo === 'FOLHA_EVENTO') {
@@ -2880,6 +2896,16 @@ async function submitSaidaEvento() {
   let observacoes = '';
   let comprovante = '';
   let dataSaida = '';
+  let autorizacaoBV = {};
+  if (tipo === 'BV_EVENTO') {
+    try {
+      autorizacaoBV = BVPagamento.autorizacao(ultimoResumoFinanceiro, ehProprietario_(), document.getElementById('justificativaBV')?.value);
+    } catch (erro) {
+      alert(erro.message);
+      document.getElementById('justificativaBV')?.focus();
+      return;
+    }
+  }
 
   if (tipo === 'NF_EVENTO' || tipo === 'BV_EVENTO') {
     valor = parseValorSeguro(document.getElementById('valorSaida').value);
@@ -2897,7 +2923,10 @@ async function submitSaidaEvento() {
   }
 
   if (tipo === 'BV_EVENTO' && !confirmarSemComprovante_('fileComprovanteSaida', 'comprovanteSaida')) return;
-  if (!confirm('Confirmar registro desta saída?')) return;
+  const confirmacao = autorizacaoBV.anteciparBV
+    ? 'O evento está sem recebimento. Confirma a antecipação integral do BV e o registro da justificativa?'
+    : 'Confirmar registro desta saída?';
+  if (!confirm(confirmacao)) return;
 
   lockSubmit = true;
   bloquearBotao(btn);
@@ -2905,6 +2934,7 @@ async function submitSaidaEvento() {
 
   const payload = {
     tipoOperacao: 'SAIDA_EVENTO',
+    ...autorizacaoBV,
     tipoSaida: tipo,
     idEvento: eventoSelecionado,
     valor: valor,
@@ -3214,6 +3244,8 @@ function renderFiscalizacao() {
         <option value="COM_ALERTA">Com alerta</option>
         <option value="COM_DIVERGENCIA">Com divergência</option>
         <option value="AVISO_RECEBIDO_MAIOR">Aviso: recebido maior que contrato</option>
+        <option value="BV_LIBERADO">BV liberado para pagamento</option>
+        <option value="BV_AGUARDANDO">BV aguardando recebimento</option>
         <option value="QUITADO_BV_PENDENTE">Quitado + BV pendente</option>
         <option value="QUITADO_NF_PENDENTE">Quitado + NF pendente</option>
         <option value="SEM_FOLHA">Sem folha</option>
@@ -3453,6 +3485,8 @@ function aplicarFiltrosFiscalizacao_(resetarPaginacao) {
       if (tipo === 'COM_ALERTA') return alertasCriticos.length > 0;
       if (tipo === 'COM_DIVERGENCIA') return divergencias.length > 0 || divergenciasAuditoria.length > 0;
       if (tipo === 'AVISO_RECEBIDO_MAIOR') return alertas.includes('INCONSISTENCIA_RECEBIDO_MAIOR_QUE_CONTRATO');
+      if (tipo === 'BV_LIBERADO') return BVPagamento.podePagar(ev);
+      if (tipo === 'BV_AGUARDANDO') return BVPagamento.situacao(ev) === 'AGUARDANDO_RECEBIMENTO';
       if (tipo === 'QUITADO_BV_PENDENTE') return alertas.includes('EVENTO_QUITADO_COM_BV_PENDENTE');
       if (tipo === 'QUITADO_NF_PENDENTE') return alertas.includes('EVENTO_QUITADO_COM_NF_PENDENTE');
       if (tipo === 'SEM_FOLHA') return alertas.includes('FOLHA_NAO_REGISTRADA');
@@ -3523,7 +3557,8 @@ function renderListaFiscalizacao_(lista) {
     const statusCard = cancelamentoRegularizado && cardClasse === 'fiscal-card' ? 'Regularizado' : String(ev.status || 'ok').toUpperCase();
     const bvStatus = String(ev?.bv?.status || ev?.custos?.bv?.status || 'N/A');
     const bvValor = Number(ev?.bv?.valor || ev?.custos?.bv?.valor || 0);
-    const podePagarBV = !!(ev?.acoes?.podePagarBV);
+    const podePagarBV = window.BVPagamento?.podePagar(ev) === true;
+    const situacaoBV = window.BVPagamento?.situacao(ev);
     const nomeParceiroBV = obterNomeParceiroBV_(ev);
     const mostrarParceiroBVPendente = bvValor > 0 && nomeParceiroBV && (
       podePagarBV ||
@@ -3551,12 +3586,13 @@ function renderListaFiscalizacao_(lista) {
         <div class="muted">
           Recebido: R$ ${Number(ev.totalRecebido || 0).toFixed(2)} •
           Pendente: R$ ${Number(ev.valorPendente || 0).toFixed(2)} •
-          BV: R$ ${bvValor.toFixed(2)} (${escaparHtml_(bvStatus)})
+          BV: R$ ${bvValor.toFixed(2)} (${escaparHtml_(situacaoBV === 'AGUARDANDO_RECEBIMENTO' ? 'Aguardando recebimento' : bvStatus)})
         </div>
+        ${window.BVPagamento?.aviso(ev) || ''}
         ${cancelamentoRegularizado ? `<div class="muted">${escaparHtml_(labelAlerta_('CANCELAMENTO_FINANCEIRO_REGULARIZADO'))}</div>` : ''}
         <div class="fiscal-tags">
           ${mostrarParceiroBVPendente ? `<span class="fiscal-tag bv-partner">Parceiro BV: ${escaparHtml_(nomeParceiroBV)}</span>` : ''}
-          ${alertas.filter(a => a !== 'CANCELAMENTO_FINANCEIRO_REGULARIZADO').map(a => `<span class="fiscal-tag">${alertaEhInformativo_(a) ? 'ℹ️' : '⚠️'} ${escaparHtml_(labelAlerta_(a))}</span>`).join('')}
+          ${alertas.filter(a => !['CANCELAMENTO_FINANCEIRO_REGULARIZADO','BV_AGUARDANDO_RECEBIMENTO','BV_PENDENTE'].includes(a)).map(a => `<span class="fiscal-tag">${alertaEhInformativo_(a) ? 'ℹ️' : '⚠️'} ${escaparHtml_(labelAlerta_(a))}</span>`).join('')}
           ${divergencias.map(d => `<span class="fiscal-tag">🧩 ${escaparHtml_(labelDivergencia_(d))}</span>`).join('')}
           ${divergenciasAuditoria.slice(0, 3).map(d => `<span class="fiscal-tag">🧩 ${escaparHtml_(humanizarCodigoTecnico_(d))}</span>`).join('')}
           ${divergenciasAuditoria.length > 3 ? `<span class="fiscal-tag">🧩 +${divergenciasAuditoria.length - 3} divergências</span>` : ''}
@@ -3568,7 +3604,7 @@ function renderListaFiscalizacao_(lista) {
           ${podeGerenciarCompleto ? `<button class="btn primary" onclick="reconciliarEventoFinanceiro_('${escaparAttr_(idEvento)}')">Reconciliar</button>` : ''}
           ${(podeGerenciarCompleto && podePagarBV)
             ? `<button class="btn danger" onclick="processarBVEventoFinanceiro_('${escaparAttr_(idEvento)}', ${bvValor})">Processar BV</button>`
-            : (podePagarBV ? '' : '<button class="btn secondary" disabled style="opacity:.6">BV OK</button>')}
+            : (situacaoBV === 'PAGO' ? '<span class="muted">BV pago</span>' : '')}
         </div>
       </div>
     `;
@@ -3645,7 +3681,10 @@ async function reconciliarEventoFinanceiro_(idEvento) {
 
 async function processarBVEventoFinanceiro_(idEvento, valorBV) {
   if (!idEvento) return;
-  if (!confirm('Confirmar processamento de BV para este evento?')) return;
+  const evento = fiscalEventosCache.find(ev => ev.idEvento === idEvento);
+  if (!BVPagamento.podePagar(evento)) return alert(BVPagamento.rotulo(evento));
+  const valor = Number(valorBV).toLocaleString('pt-BR',{style:'currency',currency:'BRL'});
+  if (!confirm('Confirma que o BV de ' + valor + ' deste evento já foi pago? A baixa será integral.')) return;
   try {
     showLoading('Processando BV...');
     const resp = await Auth.apiCall('apiRegistrarSaidaEvento', {
@@ -3667,7 +3706,7 @@ async function processarBVEventoFinanceiro_(idEvento, valorBV) {
     }
     consumirOperationKey('saida');
     alert('BV processado com sucesso.');
-    await carregarFiscalizacao_(false);
+    await carregarFiscalizacao_(false, {forceRefresh:true});
   } catch (err) {
     hideLoading();
     tratarErroApi(err);
@@ -4046,7 +4085,9 @@ async function selectEvento(ev){
     ? 'NA'
     : String(fin.statusComissaoEspelho || 'AGUARDANDO');
   const bvBadgeHtml = valorBV > 0
-    ? montarBadgeResumo_(fin.bvPendente ? 'PENDENTE' : statusBV)
+    ? (fin.situacaoBV === 'AGUARDANDO_RECEBIMENTO'
+      ? montarBadgeResumo_('PENDENTE', 'Aguardando recebimento · Não pagar')
+      : montarBadgeResumo_(fin.bvPendente ? 'PENDENTE' : statusBV))
     : montarBadgeResumo_('NA', 'Não configurado');
   const nfBadgeHtml = fin.temNF
     ? montarBadgeResumo_(fin.nfPendente ? 'PENDENTE' : statusNF)
@@ -4058,7 +4099,7 @@ async function selectEvento(ev){
     statusComissaoResumo,
     statusComissaoResumo === 'NA' ? 'Não configurado' : ''
   );
-  const alertas = Array.isArray(fin.alertas) ? fin.alertas : [];
+  const alertas = Array.isArray(fin.alertas) ? fin.alertas.filter(a => a !== 'BV_AGUARDANDO_RECEBIMENTO') : [];
   const divergencias = Array.isArray(fin.divergencias) ? fin.divergencias : [];
 
   if (String(mode || '') === 'recebimento') {
@@ -4154,7 +4195,7 @@ async function selectEvento(ev){
 
   if (mode === 'obrigacao') {
     const tipoSaidaEl = document.getElementById('tipoSaida');
-    if (tipoSaidaEl && tipoSaidaEl.value && !uploadComprovanteAtivo_ && !comprovantesSelecionados_.fileComprovanteSaida && !campoTextoPreenchido_('comprovanteSaida') && !campoTextoPreenchido_('obsSaida')) {
+    if (tipoSaidaEl && tipoSaidaEl.value && !uploadComprovanteAtivo_ && !comprovantesSelecionados_.fileComprovanteSaida && !campoTextoPreenchido_('comprovanteSaida') && !campoTextoPreenchido_('obsSaida') && !campoTextoPreenchido_('justificativaBV')) {
       renderCamposSaida();
     }
   }

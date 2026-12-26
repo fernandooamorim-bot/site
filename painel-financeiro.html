@@ -21,6 +21,8 @@
 
   <script src="auth.js"></script>
   <script src="status-formatters.js"></script>
+  <script src="bv-pagamento.js?v=1"></script>
+  <link rel="stylesheet" href="bv-pagamento.css?v=1">
 
   <!-- Lucide Icons -->
   <script src="https://unpkg.com/lucide@latest/dist/umd/lucide.min.js" defer></script>
@@ -915,7 +917,9 @@
     EVENTO_OCORREU_SEM_RECEBIMENTO: 'Evento já ocorreu e não teve recebimento',
     EVENTO_OCORREU_RECEBIMENTO_PARCIAL: 'Evento ocorreu com recebimento parcial',
     INCONSISTENCIA_RECEBIDO_MAIOR_QUE_CONTRATO: 'Recebido maior que o valor do contrato',
-    BV_PENDENTE: 'BV ainda não foi pago',
+    BV_PENDENTE: 'BV liberado para pagamento',
+    BV_AGUARDANDO_RECEBIMENTO: 'BV aguardando recebimento · Não pagar',
+    BV_ORDEM_INCONSISTENTE: 'Confira a ordem de BV antes de pagar',
     FOLHA_NAO_REGISTRADA: 'Folha de custos não registrada',
     EVENTO_CANCELADO_COM_RECEBIMENTO: 'Evento cancelado com recebimento',
     COMISSAO_PENDENTE: 'Comissão do vendedor pendente ou parcial',
@@ -923,7 +927,7 @@
     COMISSAO_NAO_PAGA_APOS_QUITACAO: 'Evento quitado, mas comissão ainda não foi paga',
     COMISSAO_PAGA_MAIOR_QUE_ESPERADO: 'Comissão paga maior que o valor esperado',
     COMISSAO_GERADA_MAIOR_QUE_ESPERADO: 'Comissão gerada maior que o valor esperado',
-    EVENTO_QUITADO_COM_BV_PENDENTE: 'Evento quitado com BV pendente',
+    EVENTO_QUITADO_COM_BV_PENDENTE: 'Evento quitado · BV liberado para pagamento',
     EVENTO_QUITADO_COM_NF_PENDENTE: 'Evento quitado com NF pendente',
     DUPLICIDADE_BV_PROCESSADO: 'Duplicidade de BV processado',
     DUPLICIDADE_NF_PROCESSADO: 'Duplicidade de NF processada',
@@ -952,7 +956,7 @@
   }
 
   function alertaEhInformativo(codigo) {
-    return String(codigo || '').trim() === 'INCONSISTENCIA_RECEBIDO_MAIOR_QUE_CONTRATO';
+    return ['INCONSISTENCIA_RECEBIDO_MAIOR_QUE_CONTRATO','BV_AGUARDANDO_RECEBIMENTO'].includes(String(codigo || '').trim());
   }
 
   function normalizarStatusEventoFinanceiro(evento) {
@@ -1468,6 +1472,7 @@
         }
       } else if ([
         'BV_PENDENTE',
+        'BV_ORDEM_INCONSISTENTE',
         'FOLHA_NAO_REGISTRADA',
         'EVENTO_QUITADO_COM_BV_PENDENTE',
         'EVENTO_QUITADO_COM_NF_PENDENTE',
@@ -1560,7 +1565,7 @@
       <div class="card-meta">
         <div class="meta-item">
           <span>BV</span>
-          <strong>${escaparHtml(evento.bv?.status || 'N/A')}</strong>
+          <strong>${escaparHtml(BVPagamento.situacao(evento) === 'AGUARDANDO_RECEBIMENTO' ? 'Aguardando recebimento' : evento.bv?.status || 'N/A')}</strong>
         </div>
         <div class="meta-item">
           <span>Nota Fiscal</span>
@@ -1578,10 +1583,11 @@
       ${divergencias.length ? `<div class="alertas"><strong>🧩 Divergências:</strong> ${divergencias.join(' • ')}</div>` : ''}
       ${evento?.metadados?.legado ? `<div class="alertas"><strong>📦 Origem:</strong> Legado</div>` : ''}
 
+      ${BVPagamento.aviso(evento)}
       <div class="acoes">
         <button class="btn secondary" onclick="irEditar('${idEvento}')"><i data-lucide="pencil"></i>Editar</button>
         ${(podeExecutarRecebimento && evento.acoes?.podeReceber) ? `<button class="btn success" onclick="irReceber('${idEvento}')"><i data-lucide="wallet"></i>Receber</button>` : ''}
-        ${evento.acoes?.podePagarBV ? `<button class="btn warning" onclick="irPagarBV('${idEvento}')"><i data-lucide="hand-coins"></i>Pagar BV</button>` : ''}
+        ${BVPagamento.podePagar(evento) ? `<button class="btn warning" onclick="irPagarBV('${idEvento}')"><i data-lucide="hand-coins"></i>Pagar BV</button>` : ''}
         ${(podeExecutarSaidaFolha && evento.acoes?.podeRegistrarFolha) ? `<button class="btn secondary" onclick="irCustos('${idEvento}')"><i data-lucide="receipt-text"></i>Registrar Custos</button>` : ''}
         ${(podeExecutarReconciliacao && divergencias.length) ? `<button class="btn warning" onclick="reconciliarEvento('${idEvento}')"><i data-lucide="shield-check"></i>Reconciliar</button>` : ''}
       </div>
