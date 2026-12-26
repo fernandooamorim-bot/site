@@ -1815,7 +1815,7 @@
 <body>
   <!-- Global Header -->
   <div class="global-header">
-    <a class="global-header-brand" onclick="window.location.href='index.html?menu=1'" title="Voltar ao Início">
+    <a class="global-header-brand" onclick="window.location.href='./index.html?menu=1'" title="Voltar ao Início">
       <div class="global-header-back">
         <i data-lucide="arrow-left"></i>
       </div>
@@ -2353,8 +2353,8 @@
       if(!id||!conteudo||contratoEventoConsultaId_===id)return;contratoEventoConsultaId_=id;
       conteudo.innerHTML='<strong>Consultando vínculo local…</strong><br>Você pode continuar editando normalmente.';
       try{const r=await Auth.apiCall('obterContratosDoEvento',{idEvento:id}),lista=Array.isArray(r?.contratos)?r.contratos:[];
-        if(!lista.length){conteudo.innerHTML=`<strong>Nenhum contrato gerenciado pelo sistema.</strong><br><span>Isso não representa pendência, especialmente para eventos anteriores à integração.</span><div class="contrato-evento-acoes"><a class="btn btn-primary" href="contratos.html?evento=${encodeURIComponent(id)}&novo=1">Criar contrato</a><a class="btn btn-secondary" href="contratos.html?evento=${encodeURIComponent(id)}">Abrir Central</a></div>`;}
-        else{const atual=lista[0];conteudo.innerHTML=`<strong>${escapeHtmlEdicao_(atual.nomeDocumento||atual.idContrato)}</strong><br>Status: ${escapeHtmlEdicao_(atual.status||'RASCUNHO')} · Modelo: ${escapeHtmlEdicao_(atual.templateNome||'—')}<br><span>${lista.length>1?lista.length+' contratos vinculados; consulte o histórico na Central.':'Contrato vinculado a este evento.'}</span><div class="contrato-evento-acoes"><a class="btn btn-primary" href="contratos.html?evento=${encodeURIComponent(id)}">Abrir Central de Contratos</a></div>`;}
+        if(!lista.length){conteudo.innerHTML=`<strong>Nenhum contrato gerenciado pelo sistema.</strong><br><span>Isso não representa pendência, especialmente para eventos anteriores à integração.</span><div class="contrato-evento-acoes"><a class="btn btn-primary" href="./contratos.html?evento=${encodeURIComponent(id)}&novo=1">Criar contrato</a><a class="btn btn-secondary" href="./contratos.html?evento=${encodeURIComponent(id)}">Abrir Central</a></div>`;}
+        else{const atual=lista[0];conteudo.innerHTML=`<strong>${escapeHtmlEdicao_(atual.nomeDocumento||atual.idContrato)}</strong><br>Status: ${escapeHtmlEdicao_(atual.status||'RASCUNHO')} · Modelo: ${escapeHtmlEdicao_(atual.templateNome||'—')}<br><span>${lista.length>1?lista.length+' contratos vinculados; consulte o histórico na Central.':'Contrato vinculado a este evento.'}</span><div class="contrato-evento-acoes"><a class="btn btn-primary" href="./contratos.html?evento=${encodeURIComponent(id)}">Abrir Central de Contratos</a></div>`;}
       }catch(e){contratoEventoConsultaId_='';conteudo.innerHTML='<strong>Não foi possível consultar agora.</strong><br>A edição do evento continua disponível normalmente.';}
     }
     function escapeHtmlEdicao_(v){return String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
