@@ -340,41 +340,23 @@ function validarAlteracoesEvento(idEvento, dadosEditados) {
     return { sucesso: false, mensagem: 'Evento original não encontrado' };
   }
 
-  // Financeiro original (snapshot)
+  // O histórico mantém o valor da NF efetivamente gravado, mesmo após mudança da taxa.
   const financeiroOriginal = calcularFinanceiroEvento({
     valorTotal: eventoOriginal.valorTotal,
-    valorBV: eventoOriginal.valorBV || 0,
-    temNF: eventoOriginal.temNF === true || eventoOriginal.temNF === 'SIM',
-    comissaoTipo: eventoOriginal.comissaoTipo || 'Padrão',
-    comissaoValor: eventoOriginal.comissaoValor || 0,
-    percentualNF: eventoOriginal.percentualNF || 0
+    valorBV: eventoOriginal.valorBV,
+    valorNFSalvo: eventoOriginal.valorNF ?? 0,
+    comissaoTipo: eventoOriginal.comissaoTipo,
+    comissaoValor: eventoOriginal.comissaoValor
   });
+  if (eventoOriginal.valorComissaoCalculado != null) {
+    financeiroOriginal.valorComissaoCalculado = Number(eventoOriginal.valorComissaoCalculado) || 0;
+  }
 
-  // Financeiro simulado após edição
-  const valorTotalNovo = normalizarValorMonetario_(dadosEditados.valorTotal, { allowZero: false });
-  const valorBVNovo = normalizarValorMonetario_(dadosEditados.valorBV, { allowZero: true });
-  const linhaComissaoOriginal = [];
-  linhaComissaoOriginal[COL.COMISSAO_TIPO] = eventoOriginal.comissaoTipo || 'Padrão';
-  linhaComissaoOriginal[COL.COMISSAO_VALOR] = eventoOriginal.comissaoValor || 0;
-  const regraComissaoNova = normalizarRegraComissaoEdicao_(
-    dadosEditados || {},
-    linhaComissaoOriginal,
-    getUsuarioAtual()
-  );
-
-  const financeiroNovo = calcularFinanceiroEvento({
-    valorTotal: valorTotalNovo !== null ? valorTotalNovo : eventoOriginal.valorTotal,
-    valorBV: valorBVNovo !== null ? valorBVNovo : (eventoOriginal.valorBV || 0),
-    temNF:
-      dadosEditados.temNF === true ||
-      dadosEditados.temNF === 'SIM'
-        ? true
-        : false,
-    comissaoTipo: regraComissaoNova.tipo,
-    comissaoValor: regraComissaoNova.valor,
-    percentualNF: eventoOriginal.tipo === 'Reserva' ? Number(obterConfig('NF_PERCENTUAL')) || 0 : eventoOriginal.percentualNF || 0
-  });
-
+  const linhaOriginal = [];
+  linhaOriginal[COL.COMISSAO_TIPO] = eventoOriginal.comissaoTipo;
+  linhaOriginal[COL.COMISSAO_VALOR] = eventoOriginal.comissaoValor;
+  linhaOriginal[COL.VALOR_TOTAL] = eventoOriginal.valorTotal;
+  const financeiroNovo = calcularEdicaoFinanceira_(dadosEditados, linhaOriginal, getUsuarioAtual());
   // Diferenças
   const diffComissao =
     financeiroNovo.valorComissaoCalculado -
@@ -398,6 +380,9 @@ function validarAlteracoesEvento(idEvento, dadosEditados) {
   return {
     sucesso: true,
     impactoFinanceiro: {
+      nfAnterior: financeiroOriginal.valorNF,
+      nfNova: financeiroNovo.valorNF,
+      percentualNF: financeiroNovo.percentualNF,
       baseAnterior: financeiroOriginal.baseComissao,
       baseNova: financeiroNovo.baseComissao,
       diferencaBase: Number(diffBase.toFixed(2)),
@@ -417,7 +402,7 @@ function validarAlteracoesEvento(idEvento, dadosEditados) {
         ? 'A edição aumenta o valor total de comissão do evento'
         : diffComissao < 0
         ? 'A edição reduz o valor total de comissão do evento'
-        : 'Edição sem impacto financeiro'
+        : 'O valor da comissão permanece igual.'
   };
 }
 
@@ -558,6 +543,17 @@ function normalizarRegraComissaoEdicao_(dadosFormulario, linhaAtual, usuario) {
   }
 
   return { tipo: tipoFinal, valor: valor };
+}
+
+function calcularEdicaoFinanceira_(dados, linhaOriginal, usuario) {
+  const regra = normalizarRegraComissaoEdicao_(dados, linhaOriginal, usuario);
+  const valorTotal = normalizarValorMonetario_(dados.valorTotal, { allowZero:false }) || Number(linhaOriginal[COL.VALOR_TOTAL]) || 0;
+  const valorBV = normalizarValorMonetario_(dados.valorBV, { allowZero:true }) || 0;
+  const temNF = [true, 'SIM', 'TRUE'].includes(dados.temNF);
+  const financeiro = calcularFinanceiroEvento({
+    valorTotal, valorBV, temNF, comissaoTipo: regra.tipo, comissaoValor: regra.valor
+  });
+  return { ...financeiro, valorTotal, valorBV, regra };
 }
 
 function salvarEdicaoEvento(idEvento, dadosFormulario, email) {
@@ -710,13 +706,20 @@ function salvarEdicaoEvento(idEvento, dadosFormulario, email) {
       !estaConvertendoReserva &&
       permissaoFinanceiraEdicao.permitido !== true;
 
-    let parceiro;
+    let parceiro, financeiro;
     if (ehEventoFinal && !financeiroBloqueado) {
       const valorInformado = dadosFormulario.valorBV;
       if (String(valorInformado ?? '').trim() && normalizarValorMonetario_(valorInformado, { allowZero: true }) === null) {
         throw new Error('Informe um valor de BV válido.');
       }
       parceiro = parceiroBVObrigatorio_(dados.valorBV, dados.idBV);
+      financeiro = calcularEdicaoFinanceira_(dadosFormulario, linhaOriginal, userExecutor);
+      const revisao = dadosFormulario.financeiroRevisado;
+      if (revisao && (revisao.nfNova !== financeiro.valorNF ||
+          revisao.comissaoNova !== financeiro.valorComissaoCalculado ||
+          revisao.baseNova !== financeiro.baseComissao)) {
+        throw new Error('Os valores financeiros mudaram. Revise a edição antes de confirmar.');
+      }
     }
 
     // ================================
@@ -832,54 +835,19 @@ function salvarEdicaoEvento(idEvento, dadosFormulario, email) {
           ? buscarNomePorId('VENDEDORES', linha[COL.ID_VENDEDOR])
           : '');
 
-    if (ehEventoFinal && !financeiroBloqueado) {
-      if (!linha[COL.COMISSAO_TIPO] || String(linha[COL.COMISSAO_TIPO]).trim() === 'N/A') {
-        linha[COL.COMISSAO_TIPO] = 'Padrão';
-      }
-      if (!linha[COL.COMISSAO_VALOR] || Number(linha[COL.COMISSAO_VALOR]) <= 0) {
-        linha[COL.COMISSAO_VALOR] = Number(obterConfig('COMISSAO_PADRAO_PERCENTUAL')) || 0;
-      }
-    }
-
     if (ehEventoFinal) {
-      // ───────── CONTROLE DE EDIÇÃO FINANCEIRA ─────────
-      const podeAlterarFinanceiro = permissaoFinanceiraEdicao.permitido === true;
-      const usuario = getUsuarioAtual();
-
-      if (podeAlterarFinanceiro || estaConvertendoReserva) {
-        const regraComissao = normalizarRegraComissaoEdicao_(dadosFormulario, linha, usuario);
-
-        linha[COL.VALOR_TOTAL] = Number(dados.valorTotal) || linha[COL.VALOR_TOTAL];
+      if (financeiro) {
+        const regraComissao = financeiro.regra;
+        linha[COL.VALOR_TOTAL] = financeiro.valorTotal;
         linha[COL.VALOR_RECEBIDO] = Number(linha[COL.VALOR_RECEBIDO]) || 0;
         linha[COL.VALOR_PENDENTE] = Math.max(0, Number(linha[COL.VALOR_TOTAL]) - Number(linha[COL.VALOR_RECEBIDO]));
         linha[COL.COMISSAO_TIPO] = regraComissao.tipo;
         linha[COL.COMISSAO_VALOR] = regraComissao.valor;
 
-        linha[COL.VALOR_BV] = Number(dados.valorBV) || 0;
+        linha[COL.VALOR_BV] = financeiro.valorBV;
         linha[COL.ID_BV] = parceiro.id;
 
-        linha[COL.VALOR_COMISSAO_CALCULADO] = null;
-        linha[COL.STATUS_BV] = null;
-        linha[COL.STATUS_COMISSAO] = null;
-
         linha[COL.NOME_BV] = parceiro.nome;
-      } else {
-        Logger.log('🔒 Financeiro preservado na edição: ' + permissaoFinanceiraEdicao.motivo);
-      }
-
-      // O recálculo estrutural só é seguro antes da primeira movimentação.
-      // Depois disso, os espelhos pertencem ao fluxo financeiro e permanecem intactos.
-      if (podeAlterarFinanceiro || estaConvertendoReserva) {
-        const percentualNFConfig = Number(obterConfig('NF_PERCENTUAL')) || 0;
-        const financeiro = calcularFinanceiroEvento({
-          valorTotal: Number(linha[COL.VALOR_TOTAL]) || 0,
-          valorBV: Number(linha[COL.VALOR_BV]) || 0,
-          temNF: linha[COL.TEM_NF] === true,
-          percentualNF: linha[COL.TEM_NF] === true ? percentualNFConfig : 0,
-          comissaoTipo: linha[COL.COMISSAO_TIPO],
-          comissaoValor: linha[COL.COMISSAO_VALOR]
-        });
-
         linha[COL.VALOR_NF] = Number(financeiro.valorNF) || 0;
         linha[COL.STATUS_NF] = financeiro.statusNF || 'N/A';
         linha[COL.VALOR_COMISSAO_CALCULADO] = financeiro.valorComissaoCalculado || 0;
@@ -894,6 +862,8 @@ function salvarEdicaoEvento(idEvento, dadosFormulario, email) {
         } else {
           linha[COL.STATUS_RECEBIMENTO] = 'EM_ABERTO';
         }
+      } else {
+        Logger.log('Financeiro preservado na edição.');
       }
     } else {
       // Tipos não financeiros: limpa espelho financeiro para evitar poluição.

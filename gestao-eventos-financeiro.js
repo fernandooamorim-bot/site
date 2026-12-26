@@ -244,6 +244,15 @@ function calcularAjustesComissaoPorEstorno(idVendedor) {
  */
 
 
+function obterPercentualNF() {
+  const valor = String(obterConfig('NF_PERCENTUAL') ?? '').trim();
+  const taxa = Number(valor.replace(',', '.'));
+  if (!/^\d+(?:[.,]\d{1,4})?$/.test(valor) || !(taxa > 0 && taxa <= 100)) {
+    throw new Error('Confira o percentual da nota fiscal na configuração antes de continuar.');
+  }
+  return taxa;
+}
+
 function calcularFinanceiroEvento(dados) {
   const arred = 2;
 
@@ -251,13 +260,14 @@ function calcularFinanceiroEvento(dados) {
   const temNF = dados.temNF === true;
   const valorBV = normalizarValorMonetario_(dados.valorBV, { allowZero: true }) || 0;
 
-  const percentualNF = normalizarNumeroEntrada_(dados.percentualNF, { decimals: 4, allowNegative: false, allowZero: true }) || 0;
+  const usaValorSalvo = dados.valorNFSalvo != null;
+  const percentualNF = temNF && !usaValorSalvo ? obterPercentualNF() : 0;
   const percentualComissaoPadrao = normalizarNumeroEntrada_(dados.comissaoValor, { decimals: 4, allowNegative: false, allowZero: true }) || 0;
 
   // ───────── NF ─────────
-  const valorNF = temNF
-    ? Number((valorTotal * percentualNF / 100).toFixed(arred))
-    : 0;
+  const valorNF = usaValorSalvo
+    ? normalizarValorMonetario_(dados.valorNFSalvo, { allowZero: true }) || 0
+    : Number((valorTotal * percentualNF / 100).toFixed(arred));
 
   // ───────── BASE DE COMISSÃO ─────────
   let baseComissao = valorTotal;
@@ -301,6 +311,7 @@ function calcularFinanceiroEvento(dados) {
 
   return {
     valorNF,
+    percentualNF,
     baseComissao,
     valorComissaoCalculado,
     statusNF,
@@ -379,6 +390,7 @@ function recalcularFinanceiroEvento(idEvento) {
     const financeiro = calcularFinanceiroEvento({
       valorTotal,
       temNF,
+      valorNFSalvo: data[i][idx('VALOR_NF')],
       valorBV,
       comissaoTipo,
       comissaoValor

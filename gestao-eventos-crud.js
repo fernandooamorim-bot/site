@@ -355,8 +355,7 @@ const horaInicio = dados.horaInicio
           temNF,
           valorBV,
           comissaoTipo,
-          comissaoValor,
-          percentualNF: temNF ? Number(obterConfig('NF_PERCENTUAL')) : 0
+          comissaoValor
         })
       : null;
 
@@ -1806,35 +1805,6 @@ function listarProjetosSugeridos() {
   } catch (error) {
     Logger.log('ERRO em listarProjetosSugeridos: ' + error.message);
     return ['Banda Completa'];
-  }
-}
-
-/**
- * Obtém o percentual de NF da CONFIG
- * @returns {number} - Percentual de NF (ex: 6.3)
- */
-function obterPercentualNF() {
-  try {
-    const valor = obterConfig('NF_PERCENTUAL');
-    
-    if (!valor) {
-      Logger.log('⚠️ NF_PERCENTUAL não configurado, usando padrão 6.3%');
-      return 6.3;
-    }
-    
-    const percentual = parseFloat(valor);
-    
-    if (isNaN(percentual)) {
-      Logger.log('⚠️ NF_PERCENTUAL inválido, usando padrão 6.3%');
-      return 6.3;
-    }
-    
-    Logger.log('✅ Percentual NF carregado: ' + percentual + '%');
-    return percentual;
-    
-  } catch (error) {
-    Logger.log('ERRO em obterPercentualNF: ' + error.message);
-    return 6.3;
   }
 }
 
