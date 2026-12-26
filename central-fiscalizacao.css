@@ -77,6 +77,8 @@
 .fiscal-top strong { font-size: 15px; line-height: 1.4 }
 .fiscal-id { font: inherit; font-size: 12px; color: #53677f; line-height: 1.55 }
 .fiscal-status {
+  flex: none;
+  white-space: nowrap;
   font-size: 11px;
   font-weight: 700;
   border-radius: 6px;
@@ -144,7 +146,11 @@
 @media (max-width: 640px) {
   .intent button { flex-basis: 43%; font-size: 12px; white-space: normal; padding: 8px 5px }
   .intent button[data-mode="fiscalizacao"] { flex-grow: 2 }
+  body[data-mode="fiscalizacao"] .intent-meta > div:first-child { display: none }
+  body[data-mode="fiscalizacao"] .intent-meta { justify-content: flex-end; margin-bottom: 10px }
   body[data-mode="fiscalizacao"] .box { padding: 14px 12px }
+  .fiscal-top { flex-wrap: wrap }
+  .fiscal-top > div { flex: 1 1 150px; min-width: 0 }
   .fiscal-card { padding: 11px }
   .fiscal-top strong { font-size: 14px }
   .fiscal-valores { gap: 4px 10px; font-size: 12px }

@@ -1480,7 +1480,7 @@
   <script src="header-profile.js?v=20260728c" defer></script>
 <link rel="stylesheet" href="despesas-banda.css?v=4">
 <script src="despesas-banda.js?v=4" defer></script>
-  <link rel="stylesheet" href="central-fiscalizacao.css?v=1">
+  <link rel="stylesheet" href="central-fiscalizacao.css?v=2">
 </head>
 <body>
   <!-- Global Header -->
@@ -1769,7 +1769,8 @@ function atualizarBadgeFiscalizacao_(lista) {
   }
 
   if (aux) {
-    aux.textContent = criticos > 0 ? `${criticos} evento(s) com alerta/divergência` : '';
+    aux.textContent = criticos === 1 ? '1 evento com alerta ou divergência' :
+      criticos > 1 ? `${criticos} eventos com alertas ou divergências` : '';
   }
 }
 
@@ -3605,7 +3606,8 @@ function renderListaFiscalizacao_(lista) {
             <div class="fiscal-id">Contratante: ${contratante}</div>
             <div class="fiscal-id">${escaparHtml_(idEvento)} • ${tipoEvento}</div>
           </div>
-          <span class="fiscal-status"><strong>${escaparHtml_(statusCard)}</strong></span>
+          ${situacaoBV === 'AGUARDANDO_RECEBIMENTO' && statusCard === 'OK' ? '' :
+            `<span class="fiscal-status"><strong>${escaparHtml_(statusCard)}</strong></span>`}
         </div>
         <div class="fiscal-valores">
           <span>Recebido <b>${moeda.format(Number(ev.totalRecebido || 0))}</b></span>
