@@ -6,15 +6,43 @@ window.FiscalizacaoConsulta = (() => {
     'DUPLICIDADE_BV_PROCESSADO', 'DUPLICIDADE_NF_PROCESSADO', 'DUPLICIDADE_FOLHA_PROCESSADA'];
   const normalizar = valor => String(valor || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
 
-  function comissao(ev) {
+  function comissao(ev, tipo) {
     const status = ev.comissao?.status;
+    if (status === 'ERRO') return 'Divergência';
     if (!ev.comissao?.existe || status === 'NA') return '—';
-    return ({AGUARDANDO:'Aguardando', PARCIAL:'Parcial', PENDENTE:'Pendente', QUITADO:'Quitada',
-      OK:'Quitada', ERRO:'Divergência'})[status] || 'Conferir';
+    if (status === 'PARCIAL' || status === 'PENDENTE') {
+      if (tipo !== 'COMISSAO_PENDENTE') return '—';
+      return status === 'PARCIAL' ? 'Parcialmente gerada' : 'Pendente';
+    }
+    return ({AGUARDANDO:'Aguardando', QUITADO:'Quitada', OK:'Quitada'})[status] || 'Conferir';
+  }
+
+  function identificadores(eventos, formatarData) {
+    const grupos = new Map();
+    const resultado = new Map();
+    for (const ev of eventos) {
+      const titulo = normalizar(ev.nomeEvento).trim();
+      if (!titulo) continue;
+      const chave = formatarData(ev.dataEvento) + '|' + titulo;
+      if (!grupos.has(chave)) grupos.set(chave, []);
+      grupos.get(chave).push(ev);
+    }
+    for (const grupo of grupos.values()) {
+      if (grupo.length < 2) continue;
+      const nomes = grupo.map(ev => normalizar(ev.nomeContratante).trim());
+      const distintos = nomes.every(Boolean) && new Set(nomes).size === grupo.length;
+      for (const ev of grupo) {
+        resultado.set(ev.idEvento, distintos ? ev.nomeContratante : ev.idEvento);
+      }
+    }
+    return resultado;
   }
 
   function filtrar(tipo, ev, alertas, divergencias, criticosAtivos) {
-    const erro = ev.erro || divergencias.length > 0 || ev.comissao?.status === 'ERRO';
+    const problemaComissao = ev.comissao?.status === 'ERRO' ||
+      alertas.some(a => a.startsWith('COMISSAO_') && !['COMISSAO_PENDENTE','COMISSAO_NAO_PAGA_APOS_QUITACAO'].includes(a)) ||
+      divergencias.some(d => d.includes('COMISSAO'));
+    const erro = ev.erro || divergencias.length > 0 || problemaComissao;
     const pendente = ev.comissao?.existe && ['PENDENTE','PARCIAL'].includes(ev.comissao.status);
     switch (tipo) {
       case 'CRITICOS': return !!erro || alertas.some(a => criticos.includes(a));
@@ -22,37 +50,67 @@ window.FiscalizacaoConsulta = (() => {
       case 'SEM_RECEBIMENTO': return alertas.includes(pendencias[0]);
       case 'RECEBIMENTO_PARCIAL': return alertas.includes(pendencias[1]);
       case 'COMISSAO_PENDENTE': return !!pendente;
-      case 'COMISSAO_PROBLEMA': return ev.comissao?.status === 'ERRO' || alertas.some(a => a.startsWith('COMISSAO_') && a !== 'COMISSAO_PENDENTE' && a !== 'COMISSAO_NAO_PAGA_APOS_QUITACAO');
-      case 'OK': return !erro && !pendente && !criticosAtivos && ev.status === 'ok' && !ev.bv?.pendente;
+      case 'COMISSAO_PROBLEMA': return problemaComissao;
+      case 'OK': return !erro && !criticosAtivos && !ev.bv?.pendente &&
+        !['AGUARDANDO_RECEBIMENTO','CONFERIR','LIBERADO'].includes(window.BVPagamento.situacao(ev));
       default: return true;
     }
   }
 
-  function tabela(eventos, formatarData, escapar, moeda, detalhes) {
+  function tabela(eventos, formatarData, escapar, moeda, detalhes, tipo, classificar) {
     const linhas = eventos.map((ev, i) => {
       const estado = window.BVPagamento.situacao(ev);
-      const aviso = estado === 'AGUARDANDO_RECEBIMENTO' ? 'BV · Não pagar' :
-        estado === 'LIBERADO' ? 'BV liberado' : estado === 'CONFERIR' ? 'Conferir BV' :
-        ev.erro ? 'Conferir' : ev.status === 'erro' || ev.comissao?.status === 'ERRO' ? 'Divergência' :
-        ev.status === 'alerta' || ['PENDENTE','PARCIAL'].includes(ev.comissao?.status) ? 'Alerta' : 'OK';
+      const fiscal = classificar(ev);
+      const aviso = ev.erro ? 'Conferir' : fiscal.erro ? 'Divergência' :
+        fiscal.alerta ? 'Alerta' : fiscal.regularizado ? 'Regularizado' : 'OK';
+      const bv = estado === 'AGUARDANDO_RECEBIMENTO' ? 'BV · Não pagar' :
+        estado === 'LIBERADO' ? 'BV liberado' : estado === 'CONFERIR' ? 'Conferir BV' : '';
+      const situacao = bv && aviso !== 'OK' ? aviso + ' · ' + bv : bv || aviso;
       const classe = estado === 'AGUARDANDO_RECEBIMENTO' ? 'espera' : '';
-      return `<tr>
+      return `<tr class="fiscal-linha">
         <td>${escapar(formatarData(ev.dataEvento))}</td>
         <td><button type="button" class="fiscal-evento-link" aria-expanded="false" aria-controls="fiscalDetalhe${i}">
           ${escapar(ev.nomeEvento || ev.idEvento)}<small>${escapar(ev.idEvento)}</small></button></td>
-        <td>${escapar(ev.nomeContratante || '—')}</td>
-        <td>${moeda.format(Number(ev.valorContrato || 0))}</td>
-        <td>${moeda.format(Number(ev.totalRecebido || 0))}</td>
-        <td>${moeda.format(Number(ev.valorPendente || 0))}</td>
-        <td>${comissao(ev)}</td><td class="${classe}">${aviso}</td>
+        <td data-label="Contratante">${escapar(ev.nomeContratante || '—')}</td>
+        <td data-label="Contrato">${moeda.format(Number(ev.valorContrato || 0))}</td>
+        <td data-label="Recebido">${moeda.format(Number(ev.totalRecebido || 0))}</td>
+        <td data-label="Pendente">${moeda.format(Number(ev.valorPendente || 0))}</td>
+        <td data-label="Comissão">${comissao(ev, tipo)}</td>
+        <td data-label="Situação" class="${classe}">${situacao}</td>
       </tr>
       <tr id="fiscalDetalhe${i}" hidden><td colspan="8">${detalhes(ev)}</td></tr>`;
     }).join('');
-    return `<div class="fiscal-tabela"><table aria-label="Eventos financeiros">
+    return `<div class="fiscal-tabela" tabindex="0" role="region" aria-label="Consulta financeira por evento"><table aria-label="Eventos financeiros">
       <thead><tr><th>Data</th><th>Evento</th><th>Contratante</th><th>Contrato</th><th>Recebido</th>
         <th>Pendente</th><th>Comissão</th><th>Situação</th></tr></thead>
       <tbody>${linhas}</tbody></table></div>`;
   }
 
-  return {filtrar, normalizar, tabela};
+  function habilitarArraste(area) {
+    let inicio = null;
+    area.addEventListener('pointerdown', e => {
+      if (e.pointerType !== 'mouse' || e.button !== 0 || e.target.closest('button, a, input')) return;
+      if (area.scrollWidth <= area.clientWidth) return;
+      inicio = {x:e.clientX, scroll:area.scrollLeft};
+    });
+    area.addEventListener('pointermove', e => {
+      if (!inicio || e.buttons !== 1) return;
+      const distancia = inicio.x - e.clientX;
+      if (!area.hasPointerCapture(e.pointerId)) {
+        if (Math.abs(distancia) < 5) return;
+        area.setPointerCapture(e.pointerId);
+        area.classList.add('arrastando');
+      }
+      area.scrollLeft = inicio.scroll + distancia;
+    });
+    const finalizar = () => {
+      inicio = null;
+      area.classList.remove('arrastando');
+    };
+    for (const evento of ['pointerup','pointercancel','pointerleave','lostpointercapture']) {
+      area.addEventListener(evento, finalizar);
+    }
+  }
+
+  return {filtrar, normalizar, tabela, comissao, identificadores, habilitarArraste};
 })();
