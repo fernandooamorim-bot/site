@@ -53,6 +53,11 @@ test('NF da CONFIG na edição, com base anterior preservada e comissão conform
   const cadastro = c.calcularFinanceiroEvento({...dados, temNF:true, comissaoValor:5});
   assert.equal(cadastro.valorComissaoCalculado,resultado.comissaoNova);
   assert.equal(cadastro.valorNF,resultado.nfNova);
+  const revisao = Object.fromEntries(new URLSearchParams({
+    nfRevisada: resultado.nfNova, baseRevisada: resultado.baseNova, comissaoRevisada: resultado.comissaoNova
+  }));
+  assert.doesNotThrow(() => c.conferirValoresRevisados_(revisao,cadastro));
+  assert.throws(() => c.conferirValoresRevisados_({...revisao,nfRevisada:'1230'},cadastro), /mudaram/);
   for (const [tipo, valor, esperado] of [['Padrão',5,920],['Percentual',8,1472],['Fixo',300,300],['Sem Comissão',0,0]]) {
     const alteracao = {...dados,comissaoTipo:tipo, comissaoValor:valor};
     c.getUsuarioAtual = () => ({PERFIL:'Proprietário'});

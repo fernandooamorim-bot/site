@@ -556,6 +556,16 @@ function calcularEdicaoFinanceira_(dados, linhaOriginal, usuario) {
   return { ...financeiro, valorTotal, valorBV, regra };
 }
 
+function conferirValoresRevisados_(dados, financeiro) {
+  // O formulário usa URLSearchParams. Cada valor chega como texto decimal.
+  if (dados.nfRevisada == null && dados.baseRevisada == null && dados.comissaoRevisada == null) return;
+  if (Number(dados.nfRevisada) !== financeiro.valorNF ||
+      Number(dados.comissaoRevisada) !== financeiro.valorComissaoCalculado ||
+      Number(dados.baseRevisada) !== financeiro.baseComissao) {
+    throw new Error('Os valores financeiros mudaram. Revise a edição antes de confirmar.');
+  }
+}
+
 function salvarEdicaoEvento(idEvento, dadosFormulario, email) {
   exigirAcao('eventos:editar');
   Logger.log('═══════════════════════════════════════════════');
@@ -714,12 +724,7 @@ function salvarEdicaoEvento(idEvento, dadosFormulario, email) {
       }
       parceiro = parceiroBVObrigatorio_(dados.valorBV, dados.idBV);
       financeiro = calcularEdicaoFinanceira_(dadosFormulario, linhaOriginal, userExecutor);
-      const revisao = dadosFormulario.financeiroRevisado;
-      if (revisao && (revisao.nfNova !== financeiro.valorNF ||
-          revisao.comissaoNova !== financeiro.valorComissaoCalculado ||
-          revisao.baseNova !== financeiro.baseComissao)) {
-        throw new Error('Os valores financeiros mudaram. Revise a edição antes de confirmar.');
-      }
+      conferirValoresRevisados_(dadosFormulario, financeiro);
     }
 
     // ================================
