@@ -26,6 +26,7 @@
   <script src="auth.js"></script>
   <script src="status-formatters.js"></script>
   <script src="bv-pagamento.js?v=4"></script>
+  <script src="central-resumo.js?v=1"></script>
   <link rel="stylesheet" href="bv-pagamento.css?v=2">
 
   <!-- Lucide Icons -->
@@ -1479,8 +1480,9 @@
   <link rel="stylesheet" href="header-profile.css?v=20260728c"/>
   <script src="header-profile.js?v=20260728c" defer></script>
 <link rel="stylesheet" href="despesas-banda.css?v=4">
-<script src="despesas-banda.js?v=4" defer></script>
+<script src="despesas-banda.js?v=5" defer></script>
   <link rel="stylesheet" href="central-fiscalizacao.css?v=3">
+  <link rel="stylesheet" href="central-resumo.css?v=1">
 </head>
 <body>
   <!-- Global Header -->
@@ -2260,15 +2262,16 @@ function render(){
   if(mode === 'obrigacao') renderObrigacao();
   if(mode === 'banda' && ehProprietario_()) DespesasBanda.abrir(form,resumo);
   if(mode === 'fiscalizacao') renderFiscalizacao();
+  window.lucide?.createIcons();
 }
 function renderEstorno(){
   resumo.innerHTML = '<span class="muted">Selecione um evento para estornar um recebimento</span>';
 
   form.innerHTML = `
-    <h3>🔴 Estorno de Recebimento</h3>
+    <h3 class="cf-titulo"><i data-lucide="rotate-ccw" aria-hidden="true"></i>Estorno de Recebimento</h3>
 
-    <label>Evento (Contratante)</label>
-    <input id="inputEvento" onkeyup="buscarEvento(this.value)">
+    <label for="inputEvento">Evento ou contratante</label>
+    <input id="inputEvento" autocomplete="off" placeholder="Busque por nome ou ID" onkeyup="buscarEvento(this.value)">
     <div id="evSug" class="autocomplete"></div>
 
     <div class="divider"></div>
@@ -2280,16 +2283,16 @@ function renderEstorno(){
     <div class="divider"></div>
 
     <div id="formEstorno" style="display:none">
-      <label>ID do Recebimento</label>
+      <label for="idRecebimento">ID do Recebimento</label>
       <input id="idRecebimento" readonly>
 
-      <label>Valor original recebido</label>
+      <label for="valorOriginal">Valor original recebido</label>
       <input id="valorOriginal" readonly>
 
-      <label>Valor do estorno</label>
+      <label for="valorEstorno">Valor do estorno</label>
       <input type="text" id="valorEstorno" inputmode="decimal" autocomplete="off" placeholder="0,00">
 
-      <label>Motivo do estorno</label>
+      <label for="motivoEstorno">Motivo do estorno</label>
       <select id="motivoEstorno">
         <option value="">Selecione o motivo</option>
         <option value="CANCELAMENTO_EVENTO">Cancelamento do evento</option>
@@ -2298,13 +2301,13 @@ function renderEstorno(){
         <option value="OUTROS">Outros</option>
       </select>
 
-      <button class="btn danger" onclick="submitEstorno()">🔴 Confirmar Estorno</button>
+      <button class="btn danger" onclick="submitEstorno()"><i data-lucide="rotate-ccw" aria-hidden="true"></i>Confirmar Estorno</button>
     </div>
   `;
   aplicarMascaraMonetariaPorIds_(['valorEstorno']);
 }
 function submitEstorno(){
-  const btn = event?.target;
+  const btn = event?.currentTarget || event?.target;
   if (lockSubmit) return;
 
   const idRecebimento = document.getElementById('idRecebimento').value.trim();
@@ -2357,19 +2360,19 @@ function renderRecebimento(){
   resumo.innerHTML = '<span class="muted">Selecione um evento</span>';
 
   form.innerHTML = `
-    <h3>Recebimento</h3>
+    <h3 class="cf-titulo"><i data-lucide="circle-dollar-sign" aria-hidden="true"></i>Recebimento</h3>
 
-    <label>Evento (Contratante)</label>
-    <input id="inputEvento" onkeyup="buscarEvento(this.value)">
+    <label for="inputEvento">Evento ou contratante</label>
+    <input id="inputEvento" autocomplete="off" placeholder="Busque por nome ou ID" onkeyup="buscarEvento(this.value)">
     <div id="evSug" class="autocomplete"></div>
 
-    <label>Valor</label>
+    <label for="valor">Valor recebido (R$)</label>
     <input type="text" id="valor" inputmode="decimal" autocomplete="off" oninput="avaliarValorRecebimento(this.value)">
 
-    <label>Data do Registro</label>
+    <label for="data">Data do registro</label>
     <input type="date" id="data" readonly value="${hojeLocalISO()}">
 
-    <label>Forma de Pagamento</label>
+    <label for="forma">Forma de pagamento</label>
     <select id="forma">
       <option>PIX</option>
       <option>TED</option>
@@ -2378,10 +2381,10 @@ function renderRecebimento(){
 
     ${montarCampoComprovante_('fileComprovanteRecebimento', 'comprovante')}
 
-    <label>Observações</label>
+    <label for="obs">Observações (opcional)</label>
     <textarea id="obs"></textarea>
 
-    <button class="btn primary" onclick="submitRecebimento()">Registrar Recebimento</button>
+    <button class="btn primary" onclick="submitRecebimento()"><i data-lucide="check" aria-hidden="true"></i>Registrar Recebimento</button>
   `;
   aplicarMascaraMonetariaPorIds_(['valor']);
 }
@@ -2396,16 +2399,14 @@ function renderPixAutomatico(){
   resumo.innerHTML = '<span class="muted">Selecione um evento para gerar cobrança PIX automática.</span>';
 
   form.innerHTML = `
-    <h3>PIX Automático (Asaas)</h3>
+    <h3 class="cf-titulo"><i data-lucide="qr-code" aria-hidden="true"></i>PIX Automático (Asaas)</h3>
 
-    <label>Evento (Contratante)</label>
-    <input id="inputEvento" onkeyup="buscarEvento(this.value)">
+    <label for="inputEvento">Evento ou contratante</label>
+    <input id="inputEvento" autocomplete="off" placeholder="Busque por nome ou ID" onkeyup="buscarEvento(this.value)">
     <div id="evSug" class="autocomplete"></div>
 
-    <div class="divider"></div>
-
-    <div style="display:grid;grid-template-columns:1fr 1fr 1fr 1fr;gap:8px" id="asaasSaudePix">
-      <div class="kpi"><div class="muted">A vencer (7d)</div><div id="kpiAsaasVencer"><strong>0</strong></div></div>
+    <div class="cf-pix-kpis" id="asaasSaudePix">
+      <div class="kpi"><div class="muted">Próximos 7 dias</div><div id="kpiAsaasVencer"><strong>0</strong></div></div>
       <div class="kpi"><div class="muted">Vencidas</div><div id="kpiAsaasVencidas"><strong>0</strong></div></div>
       <div class="kpi"><div class="muted">Divergentes</div><div id="kpiAsaasDivergentes"><strong>0</strong></div></div>
       <div class="kpi"><div class="muted">Recebidas hoje</div><div id="kpiAsaasRecebidasHoje"><strong>0</strong></div></div>
@@ -2413,28 +2414,25 @@ function renderPixAutomatico(){
 
     <div class="divider"></div>
 
-    <label>Tipo de ação</label>
+    <label for="asaasActionType">Tipo de ação</label>
     <select id="asaasActionType" onchange="onChangeAsaasActionType_()">
       <option value="cobranca_unica">Cobrança única</option>
       <option value="plano_parcelado" selected>Plano parcelado (lote por parcela • recomendado)</option>
       <option value="cobranca_avulsa">Cobrança avulsa (extra/saldo)</option>
     </select>
-    <div class="muted" style="margin-top:6px">
-      Padrão atual: <strong>lote por parcela</strong> (melhor para auditoria e fiscalização por evento).
-    </div>
 
     <div id="asaasActionFields"></div>
 
     <div class="divider"></div>
 
-    <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px">
-      <button type="button" class="btn primary" onclick="gerarPixAsaasEvento_()">Gerar PIX Asaas</button>
-      <button type="button" class="btn secondary" onclick="salvarContatoAsaasEvento_()">Salvar contato no contratante</button>
-      <button type="button" class="btn secondary" onclick="consultarUltimaCobrancaAsaas_()">Consultar última</button>
-      <button type="button" class="btn secondary" onclick="cancelarUltimaCobrancaAsaas_()">Cancelar última</button>
-      <button type="button" class="btn secondary" onclick="reconciliarAsaasAgora_()">Reconciliar agora</button>
-      <button type="button" class="btn secondary" onclick="configurarReconAsaas2xDia_()">Ativar reconciliação 2x/dia</button>
-      <button type="button" class="btn secondary" onclick="gerarMensagensClienteAsaas_()">Gerar mensagem cliente</button>
+    <div class="cf-pix-acoes">
+      <button type="button" class="btn primary" onclick="gerarPixAsaasEvento_()"><i data-lucide="qr-code" aria-hidden="true"></i>Gerar PIX Asaas</button>
+      <button type="button" class="btn secondary" onclick="salvarContatoAsaasEvento_()"><i data-lucide="user-round" aria-hidden="true"></i>Salvar contato no contratante</button>
+      <button type="button" class="btn secondary" onclick="consultarUltimaCobrancaAsaas_()"><i data-lucide="search" aria-hidden="true"></i>Consultar última</button>
+      <button type="button" class="btn secondary" onclick="cancelarUltimaCobrancaAsaas_()"><i data-lucide="circle-x" aria-hidden="true"></i>Cancelar última</button>
+      <button type="button" class="btn secondary" onclick="reconciliarAsaasAgora_()"><i data-lucide="refresh-cw" aria-hidden="true"></i>Reconciliar agora</button>
+      <button type="button" class="btn secondary" onclick="configurarReconAsaas2xDia_()"><i data-lucide="clock" aria-hidden="true"></i>Ativar reconciliação 2x/dia</button>
+      <button type="button" class="btn secondary" onclick="gerarMensagensClienteAsaas_()"><i data-lucide="message-circle" aria-hidden="true"></i>Gerar mensagem cliente</button>
     </div>
 
     <div id="asaasBlocoInfo" class="muted" style="margin-top:10px">Selecione um evento para carregar cobranças Asaas.</div>
@@ -2503,7 +2501,7 @@ function renderAsaasActionFields_() {
         <option value="quinzenal">Quinzenal</option>
         <option value="semanal">Semanal</option>
       </select>
-      <div class="muted">O plano parcelado gera todas as parcelas em lote no Asaas com referência P1/N, P2/N... (rastreio completo por parcela).</div>
+      <div class="muted cf-nota">O Asaas gera uma cobrança por parcela.</div>
     ` : ''}
 
     <label>Descrição (opcional)</label>
@@ -2590,17 +2588,17 @@ function renderComissao(){
   resumo.innerHTML = '<span class="muted">Selecione um vendedor</span>';
 
   form.innerHTML = `
-    <h3>Comissão</h3>
+    <h3 class="cf-titulo"><i data-lucide="badge-percent" aria-hidden="true"></i>Comissão</h3>
 
-    <label>Vendedor</label>
+    <label for="selectVendedor">Vendedor</label>
     <select id="selectVendedor"></select>
 
     <div class="commission-hero">
-      <div class="commission-hero-icon" aria-hidden="true">%</div>
+      <div class="commission-hero-icon" aria-hidden="true"><i data-lucide="badge-percent"></i></div>
       <div>
         <h4>Fechamento de comissões</h4>
         <p>Pague todas as comissões pendentes do vendedor selecionado.</p>
-        <div class="commission-final-note"><span aria-hidden="true">⚠️</span><span>O fechamento é definitivo.</span></div>
+        <div class="commission-final-note"><span aria-hidden="true"><i data-lucide="triangle-alert"></i></span><span>O fechamento é definitivo.</span></div>
       </div>
     </div>
 
@@ -2612,7 +2610,7 @@ function renderComissao(){
       <p class="commission-section-copy">Cada crédito manual vira uma despesa da banda ao confirmar. Se escolher uma parcela abaixo, não repita o valor como crédito.</p>
       <div id="vinculoBanda"></div>
       <div id="ajustesDetalhadosComissao"></div>
-      <button type="button" class="btn secondary" onclick="adicionarAjusteDetalhadoComissao_()">+ Adicionar ajuste</button>
+      <button type="button" class="btn secondary" onclick="adicionarAjusteDetalhadoComissao_()"><i data-lucide="plus" aria-hidden="true"></i>Adicionar ajuste</button>
 
       <div class="commission-totals">
         <label>Créditos
@@ -2637,8 +2635,8 @@ function renderComissao(){
       </span>
     </label>
 
-    <button class="btn secondary" onclick="executarFechamentoV2()">
-      🔒 Executar Fechamento
+    <button class="btn primary" onclick="executarFechamentoV2()">
+      <i data-lucide="lock-keyhole" aria-hidden="true"></i>Executar Fechamento
     </button>
 
     <details id="historicoFechamentosComissao" class="ch-wrap" ontoggle="aoAlternarHistoricoFechamentos_(this)">
@@ -2769,17 +2767,12 @@ function atualizarResumoLiquidoComissao_() {
 
   const elCredDeb = document.getElementById('kpiCreditoDebito');
   if (elCredDeb) {
-    elCredDeb.textContent = `R$ ${credito.toFixed(2)} / R$ ${debito.toFixed(2)}`;
-  }
-
-  const elTotalAjustado = document.getElementById('kpiTotalComAjustes');
-  if (elTotalAjustado) {
-    elTotalAjustado.textContent = `R$ ${liquido.toFixed(2)}`;
+    elCredDeb.textContent = `${CentralResumo.moeda(credito)} / ${CentralResumo.moeda(debito)}`;
   }
 
   card.innerHTML =
-    `<strong>Valor líquido para transferir:</strong> R$ ${liquido.toFixed(2)} ` +
-    `<span class="muted">(base R$ ${base.toFixed(2)} + crédito R$ ${credito.toFixed(2)} - débito R$ ${debito.toFixed(2)})</span>`;
+    `<span>Valor líquido para transferir</span><strong>${CentralResumo.moeda(liquido)}</strong>
+    <small>Base ${CentralResumo.moeda(base)} · Créditos ${CentralResumo.moeda(credito)} · Débitos ${CentralResumo.moeda(debito)}</small>`;
 }
 
 /* ================= OBRIGACAO ================= */
@@ -2790,7 +2783,7 @@ function renderObrigacao(){
   const podeAprovarFolha = podeAprovarFolhaCustos_();
 
   form.innerHTML = `
-<h3>🟠 Saídas do Evento</h3>
+<h3 class="cf-titulo"><i data-lucide="arrow-right-left" aria-hidden="true"></i>Saídas do Evento</h3>
 
 ${podeAprovarFolha ? `
 <div style="margin-bottom:14px;padding:12px;border:1px solid #e2e8f0;border-radius:10px;background:#f8fafc">
@@ -2805,20 +2798,20 @@ ${podeAprovarFolha ? `
 </div>
 ` : ''}
 
-<label>Evento (Contratante)</label>
-<input id="inputEvento" onkeyup="buscarEvento(this.value)">
+<label for="inputEvento">Evento ou contratante</label>
+<input id="inputEvento" autocomplete="off" placeholder="Busque por nome ou ID" onkeyup="buscarEvento(this.value)">
 <div id="evSug" class="autocomplete"></div>
 
 <div class="divider"></div>
 
-<label>Tipo de saída</label>
+<label for="tipoSaida">Tipo de saída</label>
 <select id="tipoSaida" onchange="trocarTipoSaida_(this)">
   <option value="">Selecione...</option>
   <option value="BV_EVENTO">Bônus de Venda (BV)</option>
   ${podeRegistrarFolha ? '<option value="FOLHA_EVENTO">Folha / Custos do Evento</option>' : ''}
 </select>
 <div class="muted" style="margin-top:12px">
-  📄 <strong>Nota Fiscal (NF)</strong><br>
+  <i data-lucide="file-text" aria-hidden="true"></i><strong>Nota Fiscal (NF)</strong><br>
   Quando configurada no cadastro do evento, a NF é considerada
   <strong>processada automaticamente</strong> e não requer ação manual nesta tela.
 </div>
@@ -2885,10 +2878,10 @@ function renderCamposSaida() {
       <label>Descrição detalhada</label>
       <textarea id="obsSaida" placeholder="Ex: Banda, som, transporte, alimentação..."></textarea>
 
-      <button class="btn primary" onclick="submitSaidaEvento()">Registrar Folha</button>
+      <button class="btn primary" onclick="submitSaidaEvento()"><i data-lucide="file-text" aria-hidden="true"></i>Registrar Folha</button>
 
       <div class="muted" style="margin-top:8px">
-        ℹ️ Este valor será somado aos custos totais do evento.
+        <i data-lucide="info" aria-hidden="true"></i>Este valor será somado aos custos totais do evento.
       </div>
     `;
     aplicarMascaraMonetariaPorIds_(['valorSaida']);
@@ -2897,7 +2890,7 @@ function renderCamposSaida() {
 
 async function submitSaidaEvento() {
   if (uploadComprovanteAtivo_) return alert('Aguarde o envio do comprovante.');
-  const btn = event?.target;
+  const btn = event?.currentTarget || event?.target;
   if (lockSubmit) return;
   if (!eventoSelecionado) return alert('Selecione um evento');
   if (eventoSelecionadoCancelado) {
@@ -3091,7 +3084,7 @@ function renderPendenciasFolhaCustosHtml_(lista) {
       <div class="muted" style="font-size:12px;margin-top:3px">${escaparHtml_(String(p.resumoCompacto || '').slice(0, 220))}</div>
       ${renderDetalhesPendenciaFolha_(p)}
       <div style="margin-top:8px;display:flex;gap:8px;flex-wrap:wrap">
-        <button type="button" class="btn secondary" onclick="abrirFolhaPendenteParaAnalise_('${escaparAttr_(String(p.idEvento || ''))}', '${escaparAttr_(String(p.id || ''))}')">Analisar folha</button>
+        <button type="button" class="btn secondary" onclick="abrirFolhaPendenteParaAnalise_('${escaparAttr_(String(p.idEvento || ''))}', '${escaparAttr_(String(p.id || ''))}')"><i data-lucide="clipboard-check" aria-hidden="true"></i>Analisar folha</button>
         <button type="button" class="btn secondary" onclick="selecionarEventoPorIdNoModo_('${escaparAttr_(String(p.idEvento || ''))}')">Abrir evento</button>
         <button type="button" class="btn primary" onclick="aprovarPendenciaFolhaCusto_('${escaparAttr_(String(p.id || ''))}')">Aprovar</button>
       </div>
@@ -3122,7 +3115,7 @@ function renderDetalhesPendenciaFolha_(pendencia) {
   const musicos = listaDetalheFolha_(pendencia?.musicos);
   const terceiros = listaDetalheFolha_(pendencia?.terceirizados);
   if (!musicos.length && !terceiros.length) return '';
-  const moeda = (valor) => `R$ ${Number(valor || 0).toFixed(2)}`;
+  const moeda = valor => `R$ ${formatarMoedaBrInput_(valor || 0)}`;
   const linhasMusicos = musicos.map((item) => `<li>${escaparHtml_(String(item?.nome || 'Sem nome'))} — ${moeda(item?.total || (Number(item?.valorBase || 0) + Number(item?.adicionalAutomatico || 0) + Number(item?.ajusteLiquido || item?.adicionalExtra || 0) + Number(item?.adicionalPassagem || 0)))}</li>`).join('');
   const linhasTerceiros = terceiros.map((item) => `<li>${escaparHtml_(String(item?.nome || 'Sem descrição'))} — ${moeda(item?.valor)}</li>`).join('');
   return `<details style="margin-top:7px;font-size:12px"><summary style="cursor:pointer;color:#475467">Ver composição para aprovação</summary>${linhasMusicos ? `<div style="margin-top:5px"><strong>Músicos</strong><ul style="margin:3px 0 0;padding-left:18px">${linhasMusicos}</ul></div>` : ''}${linhasTerceiros ? `<div style="margin-top:5px"><strong>Terceirizados</strong><ul style="margin:3px 0 0;padding-left:18px">${linhasTerceiros}</ul></div>` : ''}</details>`;
@@ -3411,7 +3404,6 @@ function aplicarResultadoAuditoriaFiscalizacao_(resumoAuditoria, mapaDivergencia
       <span>Divergências</span><strong>${Number(r.divergencias || 0)}</strong>
       <span>Eventos com divergência</span><strong>${Number(r.eventosComDivergencia || 0)}</strong>
     </div>
-
   `;
   atualizarStatusSincronizacaoFiscal_(`Sincronizado em ${formatarDataHoraCurtaFiscal_(new Date())}.`, 'ok');
 }
@@ -4026,8 +4018,8 @@ async function selectEvento(ev){
         eventoRequerVinculoContratante = true;
         const nomeContrato = String(statusVinculo.nomeContratanteEvento || ev.contratante || 'Contratante').trim();
         alertaVinculoHtml = `
-          <div style="margin-top:10px;padding:10px;border-radius:10px;background:#fff7ed;border:1px solid #fdba74;color:#9a3412">
-            ⚠️ Este evento ainda não possui <strong>ID de contratante</strong> vinculado na matriz.
+          <div class="rf-card warn">
+            <i data-lucide="triangle-alert" aria-hidden="true"></i> Este evento ainda não possui <strong>ID de contratante</strong> vinculado na matriz.
             <div style="margin-top:6px">Contratante atual: <strong>${escaparHtml_(nomeContrato)}</strong></div>
             <div style="margin-top:8px">
               <button type="button" class="btn" onclick="regularizarVinculoContratanteSelecionado_()">Regularizar agora</button>
@@ -4090,7 +4082,7 @@ async function selectEvento(ev){
     extraHtml = `
       <div class="rf-card rf-excedente">
         <div class="rf-excedente-title">Recebimento acima do contrato</div>
-        <div class="rf-excedente-copy">Contrato: <strong>R$ ${vt.toFixed(2)}</strong> • Recebido: <strong>R$ ${vr.toFixed(2)}</strong> • Diferença: <strong>R$ ${excedenteBruto.toFixed(2)}</strong>.</div>
+        <div class="rf-excedente-copy">Contrato: <strong>${CentralResumo.moeda(vt)}</strong> • Recebido: <strong>${CentralResumo.moeda(vr)}</strong> • Diferença: <strong>${CentralResumo.moeda(excedenteBruto)}</strong>.</div>
         <div class="rf-excedente-copy">Aviso informativo. O recebimento permanece no caixa; o contrato e a comissão seguem as regras atuais.</div>
       </div>
     `;
@@ -4113,8 +4105,10 @@ async function selectEvento(ev){
     : String(fin.statusComissaoEspelho || 'AGUARDANDO');
   const bvBadgeHtml = valorBV > 0
     ? (fin.situacaoBV === 'AGUARDANDO_RECEBIMENTO'
-      ? montarBadgeResumo_('PENDENTE', 'Aguardando entrada · Não pagar')
-      : montarBadgeResumo_(fin.bvPendente ? 'PENDENTE' : statusBV))
+      ? montarBadgeResumo_('ERRO', 'Aguardando entrada · Não pagar')
+      : fin.situacaoBV === 'LIBERADO' ? montarBadgeResumo_('PROCESSADO', 'Liberado')
+        : fin.situacaoBV === 'CONFERIR' ? montarBadgeResumo_('ERRO', 'Conferir ordem')
+          : montarBadgeResumo_(fin.bvPendente ? 'PENDENTE' : statusBV))
     : montarBadgeResumo_('NA', 'Não configurado');
   const nfBadgeHtml = fin.temNF
     ? montarBadgeResumo_(fin.nfPendente ? 'PENDENTE' : statusNF)
@@ -4126,18 +4120,27 @@ async function selectEvento(ev){
     statusComissaoResumo,
     statusComissaoResumo === 'NA' ? 'Não configurado' : ''
   );
-  const alertas = Array.isArray(fin.alertas) ? fin.alertas.filter(a => a !== 'BV_AGUARDANDO_RECEBIMENTO') : [];
+  const alertas = Array.isArray(fin.alertas) ? fin.alertas.filter(a => !['BV_AGUARDANDO_RECEBIMENTO','BV_PENDENTE','EVENTO_QUITADO_COM_BV_PENDENTE','BV_ORDEM_INCONSISTENTE','INCONSISTENCIA_RECEBIDO_MAIOR_QUE_CONTRATO'].includes(a)) : [];
   const divergencias = Array.isArray(fin.divergencias) ? fin.divergencias : [];
 
-  if (String(mode || '') === 'recebimento') {
-    const pctRecebido = vt > 0 ? Math.max(0, Math.min(100, (vr / vt) * 100)) : 0;
-    const valorDigitado = parseValorSeguro(document.getElementById('valor')?.value || '', { allowZero: true }) || 0;
-    const { recebido: prevRecebido, pendente: prevPendente, excedente: prevExcedente } = calcularPreviasRecebimento_(vt, vr, valorDigitado);
-    const dataLancamento = String(document.getElementById('data')?.value || '');
-    const duplicidade = valorDigitado > 0
-      ? resumoRecebimentosRecentes.find(r => Number(r.valor || 0) === valorDigitado && (!dataLancamento || String(r.ddata || '') === dataLancamento))
-      : null;
-
+  const {moeda, icone} = CentralResumo;
+  const cabecalho = CentralResumo.evento({
+    nome: ev.nomeEvento || ev.tipoEvento, contratante: ev.contratante, total: vt,
+    recebido: vr, pendente: vp, status: statusFinal, acima: extraHtml, aviso: alertaVinculoHtml
+  });
+  const saidas = CentralResumo.saidas([
+    {nome:'BV', valor:valorBV > 0 ? moeda(valorBV) : '', estado:bvBadgeHtml, detalhe:parceiroBVResumoHtml},
+    {nome:'NF', valor:fin.temNF ? moeda(valorNF) : '', estado:nfBadgeHtml},
+    {nome:'Folha de custo', valor:moeda(folhaValor), estado:folhaBadgeHtml},
+    {nome:'Comissão', valor:moeda(valorComissaoPagaTotal) + ' paga', estado:comissaoBadgeHtml,
+      detalhe:`<span class="rf-subline">Prevista · ${moeda(valorComissaoEsperadaTotal)}</span>`}
+  ]);
+  const avisos = [
+    ...alertas.map(a => labelAlerta_(a)), ...divergencias.map(d => labelDivergencia_(d))
+  ].map(texto => `<div class="rf-card warn">${icone('triangle-alert')}${escaparHtml_(texto)}</div>`).join('');
+  let previa = '';
+  let historico = '';
+  if (mode === 'recebimento') {
     const listaRecebHtml = resumoRecebimentosRecentes.length
       ? resumoRecebimentosRecentes.map(r => {
           const link = normalizarLinkHttpSeguro_(r.linkComprovante);
@@ -4146,79 +4149,24 @@ async function selectEvento(ev){
             <div class="rf-item">
               <div class="d">${escaparHtml_(String(r.dataFormatada || '—'))}</div>
               <div class="m">${escaparHtml_(String(r.formaPagamento || '—'))}${ref ? ` • ${escaparHtml_(ref)}` : ''}</div>
-              <div class="val">R$ ${Number(r.valor || 0).toFixed(2)}${link ? ` <a class="rf-link" target="_blank" rel="noopener noreferrer" href="${escaparAttr_(link)}">comprovante</a>` : montarBotaoObservacoesRecebimento_(r.observacoes)}</div>
+              <div class="val">${moeda(r.valor)}${link ? ` <a class="rf-link" target="_blank" rel="noopener noreferrer" href="${escaparAttr_(link)}">comprovante</a>` : montarBotaoObservacoesRecebimento_(r.observacoes)}</div>
             </div>
           `;
         }).join('')
       : '<div class="muted">Nenhum recebimento registrado até agora.</div>';
 
-    resumo.innerHTML = `
-      <div class="rf-wrap">
-        <div class="rf-head">
-          <div><strong>Evento:</strong> ${ev.tipoEvento}</div>
-          <div><strong>Contratante:</strong> ${ev.contratante}</div>
-        </div>
-        ${alertaVinculoHtml}
-        <div class="rf-grid">
-          <div class="rf-kpi"><div class="k">Valor total</div><div class="v">R$ ${vt.toFixed(2)}</div></div>
-          <div class="rf-kpi"><div class="k">Valor recebido</div><div class="v">R$ ${vr.toFixed(2)}</div></div>
-          <div class="rf-kpi"><div class="k">Valor pendente</div><div class="v">R$ ${vp.toFixed(2)}</div></div>
-          <div class="rf-kpi"><div class="k">Status</div><div class="v" style="font-size:13px">${statusFinal}</div></div>
-        </div>
-        <div class="rf-progress"><span id="rfProgressBar" style="width:${pctRecebido.toFixed(1)}%"></span></div>
-        <div class="rf-card" id="resumoRecebimentoPreview">
-          <div class="rf-title">Prévia do novo lançamento</div>
-          <div id="rfPreviewTexto">
-            ${valorDigitado > 0
-              ? `<div class="rf-preview-line">Entrada informada: <strong>R$ ${valorDigitado.toFixed(2)}</strong></div>
-                 <div class="rf-preview-line">Saldo após lançamento: <strong>R$ ${prevRecebido.toFixed(2)}</strong> recebidos</div>
-                 <div class="rf-preview-line">${prevRecebido > vt ? 'Excedente após lançamento' : 'Em aberto após lançamento'}: <strong>R$ ${(prevRecebido > vt ? prevExcedente : prevPendente).toFixed(2)}</strong></div>`
-              : 'Digite um valor para simular impacto no saldo.'}
-          </div>
-        </div>
-        ${extraHtml}
-        ${duplicidade ? `
-          <div class="rf-card risk" id="resumoRecebimentoRisco">
-            ⚠️ Possível duplicidade: já existe recebimento de R$ ${Number(duplicidade.valor || 0).toFixed(2)} em ${escaparHtml_(String(duplicidade.dataFormatada || '—'))}.
-          </div>
-        ` : ''}
-        <div class="rf-card">
-          <div class="rf-title">Saídas do evento (resumo)</div>
-          <div class="rf-saida-row"><span>BV: R$ ${valorBV.toFixed(2)}${parceiroBVResumoHtml}</span>${bvBadgeHtml}</div>
-          <div class="rf-saida-row"><span>NF: ${fin.temNF ? ('R$ ' + valorNF.toFixed(2)) : 'Não configurado'}</span>${nfBadgeHtml}</div>
-          <div class="rf-saida-row"><span>Folha de custo: R$ ${folhaValor.toFixed(2)}</span>${folhaBadgeHtml}</div>
-          <div class="rf-saida-row"><span>Comissão: R$ ${valorComissaoPagaTotal.toFixed(2)} paga / R$ ${valorComissaoEsperadaTotal.toFixed(2)} esperada</span>${comissaoBadgeHtml}</div>
-        </div>
-        <div class="rf-card">
-          <div class="rf-title">Últimos recebimentos (${resumoRecebimentosRecentes.length})</div>
-          <div class="rf-list">${listaRecebHtml}</div>
-        </div>
-        ${alertas.length ? `<div class="rf-card warn"><strong>Alertas:</strong> ${alertas.map(a => `⚠️ ${labelAlerta_(a)}`).join(' • ')}</div>` : ''}
-        ${divergencias.length ? `<div class="rf-card warn"><strong>Divergências:</strong> ${divergencias.map(d => `🧩 ${labelDivergencia_(d)}`).join(' • ')}</div>` : ''}
-      </div>
-    `;
-    atualizarPreviewRecebimentoResumo_();
-  } else {
-    resumo.innerHTML = `
-      <div><strong>Evento:</strong> ${ev.tipoEvento}</div>
-      <div><strong>Contratante:</strong> ${ev.contratante}</div>
-      ${alertaVinculoHtml}
-      <div class="divider"></div>
-      <div><strong>Valor total do evento:</strong> R$ ${vt.toFixed(2)}</div>
-      <div><strong>Valor recebido até agora:</strong> R$ ${vr.toFixed(2)}</div>
-      <div><strong>Valor pendente atual:</strong> R$ ${vp.toFixed(2)}</div>
-      ${extraHtml}
-      <div><strong>Status:</strong> ${statusFinal}</div>
-      <div class="divider"></div>
-      <div><strong>Saídas do evento (resumo):</strong></div>
-      <div class="rf-saida-row"><span>BV: R$ ${valorBV.toFixed(2)}${parceiroBVResumoHtml}</span>${bvBadgeHtml}</div>
-      <div class="rf-saida-row"><span>NF: ${fin.temNF ? ('R$ ' + valorNF.toFixed(2)) : 'Não configurado'}</span>${nfBadgeHtml}</div>
-      <div class="rf-saida-row"><span>Folha de custo: R$ ${folhaValor.toFixed(2)}</span>${folhaBadgeHtml}</div>
-      <div class="rf-saida-row"><span>Comissão: R$ ${valorComissaoPagaTotal.toFixed(2)} paga / R$ ${valorComissaoEsperadaTotal.toFixed(2)} esperada</span>${comissaoBadgeHtml}</div>
-      ${alertas.length ? `<div class="divider"></div><div><strong>Alertas:</strong> ${alertas.map(a => `⚠️ ${labelAlerta_(a)}`).join(' • ')}</div>` : ''}
-      ${divergencias.length ? `<div style="margin-top:6px"><strong>Divergências:</strong> ${divergencias.map(d => `🧩 ${labelDivergencia_(d)}`).join(' • ')}</div>` : ''}
-    `;
+    previa = `<div class="rf-card" id="resumoRecebimentoPreview">
+      <div class="rf-title">${icone('calculator')}Prévia do novo lançamento</div>
+      <div id="rfPreviewTexto"></div>
+    </div>`;
+    historico = `<div class="rf-card">
+      <div class="rf-title">${icone('history')}Últimos recebimentos (${resumoRecebimentosRecentes.length})</div>
+      <div class="rf-list">${listaRecebHtml}</div>
+    </div>`;
   }
+  resumo.innerHTML = `<div class="rf-wrap">${cabecalho}${previa}${saidas}${historico}${avisos}</div>`;
+  if (mode === 'recebimento') atualizarPreviewRecebimentoResumo_();
+  window.lucide?.createIcons();
 
   if (mode === 'obrigacao') {
     const tipoSaidaEl = document.getElementById('tipoSaida');
@@ -4355,18 +4303,20 @@ function renderBlocoAsaasInfo_() {
   }
   const itens = cobrancasAsaasEvento.slice(0, 3).map(c => {
     const status = String(c.status || '—');
-    const valor = Number(c.valorCobranca || 0).toFixed(2);
-    const recebido = Number(c.valorRecebido || 0).toFixed(2);
+    const valor = formatarMoedaBrInput_(c.valorCobranca || 0);
+    const recebido = formatarMoedaBrInput_(c.valorRecebido || 0);
     const pay = String(c.paymentId || '—');
-    const link = c.invoiceUrl ? `<a href="${escaparAttr_(c.invoiceUrl)}" target="_blank" rel="noopener">abrir fatura</a>` : 'sem link';
+    const fatura = normalizarLinkHttpSeguro_(c.invoiceUrl);
+    const link = fatura ? `<a href="${escaparAttr_(fatura)}" target="_blank" rel="noopener noreferrer">Abrir fatura</a>` : 'Sem link';
     const conc = c.conciliacaoStatus ? ` • conciliação: ${escaparHtml_(c.conciliacaoStatus)}` : '';
-    const div = c.divergencia ? ` • ⚠️ ${escaparHtml_(c.divergencia)}` : '';
-    return `<div style="padding:8px;border:1px solid #e2e6ef;border-radius:8px;margin-top:6px">
-      <div><strong>${status}</strong> • R$ ${valor} • recebido R$ ${recebido}</div>
-      <div class="muted" style="font-size:12px">${pay} • ${link}${conc}${div}</div>
+    const div = c.divergencia ? ` · ${escaparHtml_(c.divergencia)}` : '';
+    return `<div class="rf-card">
+      <div><strong>${escaparHtml_(status)}</strong> · R$ ${valor} · Recebido R$ ${recebido}</div>
+      <div class="muted" style="font-size:12px">${escaparHtml_(pay)} • ${link}${conc}${div}</div>
     </div>`;
   }).join('');
-  box.innerHTML = `<div><strong>${cobrancasAsaasEvento.length}</strong> cobrança(s) Asaas no evento.</div>${itens}`;
+  box.innerHTML = `<div class="rf-title"><i data-lucide="qr-code" aria-hidden="true"></i>Cobranças no evento · ${cobrancasAsaasEvento.length}</div>${itens}`;
+  window.lucide?.createIcons();
 }
 
 async function gerarPixAsaasEvento_() {
@@ -4376,7 +4326,7 @@ async function gerarPixAsaasEvento_() {
     return alert('Evento cancelado: novas cobranças não são permitidas. As cobranças existentes continuam disponíveis para consulta ou cancelamento.');
   }
 
-  const btn = event?.target;
+  const btn = event?.currentTarget || event?.target;
   if (lockSubmit) return;
   lockSubmit = true;
   bloquearBotao(btn);
@@ -4665,7 +4615,7 @@ async function cancelarUltimaCobrancaAsaas_() {
 async function reconciliarAsaasAgora_() {
   if (!ehProprietario_()) return alert('Ação restrita ao proprietário.');
   if (lockSubmit) return;
-  const btn = event?.target;
+  const btn = event?.currentTarget || event?.target;
   lockSubmit = true;
   bloquearBotao(btn);
   showLoading('Executando reconciliação Asaas...');
@@ -4728,26 +4678,27 @@ async function listarRecebimentosEvento(idEvento){
   });
 
   if (!Array.isArray(list) || list.length === 0) {
-    box.innerHTML = '<span class="muted">ℹ️ Este evento ainda não possui recebimentos registrados. Caso tenha sido pago fora do sistema, registre primeiro o recebimento.</span>';
+    box.innerHTML = '<span class="muted">Nenhum recebimento registrado para este evento.</span>';
     return;
   }
 
-  box.innerHTML = '<strong>Recebimentos do evento:</strong>';
+  box.innerHTML = '<strong>Selecione o recebimento para estornar</strong>';
 
   list.forEach(r=>{
-    const div = document.createElement('div');
-    div.style.marginTop = '8px';
-    div.style.padding = '8px';
-    div.style.borderRadius = '8px';
-    div.style.background = '#0f172a';
-    div.style.cursor = 'pointer';
+    const div = document.createElement('button');
+    div.type = 'button';
+    div.className = 'cf-recebimento-estorno';
 
     div.innerHTML = `
-      <div>${r.dataFormatada} • ${r.formaPagamento || '—'} • <strong>R$ ${Number(r.valor).toFixed(2)}</strong></div>
-      <div class="muted">ID: ${r.id}</div>
+      <span>${escaparHtml_(r.dataFormatada)} · ${escaparHtml_(r.formaPagamento || '—')}</span>
+      <strong>${CentralResumo.moeda(r.valor)}</strong>
+      <small>${escaparHtml_(r.id)}</small>
     `;
 
-    div.onclick = () => selecionarRecebimentoParaEstorno(r);
+    div.onclick = () => {
+      box.querySelectorAll('button').forEach(item => item.setAttribute('aria-pressed', String(item === div)));
+      selecionarRecebimentoParaEstorno(r);
+    };
 
     box.appendChild(div);
   });
@@ -4770,12 +4721,19 @@ function selecionarRecebimentoParaEstorno(r){
   document.getElementById('valorOriginal').value = formatarMoedaBrInput_(Number(receb.valor || 0));
   document.getElementById('valorEstorno').value = formatarMoedaBrInput_(Number(receb.saldoDisponivel ?? receb.valor ?? 0));
 
-  resumo.innerHTML = `
-    <div><strong>Evento:</strong> ${receb.nomeEvento}</div>
-    <div><strong>Recebimento selecionado:</strong> ${receb.id}</div>
-    <div><strong>Valor original:</strong> R$ ${Number(receb.valor).toFixed(2)}</div>
-    <div><strong>Data:</strong> ${receb.dataFormatada}</div>
-  `;
+  resumo.innerHTML = CentralResumo.estorno(receb);
+  const campoEstorno = document.getElementById('valorEstorno');
+  const disponivel = Number(receb.saldoDisponivel ?? receb.valor);
+  campoEstorno.oninput = () => {
+    if (!document.getElementById('cfEstornoSaldo')) return;
+    const valor = parseValorSeguro(campoEstorno.value) || 0;
+    const saldo = document.getElementById('cfEstornoSaldo');
+    document.getElementById('cfEstornoValor').textContent = CentralResumo.moeda(valor);
+    saldo.textContent = valor > disponivel ? 'Acima do disponível' : CentralResumo.moeda(disponivel - valor);
+    saldo.classList.toggle('cf-invalido', valor > disponivel);
+  };
+  campoEstorno.oninput();
+  window.lucide?.createIcons();
 }
 
 /* ================= AUTOCOMPLETE VENDEDOR ================= */
@@ -4936,7 +4894,7 @@ function carregarResumoVendedor(){
     // 1️⃣ Preview não retornou nada (erro silencioso no backend)
     if (!preview) {
       resumo.innerHTML = `
-        <div><strong>Vendedor:</strong> ${vendedorSelecionado.nome}</div>
+        <div class="rf-head"><strong>${escaparHtml_(vendedorSelecionado.nome)}</strong></div>
         <div class="muted">Erro ao gerar resumo (resposta vazia)</div>
       `;
       return;
@@ -4945,8 +4903,8 @@ function carregarResumoVendedor(){
     // 2️⃣ Backend retornou erro explícito
     if (preview.sucesso === false) {
       resumo.innerHTML = `
-        <div><strong>Vendedor:</strong> ${vendedorSelecionado.nome}</div>
-        <div class="muted">Erro ao gerar resumo: ${preview.mensagem}</div>
+        <div class="rf-head"><strong>${escaparHtml_(vendedorSelecionado.nome)}</strong></div>
+        <div class="muted">Erro ao gerar resumo: ${escaparHtml_(preview.mensagem)}</div>
       `;
       return;
     }
@@ -4961,21 +4919,14 @@ function carregarResumoVendedor(){
       let alertaAjusteHtml = '';
       if (existeAjuste) {
         alertaAjusteHtml = `
-  <div style="
-    margin-top:12px;
-    padding:12px;
-    border-radius:10px;
-    background:#7c2d12;
-    color:#fed7aa;
-    font-size:13px;
-  ">
-    ⚠️ <strong>Ajuste de comissão por estorno</strong><br><br>
+  <div class="rf-card warn">
+    <strong>Ajuste de comissão por estorno</strong><br>
 
     Estorno realizado ao cliente: 
-    <strong>R$ ${Number(preview.totalEstornoCliente || 0).toFixed(2)}</strong><br>
+    <strong>${CentralResumo.moeda(Number(preview.totalEstornoCliente || 0))}</strong><br>
 
     Impacto na comissão: 
-    <strong>-R$ ${Math.abs(Number(preview.totalAjuste || 0)).toFixed(2)}</strong><br><br>
+    <strong>-${CentralResumo.moeda(Math.abs(Number(preview.totalAjuste || 0)))}</strong><br><br>
 
     Este valor será descontado <strong>neste fechamento</strong> para compensar
     uma comissão que já havia sido paga integralmente.
@@ -4984,7 +4935,7 @@ function carregarResumoVendedor(){
       }
 
       resumo.innerHTML = `
-        <div><strong>Vendedor:</strong> ${vendedorSelecionado.nome}</div>
+        <div class="rf-head"><strong>${escaparHtml_(vendedorSelecionado.nome)}</strong></div>
         ${alertaAjusteHtml}
         <div id="resumoLiquidoComissao" style="margin-top:10px"></div>
         <div class="muted">
@@ -5004,21 +4955,14 @@ function carregarResumoVendedor(){
     let alertaAjusteHtml = '';
     if (existeAjuste) {
       alertaAjusteHtml = `
-  <div style="
-    margin-top:12px;
-    padding:12px;
-    border-radius:10px;
-    background:#7c2d12;
-    color:#fed7aa;
-    font-size:13px;
-  ">
-    ⚠️ <strong>Ajuste de comissão por estorno</strong><br><br>
+  <div class="rf-card warn">
+    <strong>Ajuste de comissão por estorno</strong><br>
 
     Estorno realizado ao cliente: 
-    <strong>R$ ${Number(preview.totalEstornoCliente || 0).toFixed(2)}</strong><br>
+    <strong>${CentralResumo.moeda(Number(preview.totalEstornoCliente || 0))}</strong><br>
 
     Débito de comissão correspondente: 
-    <strong>-R$ ${Math.abs(Number(preview.totalAjuste || 0)).toFixed(2)}</strong><br><br>
+    <strong>-${CentralResumo.moeda(Math.abs(Number(preview.totalAjuste || 0)))}</strong><br><br>
 
     Este valor será descontado <strong>neste fechamento</strong> para compensar
     uma comissão que já havia sido paga integralmente.
@@ -5027,29 +4971,27 @@ function carregarResumoVendedor(){
     }
 
     // 4️⃣ Render normal (layout profissional de resumo)
-    const totalBase = Number(preview.totalComissao || 0) + Number(preview.totalAjuste || 0);
     const credito = Number(document.getElementById('ajCredito')?.value ? parseValorSeguro(document.getElementById('ajCredito').value, { allowZero: true }) : 0) || 0;
     const debito = Number(document.getElementById('ajDebito')?.value ? parseValorSeguro(document.getElementById('ajDebito').value, { allowZero: true }) : 0) || 0;
-    const totalComAjustes = totalBase + credito - debito;
 
     let html = `
       <div class="cs-wrap">
-        <div><strong>Vendedor:</strong> ${vendedorSelecionado.nome}</div>
+        <div class="rf-head"><strong>${escaparHtml_(vendedorSelecionado.nome)}</strong></div>
         ${alertaAjusteHtml}
         <div class="cs-kpi">
           <div class="cs-kpi-item"><div class="k">Eventos no fechamento</div><div class="v">${preview.totalEventos}</div></div>
-          <div class="cs-kpi-item"><div class="k">Comissão base</div><div class="v">R$ ${Number(preview.totalComissao || 0).toFixed(2)}</div></div>
-          <div class="cs-kpi-item"><div class="k">Crédito / Débito</div><div class="v" id="kpiCreditoDebito">R$ ${credito.toFixed(2)} / R$ ${debito.toFixed(2)}</div></div>
-          <div class="cs-kpi-item"><div class="k">Total com ajustes (fechamento)</div><div class="v" id="kpiTotalComAjustes">R$ ${totalComAjustes.toFixed(2)}</div></div>
+          <div class="cs-kpi-item"><div class="k">Comissão base</div><div class="v">${CentralResumo.moeda(Number(preview.totalComissao || 0))}</div></div>
+          <div class="cs-kpi-item"><div class="k">Crédito / Débito</div><div class="v" id="kpiCreditoDebito">${CentralResumo.moeda(credito)} / ${CentralResumo.moeda(debito)}</div></div>
+
         </div>
         <div id="resumoLiquidoComissao"></div>
         <div class="divider"></div>
-        <div><strong>Detalhamento das Comissões</strong></div>
+        <div class="rf-title"><i data-lucide="list-checks" aria-hidden="true"></i>Detalhamento das comissões</div>
     `;
     if (preview.existeExcecao) {
       html += `
         <div class="rf-card warn">
-          ⚠️ Atenção: uma ou mais comissões não puderam ter a origem do recebimento validada automaticamente.
+          <i data-lucide="triangle-alert" aria-hidden="true"></i>Atenção: uma ou mais comissões não puderam ter a origem do recebimento validada automaticamente.
           Revise antes de confirmar o fechamento.
         </div>
       `;
@@ -5077,9 +5019,9 @@ function carregarResumoVendedor(){
       const valorContratoComissao = Number(ev.valorContrato || 0) > 0
         ? Number(ev.valorContrato || 0)
         : Number((valorBaseComissao + valorNFComissao + valorBVComissao).toFixed(2));
-      const partesBaseComissao = [`contrato R$ ${valorContratoComissao.toFixed(2)}`];
-      if (valorNFComissao > 0) partesBaseComissao.push(`- NF R$ ${valorNFComissao.toFixed(2)}`);
-      if (valorBVComissao > 0) partesBaseComissao.push(`- BV R$ ${valorBVComissao.toFixed(2)}`);
+      const partesBaseComissao = [`contrato ${CentralResumo.moeda(valorContratoComissao)}`];
+      if (valorNFComissao > 0) partesBaseComissao.push(`- NF ${CentralResumo.moeda(valorNFComissao)}`);
+      if (valorBVComissao > 0) partesBaseComissao.push(`- BV ${CentralResumo.moeda(valorBVComissao)}`);
       const baseComissaoDetalhada = partesBaseComissao.join(' ');
       const linkComprovanteRecebimento = normalizarLinkHttpSeguro_(ev.linkComprovanteRecebimento);
       html += `
@@ -5093,20 +5035,20 @@ function carregarResumoVendedor(){
           </div>
           <div class="cs-audit">
             <div>• Recebimento registrado em: <strong>${escaparHtml_(String(ev.dataRecebimento || '—'))}</strong></div>
-            <div>• Valor recebido: <strong>R$ ${Number(ev.valorRecebido || 0).toFixed(2)}</strong></div>
-            <div class="cs-pending">Comissão pendente: R$ ${valorPendente}</div>
-            ${linkComprovanteRecebimento ? `<div><a class="cs-proof" href="${escaparAttr_(linkComprovanteRecebimento)}" target="_blank" rel="noopener noreferrer">🧾 Abrir comprovante do recebimento</a></div>` : (String(ev.observacoesRecebimento || '').trim() ? `<div>${montarBotaoObservacoesRecebimento_(ev.observacoesRecebimento)}</div>` : `<div class="muted">Comprovante do recebimento não informado</div>`)}
+            <div>• Valor recebido: <strong>${CentralResumo.moeda(Number(ev.valorRecebido || 0))}</strong></div>
+            <div class="cs-pending">Comissão pendente: ${CentralResumo.moeda(valorPendente)}</div>
+            ${linkComprovanteRecebimento ? `<div><a class="cs-proof" href="${escaparAttr_(linkComprovanteRecebimento)}" target="_blank" rel="noopener noreferrer"><i data-lucide="receipt" aria-hidden="true"></i>Abrir comprovante do recebimento</a></div>` : (String(ev.observacoesRecebimento || '').trim() ? `<div>${montarBotaoObservacoesRecebimento_(ev.observacoesRecebimento)}</div>` : `<div class="muted">Comprovante do recebimento não informado</div>`)}
           </div>
-          ${ajuste !== 0 ? `<div class="cs-alert">⚠️ Ajuste por estorno aplicado nesta comissão (-R$ ${Math.abs(ajuste).toFixed(2)})</div>` : ``}
+          ${ajuste !== 0 ? `<div class="cs-alert">Ajuste por estorno aplicado nesta comissão (-${CentralResumo.moeda(Math.abs(ajuste))})</div>` : ``}
           <details class="cs-details">
             <summary class="cs-summary"><span>Ver detalhes técnicos</span><span class="ico">⌄</span></summary>
             <div class="cs-row">
               <div>
-                Base comissão: <strong>R$ ${valorBaseComissao.toFixed(2)}</strong>
+                Base comissão: <strong>${CentralResumo.moeda(valorBaseComissao)}</strong>
                 <span class="cs-base-note">(${baseComissaoDetalhada})</span>
               </div>
               <div>Regra: <strong>${escaparHtml_(String(ev.regraComissao || ev.comissaoTipo || 'N/A'))}</strong></div>
-              <div>Paga / Esperada: <strong>R$ ${valorPaga.toFixed(2)} / R$ ${valorEsperada.toFixed(2)}</strong></div>
+              <div>Paga / Esperada: <strong>${CentralResumo.moeda(valorPaga)} / ${CentralResumo.moeda(valorEsperada)}</strong></div>
               <div>Progresso: <strong>${progresso.toFixed(1)}%</strong></div>
             </div>
             <div class="cs-progress"><span style="width:${Math.max(0, Math.min(100, progresso)).toFixed(1)}%"></span></div>
@@ -5119,13 +5061,14 @@ function carregarResumoVendedor(){
     html += `
       <div class="divider"></div>
       <div class="muted">
-        ⚠️ Confirme os valores acima. Após o fechamento, as comissões serão marcadas como PAGAS e não poderão ser revertidas.
+        Confirme os valores acima. Após o fechamento, as comissões serão marcadas como PAGAS e não poderão ser revertidas.
       </div>
       </div>
     `;
 
     resumo.innerHTML = html;
     atualizarResumoLiquidoComissao_();
+    window.lucide?.createIcons();
   })
   .catch(err => {
     if (resumoSeqAtual !== resumoComissaoSeq) return;
@@ -5269,18 +5212,19 @@ function carregarHistoricoFechamentos_(forcar) {
               ${montarBadgeResumo_(status, '')}
             </div>
             <div class="ch-values">
-              <div>Comissões: <strong>R$ ${Number(item.totalComissao || 0).toFixed(2)}</strong></div>
-              <div>Valor final: <strong>R$ ${Number(item.valorFinal || 0).toFixed(2)}</strong></div>
-              <div>Crédito: <strong>R$ ${Number(item.ajusteCredito || 0).toFixed(2)}</strong></div>
-              <div>Débito: <strong>R$ ${Number(item.ajusteDebito || 0).toFixed(2)}</strong></div>
+              <div>Comissões: <strong>${CentralResumo.moeda(Number(item.totalComissao || 0))}</strong></div>
+              <div>Valor final: <strong>${CentralResumo.moeda(Number(item.valorFinal || 0))}</strong></div>
+              <div>Crédito: <strong>${CentralResumo.moeda(Number(item.ajusteCredito || 0))}</strong></div>
+              <div>Débito: <strong>${CentralResumo.moeda(Number(item.ajusteDebito || 0))}</strong></div>
             </div>
             <div class="ch-actions">
-              ${linkPdf ? `<a class="ch-btn" href="${escaparAttr_(linkPdf)}" target="_blank" rel="noopener noreferrer">📄 Abrir PDF</a>` : '<span class="muted">PDF indisponível</span>'}
+              ${linkPdf ? `<a class="ch-btn" href="${escaparAttr_(linkPdf)}" target="_blank" rel="noopener noreferrer"><i data-lucide="file-text" aria-hidden="true"></i>Abrir PDF</a>` : '<span class="muted">PDF indisponível</span>'}
               ${!linkPdf && status === 'CONFIRMADO' && item.idFechamento ? `<button type="button" class="ch-btn" data-fechamento="${escaparAttr_(String(item.idFechamento))}" onclick="recuperarPdfFechamentoComissao_(this)">Gerar PDF</button>` : ''}
-              ${linkComprovante ? `<a class="ch-btn" href="${escaparAttr_(linkComprovante)}" target="_blank" rel="noopener noreferrer">🧾 Comprovante do pagamento</a>` : '<span class="muted">Sem comprovante</span>'}
+              ${linkComprovante ? `<a class="ch-btn" href="${escaparAttr_(linkComprovante)}" target="_blank" rel="noopener noreferrer"><i data-lucide="receipt" aria-hidden="true"></i>Comprovante do pagamento</a>` : '<span class="muted">Sem comprovante</span>'}
             </div>
           </article>`;
       }).join('')}</div>`;
+      window.lucide?.createIcons();
     })
     .catch(err => {
       if (String(vendedorSelecionado?.id || '') !== idVendedor || !document.body.contains(box)) return;
@@ -5319,9 +5263,9 @@ function consumirOperationKey(tipo) {
 function montarCampoComprovante_(id, target) {
   return `<div class="proof-picker">
     <input type="file" id="${id}" accept="image/png,image/jpeg,application/pdf" onchange="iniciarUploadComprovante_('${id}', '${target}')">
-    <label id="${id}Escolher" for="${id}" class="btn secondary proof-choose" onclick="return validarContextoComprovante_('${id}')">📎 Anexar comprovante</label>
+    <label id="${id}Escolher" for="${id}" class="btn secondary proof-choose" onclick="return validarContextoComprovante_('${id}')"><i data-lucide="paperclip" aria-hidden="true"></i>Anexar comprovante</label>
     <div id="${id}Item" class="proof-item" hidden>
-      <span id="${id}Icone" class="proof-icon" aria-hidden="true">📄</span>
+      <span id="${id}Icone" class="proof-icon" aria-hidden="true"><i data-lucide="file-text"></i></span>
       <span id="${id}Spinner" class="proof-spinner" aria-hidden="true" hidden></span>
       <span id="${id}Status" class="proof-name" role="status" aria-live="polite"></span>
       <button type="button" id="${id}Visualizar" class="proof-action" onclick="visualizarComprovanteSelecionado_('${id}')" aria-label="Visualizar comprovante">Visualizar</button>
@@ -5611,9 +5555,9 @@ function avaliarValorRecebimento(valorDigitado){
   let aviso = '';
 
   if (v > ultimoResumoFinanceiro.valorTotal) {
-    aviso = '⚠️ O valor informado ultrapassa o valor TOTAL do evento.';
+    aviso = 'O valor informado ultrapassa o valor TOTAL do evento.';
   } else if (v > ultimoResumoFinanceiro.valorPendente) {
-    aviso = '⚠️ O valor informado ultrapassa o valor PENDENTE atual do evento.';
+    aviso = 'O valor informado ultrapassa o valor PENDENTE atual do evento.';
   }
 
   const avisoId = 'avisoValorRecebimento';
@@ -5625,7 +5569,7 @@ function avaliarValorRecebimento(valorDigitado){
       box.id = avisoId;
       box.style.marginTop = '8px';
       box.style.fontSize = '13px';
-      box.style.color = '#facc15';
+      box.style.color = '#8c460b';
       document.getElementById('valor').after(box);
     }
     box.innerText = aviso;
@@ -5654,11 +5598,12 @@ function atualizarPreviewRecebimentoResumo_(){
   const vr = Number(ultimoResumoFinanceiro.valorRecebidoAteAgora ?? ultimoResumoFinanceiro.valorRecebido ?? 0);
   const valorDigitado = parseValorSeguro(document.getElementById('valor')?.value || '', { allowZero: true }) || 0;
   const { recebido: prevRecebido, pendente: prevPendente, excedente: prevExcedente } = calcularPreviasRecebimento_(vt, vr, valorDigitado);
+  const {moeda} = CentralResumo;
   box.innerHTML = valorDigitado > 0
-    ? `<div class="rf-preview-line">Entrada informada: <strong>R$ ${valorDigitado.toFixed(2)}</strong></div>
-       <div class="rf-preview-line">Saldo após lançamento: <strong>R$ ${prevRecebido.toFixed(2)}</strong> recebidos</div>
-       <div class="rf-preview-line">${prevRecebido > vt ? 'Excedente após lançamento' : 'Em aberto após lançamento'}: <strong>R$ ${(prevRecebido > vt ? prevExcedente : prevPendente).toFixed(2)}</strong></div>`
-    : 'Digite um valor para simular impacto no saldo.';
+    ? `<div class="rf-preview-line">Entrada informada <strong>${moeda(valorDigitado)}</strong></div>
+       <div class="rf-preview-line">Total recebido <strong>${moeda(prevRecebido)}</strong></div>
+       <div class="rf-preview-line">${prevRecebido > vt ? 'Excedente' : 'Em aberto'} <strong>${moeda(prevRecebido > vt ? prevExcedente : prevPendente)}</strong></div>`
+    : 'Informe o valor para simular o novo saldo.';
 
   const dataLancamento = String(document.getElementById('data')?.value || '');
   const dup = (resumoRecebimentosRecentes || []).find(r =>
@@ -5674,7 +5619,7 @@ function atualizarPreviewRecebimentoResumo_(){
       const anchor = document.getElementById('resumoRecebimentoPreview');
       if (anchor && anchor.parentNode) anchor.parentNode.insertBefore(risk, anchor.nextSibling);
     }
-    risk.innerHTML = `⚠️ Possível duplicidade: já existe recebimento de R$ ${Number(dup.valor || 0).toFixed(2)} em ${escaparHtml_(String(dup.dataFormatada || '—'))}.`;
+    risk.innerHTML = `Possível duplicidade: já existe recebimento de ${moeda(dup.valor)} em ${escaparHtml_(String(dup.dataFormatada || '—'))}.`;
   } else if (risk) {
     risk.remove();
   }
@@ -5756,10 +5701,10 @@ function renderConfirmacaoRecebimentoNoResumo_(valorLancado) {
     <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap">
       <div>
         <strong>Recebimento registrado com sucesso.</strong>
-        <div class="muted" style="margin-top:4px">Último lançamento: R$ ${valor.toFixed(2)}</div>
+        <div class="muted" style="margin-top:4px">Último lançamento: ${CentralResumo.moeda(valor)}</div>
       </div>
       <div style="display:flex;gap:8px;flex-wrap:wrap">
-        <button type="button" class="btn secondary" onclick="prepararTrocaEventoRecebimento_()">Trocar evento</button>
+        <button type="button" class="btn secondary" onclick="prepararTrocaEventoRecebimento_()"><i data-lucide="arrow-right-left" aria-hidden="true"></i>Trocar evento</button>
       </div>
     </div>
   `;
@@ -5767,6 +5712,7 @@ function renderConfirmacaoRecebimentoNoResumo_(valorLancado) {
   const wrap = resumo.querySelector('.rf-wrap');
   if (wrap) wrap.insertBefore(container, wrap.firstChild);
   else resumo.prepend(container);
+  window.lucide?.createIcons();
 
   const campoValor = document.getElementById('valor');
   if (campoValor) campoValor.focus();
@@ -5851,7 +5797,7 @@ async function garantirVinculoContratanteFinanceiro_(idEvento, origem) {
 
 async function submitRecebimento(){
   if (uploadComprovanteAtivo_) return alert('Aguarde o envio do comprovante.');
-  const btn = event?.target;
+  const btn = event?.currentTarget || event?.target;
   if (lockSubmit) return;
   if(!eventoSelecionado) return alert('Selecione um evento');
   if (eventoSelecionadoCancelado) {
@@ -5929,7 +5875,7 @@ async function submitRecebimento(){
 
 async function executarFechamentoV2(){
   if (uploadComprovanteAtivo_) return alert('Aguarde o envio do comprovante.');
-  const btn = event?.target;
+  const btn = event?.currentTarget || event?.target;
   if (lockSubmit) return;
   if(!vendedorSelecionado) return alert('Selecione um vendedor');
 
