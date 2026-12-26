@@ -70,7 +70,7 @@ window.DespesasBanda = (() => {
   function formulario(titulo, campos, acao, enviar) {
     const dialog = document.createElement('dialog');
     dialog.className = 'db-area db-dialog';
-    dialog.innerHTML = `<form><h3>${titulo}</h3>${campos}<p role="alert"></p>
+    dialog.innerHTML = `<form><h3 class="cf-titulo"><i data-lucide="wallet" aria-hidden="true"></i>${titulo}</h3>${campos}<p role="alert"></p>
       <div class="db-topo"><button type="button">Voltar</button><button class="db-primario" type="submit">${acao}</button></div></form>`;
     document.body.append(dialog);
     const formulario = dialog.querySelector('form');
@@ -104,12 +104,13 @@ window.DespesasBanda = (() => {
       }
     };
     dialog.showModal();
+    window.lucide?.createIcons();
     return formulario.elements;
   }
 
   function abrir(form,resumo) {
     form.innerHTML = `<div class="db-area">
-      <div class="db-topo"><h3>Despesas da Banda</h3><button class="db-primario" disabled>+ Nova despesa</button></div>
+      <div class="db-topo"><h3 class="cf-titulo"><i data-lucide="wallet" aria-hidden="true"></i>Despesas da Banda</h3><button class="db-primario" disabled><i data-lucide="plus" aria-hidden="true"></i>Nova despesa</button></div>
       <div class="db-filtros"><label>Vencimento<input type="month" min="1900-01" max="2099-12" value="${hoje().slice(0,7)}"></label>
       <label>Situação<select><option value="abertas" selected>Em aberto</option><option value="todas">Todas</option>
       <option value="pagas">Pagas</option><option value="vencidas">Vencidas</option></select></label></div>
@@ -182,9 +183,10 @@ window.DespesasBanda = (() => {
       const pagos = todos.filter(i => i.pagamento);
       const abertos = todos.filter(i => !i.pagamento);
       const vencidos = abertos.filter(i => i.vencimento < resposta.hoje);
-      resumo.innerHTML = `<div class="db-area"><h4>Vencimentos de ${data(mes.value)}</h4>
+      resumo.innerHTML = `<div class="db-area"><h4 class="cf-titulo"><i data-lucide="calendar-days" aria-hidden="true"></i>Vencimentos de ${data(mes.value)}</h4>
         ${indicadores([['Total previsto',total(todos)],['Pago',total(pagos)],['Em aberto',total(abertos)],['Vencido',total(vencidos)]])}
         ${categorias(pagos)}</div>`;
+      window.lucide?.createIcons();
       const itens = {todas:todos, abertas:abertos, pagas:pagos, vencidas:vencidos}[situacao.value];
       lista.textContent = itens.length ? '' : situacao.value === 'abertas'
         ? 'Nenhuma parcela em aberto neste mês. Use Pagas ou Todas para ver os lançamentos registrados.'
