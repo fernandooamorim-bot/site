@@ -184,7 +184,9 @@ function auditoriaAgendaResumo_(eventoDados, movimentosDados) {
   if (recebido > valorContrato + 0.01) alertas.push('Recebido acima do contrato');
   if (dataEvento && dataEvento < hoje && pendenteReceber > 0) alertas.push(recebido > 0 ? 'Evento realizado com recebimento parcial' : 'Evento realizado sem recebimento');
   if (mov.comissaoPaga > comissaoSnapshot + 0.01 || mov.comissaoGerada > comissaoSnapshot + 0.01) alertas.push('Comissão acima do snapshot previsto');
-  if (bvSnapshot > 0 && mov.bvPago < bvSnapshot) alertas.push('BV pendente');
+  if (bvSnapshot > 0 && mov.bvPago < bvSnapshot) {
+    alertas.push(recebido <= 0 ? 'BV aguardando recebimento · Não pagar' : 'BV pendente');
+  }
   if (nfSnapshot > 0 && mov.nfPaga < nfSnapshot) alertas.push('NF pendente');
   if (dataEvento && dataEvento < hoje && folhaConhecida <= 0) alertas.push('Folha ainda não registrada');
   if (mov.outrosPagos > 0) alertas.push('Há outras saídas processadas no evento');

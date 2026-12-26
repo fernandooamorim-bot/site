@@ -1085,6 +1085,11 @@ if (action === 'obterPrecificadorShowFormulario' || action === 'simularPrecifica
   let codigo = 'ERRO_INTERNO';
   let mensagem = 'Ocorreu um erro inesperado.';
 
+  if (/^(BV_(SEM_RECEBIMENTO|JUSTIFICATIVA|RECEBIMENTO_ALTERADO)|ORDEM_BV_INCONSISTENTE):/.test(msg)) {
+    codigo = msg.split(':')[0];
+    mensagem = msg.slice(msg.indexOf(':') + 1).trim();
+  }
+
   if (msg.startsWith('FORBIDDEN_ACTION')) {
     codigo = 'SEM_PERMISSAO';
     mensagem = 'Você não tem permissão para executar esta ação.';
