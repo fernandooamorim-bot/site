@@ -859,9 +859,9 @@
         const dataFim = document.getElementById('dataFim').value || state.periodo.dataFim;
         const incluirLinksCalendario = !!document.getElementById('chkLinksCalendario')?.checked;
         const lembreteCalendarioMinutos = incluirLinksCalendario ? '180' : '';
-        const baseUrlCalendario = (window.location && window.location.origin)
-          ? window.location.origin
-          : '';
+        const acessoLegado = /^(www\.)?fernandoamorim\.com\.br$/i.test(location.hostname) &&
+          location.pathname.startsWith('/sistemas/agenda/');
+        const baseUrlCalendario = acessoLegado ? 'https://agenda.fernandoamorim.com.br' : location.origin;
 
         if (!dataInicio || !dataFim) {
           mostrarStatus('Defina um período válido antes de gerar o texto.', 'err');
