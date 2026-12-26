@@ -89,6 +89,10 @@
   margin-top: 6px;
 }
 :is(#formEvento, #formEdicao) [data-erro-edicao] {
-  border-color: #b42318;
-  box-shadow: 0 0 0 2px #f7d4d1;
+  border-color: #b42318 !important;
+  box-shadow: 0 0 0 2px #f7d4d1 !important;
+}
+
+#formEdicao .erro-campo-edicao ~ .helper-warning {
+  display: none;
 }

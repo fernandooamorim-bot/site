@@ -3,7 +3,7 @@
 <head>
  <script src="https://accounts.google.com/gsi/client" async defer></script>
 <script src="duracoes-agenda.js?v=1"></script>
-<script src="edicao-validacao.js?v=3"></script>
+<script src="edicao-validacao.js?v=4"></script>
 <script src="auth.js"></script>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
@@ -1801,7 +1801,7 @@
       document.documentElement.classList.add('edicao-direta-pendente');
     }
   </script>
-  <link rel="stylesheet" href="evento-financeiro.css?v=3">
+  <link rel="stylesheet" href="evento-financeiro.css?v=4">
   <script src="evento-financeiro.js?v=3"></script>
 </head>
 <body>
@@ -5601,6 +5601,9 @@ function formatarValorResumoAlteracao_(campo, valor, origem) {
         faltantes.push({id:'tipoEvento', mensagem:'Selecione o tipo do compromisso.'});
       }
       if (evento) {
+        if (!modoConversaoReserva && !dados.tipoEvento && eventoOriginal.tipoEvento) {
+          faltantes.push({id:'tipoEvento', mensagem:'Selecione o tipo de evento.'});
+        }
         if (document.getElementById('eventoMultiDias').checked && !dados.dataFim) {
           faltantes.push({id:'dataFim', mensagem:'Informe a data final do evento.'});
         }

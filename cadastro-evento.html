@@ -1220,8 +1220,8 @@
   </style>
   <link rel="stylesheet" href="header-profile.css?v=20260728c"/>
   <script src="header-profile.js?v=20260728c" defer></script>
-  <link rel="stylesheet" href="evento-financeiro.css?v=3">
-  <script src="edicao-validacao.js?v=3"></script>
+  <link rel="stylesheet" href="evento-financeiro.css?v=4">
+  <script src="edicao-validacao.js?v=4"></script>
   <script src="evento-financeiro.js?v=3"></script>
 </head>
 <body>
@@ -3283,7 +3283,7 @@ window.onload = function () {
         const outro = campo('motivo' + nome + 'Outro');
         if (!outro.value.trim()) faltantes.push({id:outro.id, mensagem:'Descreva o motivo.'});
       }
-      if (campo('dataFim').value && campo('dataFim').value < campo('dataEvento').value) {
+      if (campo('dataFim').getClientRects().length && campo('dataFim').value && campo('dataFim').value < campo('dataEvento').value) {
         faltantes.push({id:'dataFim', mensagem:'A data final deve ser igual ou posterior à inicial.'});
       }
       if (tipo !== 'Evento') return {faltantes};
@@ -3577,24 +3577,36 @@ if ((tipoRegistro === 'Evento' || tipoRegistro === 'Reunião' || tipoRegistro ==
     function cadastrarCerimonialistaAutomatico(nome, callback) {
       Auth.apiCall('cadastrarCerimonialistaRapido', { nome })
         .then(r => {
-          if (r.sucesso) callback(r.id);
-          else EdicaoValidacao.falha('Tente novamente.', 'cadastrar cerimonialista');
+          if (r?.sucesso) return callback(r.id);
+          throw new Error(r?.mensagem || 'Tente novamente.');
+        })
+        .catch(erro => {
+          fecharLoading();
+          EdicaoValidacao.falha(erro.message, 'cadastrar cerimonialista');
         });
     }
     
     function cadastrarContratanteAutomatico(nome, callback) {
       Auth.apiCall('cadastrarContratanteRapido', { nome: nome })
         .then(r => {
-          if (r.sucesso) callback(r.id);
-          else EdicaoValidacao.falha('Tente novamente.', 'cadastrar contratante');
+          if (r?.sucesso) return callback(r.id);
+          throw new Error(r?.mensagem || 'Tente novamente.');
+        })
+        .catch(erro => {
+          fecharLoading();
+          EdicaoValidacao.falha(erro.message, 'cadastrar contratante');
         });
     }
     
     function cadastrarEnderecoAutomatico(nome, callback) {
       Auth.apiCall('cadastrarEnderecoRapido', { nomeLocal: nome })
         .then(r => {
-          if (r.sucesso) callback(r.id);
-          else EdicaoValidacao.falha('Tente novamente.', 'cadastrar local');
+          if (r?.sucesso) return callback(r.id);
+          throw new Error(r?.mensagem || 'Tente novamente.');
+        })
+        .catch(erro => {
+          fecharLoading();
+          EdicaoValidacao.falha(erro.message, 'cadastrar local');
         });
     }
     
@@ -3656,7 +3668,7 @@ if ((tipoRegistro === 'Evento' || tipoRegistro === 'Reunião' || tipoRegistro ==
         })
         .catch(err => {
           fecharLoading();
-          EdicaoValidacao.falha(err?.message || err);
+          EdicaoValidacao.falha('Confira a conexão e tente novamente.');
         });
     }
     

@@ -118,7 +118,10 @@ window.EdicaoValidacao = (() => {
     const aviso = document.getElementById('erroSalvamento');
     const titulo = document.createElement('strong');
     titulo.textContent = 'Não foi possível ' + acao + '. Seus dados continuam preenchidos.';
-    aviso.replaceChildren(titulo, motivo || 'Tente novamente.');
+    const detalhe = motivo && !/failed to fetch|network error|load failed|timeout/i.test(motivo)
+      ? motivo
+      : 'Confira a conexão e tente novamente.';
+    aviso.replaceChildren(titulo, detalhe);
     aviso.scrollIntoView({block:'center', behavior:'instant'});
   }
 
