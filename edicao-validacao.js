@@ -20,67 +20,106 @@ window.EdicaoValidacao = (() => {
     return faltantes;
   }
 
+  let acompanhar;
+
   function limpar() {
-    document.querySelectorAll('[data-erro-edicao]').forEach(campo => {
-      campo.removeAttribute('data-erro-edicao');
-      campo.removeAttribute('aria-invalid');
-      campo.removeAttribute('aria-describedby');
-    });
-    document.querySelectorAll('.erro-campo-edicao').forEach(el => el.remove());
-    document.getElementById('pendenciasEdicao').replaceChildren();
+    acompanhar?.abort();
+    acompanhar = null;
+    document.querySelectorAll('[data-erro-edicao]').forEach(campo => resolver(campo.id));
+    document.getElementById('erroSalvamento').replaceChildren();
+  }
+
+  function atualizarResumo() {
+    const resumo = document.getElementById('pendenciasEdicao');
+    const quantidade = resumo.querySelectorAll('button').length;
+    if (!quantidade) {
+      resumo.replaceChildren();
+      acompanhar?.abort();
+      return;
+    }
+    resumo.querySelector('strong').textContent = quantidade === 1
+      ? '1 campo precisa de atenção'
+      : quantidade + ' campos precisam de atenção';
   }
 
   function resolver(id) {
     const campo = document.getElementById(id);
     if (!campo?.hasAttribute('data-erro-edicao')) return;
+    const descricao = campo.dataset.erroEdicao;
     campo.removeAttribute('data-erro-edicao');
     campo.removeAttribute('aria-invalid');
-    campo.removeAttribute('aria-describedby');
+    if (descricao) campo.setAttribute('aria-describedby', descricao);
+    else campo.removeAttribute('aria-describedby');
     document.getElementById('erro-' + id)?.remove();
-    const resumo = document.getElementById('pendenciasEdicao');
-    resumo.querySelector('[data-campo="' + id + '"]')?.remove();
-    if (!resumo.querySelector('button')) resumo.replaceChildren();
+    document.querySelector('#pendenciasEdicao [data-campo="' + id + '"]')?.remove();
+    atualizarResumo();
   }
 
-  function exibir(faltantes) {
+  function focar(campo) {
+    campo.focus({preventScroll:true});
+    const viewport = window.visualViewport;
+    const posicionar = () => {
+      const aviso = document.getElementById('erro-' + campo.id);
+      if (!aviso || document.activeElement !== campo) return;
+      const centro = (campo.getBoundingClientRect().top + aviso.getBoundingClientRect().bottom) / 2;
+      const alvo = (viewport?.offsetTop || 0) + (viewport?.height || window.innerHeight) / 2;
+      window.scrollBy({top:centro - alvo, behavior:'instant'});
+    };
+    posicionar();
+    // O teclado virtual pode reduzir a área visível depois do foco.
+    if (viewport) {
+      viewport.addEventListener('resize', posicionar, {signal:acompanhar.signal});
+      campo.addEventListener('blur', () => viewport.removeEventListener('resize', posicionar), {once:true});
+    }
+  }
+
+  function exibir(faltantes, coletar) {
     limpar();
     if (!faltantes.length) return true;
     const resumo = document.getElementById('pendenciasEdicao');
-    const titulo = document.createElement('strong');
-    titulo.textContent = 'Confira os campos antes de continuar';
-    resumo.append(titulo);
-    const focar = campo => {
-      campo.focus({preventScroll:true});
-      campo.scrollIntoView({block:'center',behavior:'instant'});
-    };
+    resumo.append(document.createElement('strong'));
+    acompanhar = new AbortController();
     for (const {id, mensagem} of faltantes) {
       const campo = document.getElementById(id);
       const aviso = document.createElement('span');
       aviso.className = 'erro-campo-edicao';
       aviso.id = 'erro-' + id;
       aviso.textContent = mensagem;
-      campo.setAttribute('data-erro-edicao','');
+      const descricao = campo.getAttribute('aria-describedby') || '';
+      campo.dataset.erroEdicao = descricao;
       campo.setAttribute('aria-invalid','true');
-      campo.setAttribute('aria-describedby',aviso.id);
-      campo.after(aviso);
+      campo.setAttribute('aria-describedby', [descricao, aviso.id].filter(Boolean).join(' '));
+      const grupo = campo.closest('.hybrid-field') || campo;
+      grupo.after(aviso);
       const botao = document.createElement('button');
       botao.type = 'button';
       botao.textContent = mensagem;
       botao.onclick = () => focar(campo);
-      resumo.append(botao);
       botao.dataset.campo = id;
-      if (!['nomeContratante','nomeLocal'].includes(id)) {
-        campo.addEventListener('change', () => {
-          if (!aviso.isConnected || !campo.value) return;
-          if (id === 'duracao' && !(Number(campo.value) > 0)) return;
-          if (id === 'valorTotal' && !(parseNumeroFinanceiroEdicao_(campo.value, {allowZero:false,decimals:2}) > 0)) return;
-          if (id === 'dataFim' && campo.value < document.getElementById('dataEvento').value) return;
-          resolver(id);
-        }, {once:true});
+      resumo.append(botao);
+    }
+    atualizarResumo();
+    const revisar = () => {
+      const atuais = new Set(coletar().map(item => item.id));
+      for (const botao of resumo.querySelectorAll('button')) {
+        if (!atuais.has(botao.dataset.campo)) resolver(botao.dataset.campo);
       }
+    };
+    const formulario = resumo.closest('form, #formEdicao');
+    for (const evento of ['input','change']) {
+      formulario.addEventListener(evento, revisar, {signal:acompanhar.signal});
     }
     focar(document.getElementById(faltantes[0].id));
     return false;
+  }
+
+  function falha(motivo, acao = 'salvar') {
+    limpar();
+    const aviso = document.getElementById('erroSalvamento');
+    const titulo = document.createElement('strong');
+    titulo.textContent = 'Não foi possível ' + acao + '. Seus dados continuam preenchidos.';
+    aviso.replaceChildren(titulo, motivo || 'Tente novamente.');
+    aviso.scrollIntoView({block:'center', behavior:'instant'});
   }
 
   function conferirImpacto(resultado) {
@@ -93,5 +132,5 @@ window.EdicaoValidacao = (() => {
     return resultado;
   }
 
-  return { pendencias, exibir, limpar, resolver, conferirImpacto };
+  return { pendencias, exibir, limpar, resolver, falha, conferirImpacto };
 })();

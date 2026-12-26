@@ -14,22 +14,7 @@ window.EventoFinanceiro = (() => {
     const obrigatorio = !parceiro.disabled && Number(campo.value.replace(/[^0-9]/g, '')) > 0;
     parceiro.setAttribute('aria-required', String(obrigatorio));
     document.getElementById('regraBV').hidden = !obrigatorio;
-    if (!obrigatorio || parceiro.value) {
-      parceiro.removeAttribute('aria-invalid');
-      if (campo.getAttribute('aria-invalid') !== 'true') document.getElementById('avisoBV')?.replaceChildren();
-      window.EdicaoValidacao?.resolver('idBV');
-    }
-  }
-
-  function validarCadastro(valor) {
-    const erro = pendencia(valor);
-    if (!erro) return true;
-    const campo = document.getElementById(erro.id);
-    document.getElementById('avisoBV').textContent = erro.mensagem;
-    campo.setAttribute('aria-invalid', 'true');
-    campo.focus({preventScroll:true});
-    campo.scrollIntoView({block:'center'});
-    return false;
+    if (!obrigatorio || parceiro.value) window.EdicaoValidacao?.resolver('idBV');
   }
 
   function atualizarNF(percentual) {
@@ -41,11 +26,7 @@ window.EventoFinanceiro = (() => {
 
   document.addEventListener('DOMContentLoaded', () => {
     const valor = document.getElementById('valorBV');
-    valor.addEventListener('input', () => {
-      valor.removeAttribute('aria-invalid');
-      document.getElementById('avisoBV')?.replaceChildren();
-      atualizar();
-    });
+    valor.addEventListener('input', atualizar);
     valor.addEventListener('change', atualizar);
     document.getElementById('idBV').addEventListener('change', atualizar);
     atualizar();
@@ -66,5 +47,5 @@ window.EventoFinanceiro = (() => {
     </table>`;
   }
 
-  return { pendencia, atualizar, validarCadastro, atualizarNF, resumoImpacto };
+  return { pendencia, atualizar, atualizarNF, resumoImpacto };
 })();

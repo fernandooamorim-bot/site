@@ -1220,8 +1220,9 @@
   </style>
   <link rel="stylesheet" href="header-profile.css?v=20260728c"/>
   <script src="header-profile.js?v=20260728c" defer></script>
-  <link rel="stylesheet" href="evento-financeiro.css?v=2">
-  <script src="evento-financeiro.js?v=2"></script>
+  <link rel="stylesheet" href="evento-financeiro.css?v=3">
+  <script src="edicao-validacao.js?v=3"></script>
+  <script src="evento-financeiro.js?v=3"></script>
 </head>
 <body>
   <!-- Global Header -->
@@ -1260,7 +1261,7 @@
     <div id="alertContainer" class="alert-global-container"></div>
     
     <div class="form-container">
-      <form id="formEvento" onsubmit="return false;">
+      <form id="formEvento" novalidate onsubmit="salvarEvento(); return false;">
         <!-- SEÇÃO: TIPO DE REGISTRO -->
         <div class="form-section">
           <div class="section-title">
@@ -1495,19 +1496,18 @@
           
           <div class="form-group">
             <label for="valorBV">Valor BV (R$)</label>
-            <input type="text" id="valorBV" inputmode="decimal" autocomplete="off" placeholder="0,00" aria-describedby="avisoBV">
+            <input type="text" id="valorBV" inputmode="decimal" autocomplete="off" placeholder="0,00">
           </div>
           <div class="form-group bv-cadastro">
             <label for="idBV">Parceiro BV <span id="regraBV" hidden>Obrigatório</span></label>
             <div class="hybrid-field">
-              <select id="idBV" aria-describedby="avisoBV">
+              <select id="idBV">
                 <option value="">Sem parceiro BV</option>
               </select>
               <button type="button" class="add-new-btn" onclick="abrirModalParceiroBV()">
                 <i data-lucide="plus" aria-hidden="true"></i> Novo
               </button>
             </div>
-            <span id="avisoBV" role="alert"></span>
           </div>
           <label for="temNF" class="nf-evento">
             <input type="checkbox" id="temNF">
@@ -1544,11 +1544,13 @@
         </div>
         
         <!-- AÇÕES -->
+        <div id="pendenciasEdicao" role="alert"></div>
+        <div id="erroSalvamento" role="alert"></div>
         <div class="actions">
           <button type="button" class="btn btn-secondary" onclick="window.location.href='index.html?menu=1'">
             Cancelar
           </button>
-          <button type="submit" class="btn btn-primary" onclick="salvarEvento()">
+          <button type="submit" class="btn btn-primary">
             💾 Salvar
           </button>
         </div>
@@ -2103,6 +2105,7 @@ window.onload = function () {
     
     // Alternar tipo de registro
     function alterarTipoRegistro() {
+      EdicaoValidacao.limpar();
       const tipo = document.getElementById('tipoRegistro').value;
       const indicator = document.getElementById('tipoIndicator');
       sincronizarTipoRegistroChips(tipo);
@@ -3251,14 +3254,59 @@ window.onload = function () {
     }
     
     // Salvar evento
+    function validarCadastroEvento_() {
+      const campo = id => document.getElementById(id);
+      const tipo = campo('tipoRegistro').value;
+      const mensagens = {
+        nomeEvento: 'Informe o nome ou assunto do registro.',
+        tipoEvento: 'Selecione o tipo de evento.',
+        dataEvento: 'Informe a data.',
+        horaInicio: 'Informe o horário de início.',
+        duracao: 'Selecione a duração.',
+        contratanteNome: 'Informe o contratante.',
+        localNome: 'Informe o local.',
+        idVendedor: 'Selecione o vendedor.',
+        motivo: 'Informe o motivo.',
+        motivoReuniaoPreset: 'Selecione o motivo da reunião.',
+        motivoReservaPreset: 'Selecione o status da reserva.'
+      };
+      const faltantes = [];
+      for (const el of campo('formEvento').elements) {
+        if (!el.willValidate || el.id === 'valorTotal') continue;
+        if (!el.validity.valid || (el.required && !el.value.trim())) {
+          faltantes.push({id:el.id, mensagem:mensagens[el.id] || el.validationMessage});
+        }
+      }
+      for (const nome of ['Reserva','Reuniao']) {
+        const preset = campo('motivo' + nome + 'Preset');
+        if (!preset.required || preset.value !== '__OUTRO__') continue;
+        const outro = campo('motivo' + nome + 'Outro');
+        if (!outro.value.trim()) faltantes.push({id:outro.id, mensagem:'Descreva o motivo.'});
+      }
+      if (campo('dataFim').value && campo('dataFim').value < campo('dataEvento').value) {
+        faltantes.push({id:'dataFim', mensagem:'A data final deve ser igual ou posterior à inicial.'});
+      }
+      if (tipo !== 'Evento') return {faltantes};
+
+      const valorTotal = parseNumeroFinanceiro(campo('valorTotal').value, {allowZero:false, decimals:2});
+      const valorBV = parseNumeroFinanceiro(campo('valorBV').value, {allowZero:true, decimals:2});
+      const comissaoTipo = campo('comissaoTipo').value;
+      const manual = ['Fixo','Percentual'].includes(comissaoTipo);
+      const comissaoValor = manual ? parseNumeroFinanceiro(campo('comissaoValor').value, {allowZero:true, decimals:2}) : null;
+      if (!(valorTotal > 0)) faltantes.push({id:'valorTotal', mensagem:'Informe o valor total maior que zero.'});
+      if (manual && comissaoValor === null) {
+        faltantes.push({id:'comissaoValor', mensagem:'Informe o valor ou percentual da comissão.'});
+      }
+      const erroBV = EventoFinanceiro.pendencia(valorBV);
+      if (erroBV) faltantes.push(erroBV);
+      return {faltantes, valorTotal, valorBV, comissaoTipo, comissaoValor};
+    }
+
     function salvarEvento() {
       sincronizarMotivoReuniaoCadastro_();
       sincronizarMotivoReservaCadastro_();
-      const form = document.getElementById('formEvento');
-      if (!form.checkValidity()) {
-        form.reportValidity();
-        return;
-      }
+      const validacao = validarCadastroEvento_();
+      if (!EdicaoValidacao.exibir(validacao.faltantes, () => validarCadastroEvento_().faltantes)) return;
       const tipoRegistro = document.getElementById('tipoRegistro').value;
       const dataEventoSelecionada = document.getElementById('dataEvento').value;
       const assinaturaDataPassada = `${tipoRegistro}|${dataEventoSelecionada}`;
@@ -3283,11 +3331,6 @@ window.onload = function () {
         confirmarDataPassada: !!infoDataPassada && confirmacaoDataPassadaCadastro === assinaturaDataPassada
       };
       dados.nomeEvento = document.getElementById('nomeEvento').value.trim();
-      if (!dados.nomeEvento) {
-        mostrarAlertaGlobal('Informe o nome ou assunto do registro.', 'error');
-        document.getElementById('nomeEvento').focus();
-        return;
-      }
       /* ───── Resolução automática de IDs por nome digitado ───── */
 
 // CONTRATANTE (Evento, Reunião ou Reserva)
@@ -3339,46 +3382,16 @@ if ((tipoRegistro === 'Evento' || tipoRegistro === 'Reunião' || tipoRegistro ==
 }
       // EVENTO
       if (tipoRegistro === 'Evento') {
-        const valorTotalParsed = parseNumeroFinanceiro(document.getElementById('valorTotal').value, {
-          allowNegative: false,
-          allowZero: false,
-          decimals: 2
-        });
-        if (!(valorTotalParsed > 0)) {
-          mostrarAlertaGlobal('Informe um Valor Total válido (ex: 15000 ou 15.000,00).', 'error');
-          return;
-        }
-
-        const valorBVParsed = parseNumeroFinanceiro(document.getElementById('valorBV').value, {
-          allowNegative: false,
-          allowZero: true,
-          decimals: 2
-        });
-
-        if (!EventoFinanceiro.validarCadastro(valorBVParsed)) return;
-        const tipoComissao = document.getElementById('comissaoTipo').value;
-        let comissaoValorParsed = null;
-        if (tipoComissao === 'Fixo' || tipoComissao === 'Percentual') {
-          comissaoValorParsed = parseNumeroFinanceiro(document.getElementById('comissaoValor').value, {
-            allowNegative: false,
-            allowZero: true,
-            decimals: 2
-          });
-          if (comissaoValorParsed === null) {
-            mostrarAlertaGlobal('Informe um Valor/Percentual de comissão válido.', 'error');
-            return;
-          }
-        }
-
+        const {valorTotal, valorBV, comissaoTipo, comissaoValor} = validacao;
         dados.tipoEvento = document.getElementById('tipoEvento').value;
         dados.projeto = document.getElementById('projeto').value;
         dados.idCerimonialista = document.getElementById('idCerimonialista').value || null;
-        dados.valorTotal = valorTotalParsed;
+        dados.valorTotal = valorTotal;
         dados.idVendedor = document.getElementById('idVendedor').value;
-        dados.comissaoTipo = tipoComissao;
-        dados.comissaoValor = comissaoValorParsed;
-        dados.idBV = valorBVParsed > 0 ? document.getElementById('idBV').value : null;
-        dados.valorBV = valorBVParsed || 0;
+        dados.comissaoTipo = comissaoTipo;
+        dados.comissaoValor = comissaoValor;
+        dados.idBV = valorBV > 0 ? document.getElementById('idBV').value : null;
+        dados.valorBV = valorBV || 0;
         dados.temNF = document.getElementById('temNF').checked;
         dados.look = '';
         dados.somResponsavel = '';
@@ -3401,10 +3414,6 @@ if ((tipoRegistro === 'Evento' || tipoRegistro === 'Reunião' || tipoRegistro ==
         dados.observacoes = document.getElementById('observacoes').value;
         dados.idContratante = null;
         dados.nomeContratanteDigitado = '';
-        if (!dados.tipoEvento || !dados.nomeEvento || !dados.horaInicio || !dados.duracao) {
-          mostrarAlertaGlobal('Preencha tipo, nome, horário e duração do compromisso.', 'error');
-          return;
-        }
       }
       // REUNIÃO ou BLOQUEIO
       else {
@@ -3416,14 +3425,6 @@ if ((tipoRegistro === 'Evento' || tipoRegistro === 'Reunião' || tipoRegistro ==
         dados.motivo = document.getElementById('motivo').value;
         dados.observacoes = document.getElementById('observacoes').value;
       }
-      if (tipoRegistro === 'Reserva') {
-        const motivoReserva = (document.getElementById('motivo').value || '').trim();
-        if (!motivoReserva) {
-          mostrarAlertaGlobal('Para Reserva, preencha o campo "Motivo/Status da Reserva".', 'error');
-          return;
-        }
-      }
-
       // ───── Validação profissional: CONTRATANTE ─────
       if (tipoRegistro === 'Evento' &&
           campoDigitadoSemId('contratanteNome', 'idContratante')) {
@@ -3577,7 +3578,7 @@ if ((tipoRegistro === 'Evento' || tipoRegistro === 'Reunião' || tipoRegistro ==
       Auth.apiCall('cadastrarCerimonialistaRapido', { nome })
         .then(r => {
           if (r.sucesso) callback(r.id);
-          else mostrarAlertaGlobal('Erro ao cadastrar cerimonialista.', 'error');
+          else EdicaoValidacao.falha('Tente novamente.', 'cadastrar cerimonialista');
         });
     }
     
@@ -3585,7 +3586,7 @@ if ((tipoRegistro === 'Evento' || tipoRegistro === 'Reunião' || tipoRegistro ==
       Auth.apiCall('cadastrarContratanteRapido', { nome: nome })
         .then(r => {
           if (r.sucesso) callback(r.id);
-          else mostrarAlertaGlobal('Erro ao cadastrar contratante.', 'error');
+          else EdicaoValidacao.falha('Tente novamente.', 'cadastrar contratante');
         });
     }
     
@@ -3593,7 +3594,7 @@ if ((tipoRegistro === 'Evento' || tipoRegistro === 'Reunião' || tipoRegistro ==
       Auth.apiCall('cadastrarEnderecoRapido', { nomeLocal: nome })
         .then(r => {
           if (r.sucesso) callback(r.id);
-          else mostrarAlertaGlobal('Erro ao cadastrar local.', 'error');
+          else EdicaoValidacao.falha('Tente novamente.', 'cadastrar local');
         });
     }
     
@@ -3650,12 +3651,12 @@ if ((tipoRegistro === 'Evento' || tipoRegistro === 'Reunião' || tipoRegistro ==
             });
           } else {
             fecharLoading();
-            mostrarAlertaGlobal(resultado.mensagem || 'Erro ao salvar o registro.', 'error');
+            EdicaoValidacao.falha(resultado?.mensagem);
           }
         })
         .catch(err => {
           fecharLoading();
-          mostrarAlertaGlobal('Erro: ' + (err?.message || err), 'error');
+          EdicaoValidacao.falha(err?.message || err);
         });
     }
     

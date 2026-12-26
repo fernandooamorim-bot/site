@@ -3,7 +3,7 @@
 <head>
  <script src="https://accounts.google.com/gsi/client" async defer></script>
 <script src="duracoes-agenda.js?v=1"></script>
-<script src="edicao-validacao.js?v=2"></script>
+<script src="edicao-validacao.js?v=3"></script>
 <script src="auth.js"></script>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
@@ -1209,16 +1209,6 @@
     }
 
     #alertContainer { scroll-margin-top: 84px; }
-    #pendenciasEdicao:not(:empty) {
-      display:grid; gap:6px; padding:14px; background:#fff4f2; color:#8a251e;
-      border:1px solid #f1c2bd; border-radius:12px; margin-bottom:14px;
-    }
-    #pendenciasEdicao button {
-      text-align:left; color:inherit; background:transparent; border:0;
-      text-decoration:underline; padding:6px 0; min-height:38px; cursor:pointer;
-    }
-    .erro-campo-edicao { color:#9b241f; font-size:14px; display:block; margin-top:6px; }
-    #formEdicao [data-erro-edicao] { border-color:#b42318; scroll-margin-top:95px; }
     #formEdicao .actions { flex-wrap:wrap; }
     @media(max-width:600px) {
       #formEdicao .actions .btn { flex:1 1 100%; min-height:46px; }
@@ -1811,8 +1801,8 @@
       document.documentElement.classList.add('edicao-direta-pendente');
     }
   </script>
-  <link rel="stylesheet" href="evento-financeiro.css?v=2">
-  <script src="evento-financeiro.js?v=2"></script>
+  <link rel="stylesheet" href="evento-financeiro.css?v=3">
+  <script src="evento-financeiro.js?v=3"></script>
 </head>
 <body>
   <!-- Global Header -->
@@ -2288,6 +2278,7 @@
       
       <!-- AÇÕES -->
       <div id="pendenciasEdicao" role="alert"></div>
+      <div id="erroSalvamento" role="alert"></div>
       <div class="actions">
         <button class="btn btn-secondary" onclick="voltarParaBusca()">Voltar para Busca</button>
         <button class="btn btn-danger" onclick="pedirCancelamentoRegistro()">Cancelar Registro</button>
@@ -5271,20 +5262,6 @@ function formatarValorResumoAlteracao_(campo, valor, origem) {
         return;
       }
       const dadosAtual = coletarDadosFormulario();
-      const tipoAtual = String(eventoOriginal?.tipoRegistro || '').trim();
-      if (tipoAtual === 'Compromisso') {
-        const faltantes = [];
-        if (!String(dadosAtual.tipoEvento || '').trim()) faltantes.push('tipo do compromisso');
-        const exigeTituloNovo = !!String(eventoOriginal?.nomeEventoProprio || '').trim();
-        if (exigeTituloNovo && !String(dadosAtual.nomeEvento || '').trim()) faltantes.push('nome do compromisso');
-        if (!String(dadosAtual.dataEvento || '').trim()) faltantes.push('data');
-        if (!String(dadosAtual.horaInicio || '').trim()) faltantes.push('horário');
-        if (!(Number(dadosAtual.duracao) > 0)) faltantes.push('duração');
-        if (faltantes.length) {
-          mostrarAlerta('Preencha: ' + faltantes.join(', ') + '.', 'error');
-          return;
-        }
-      }
       if (!validarCamposEdicao_(dadosAtual)) return;
       const alteracoes = detectarAlteracoes();
       if (modoConversaoReserva) alteracoes.unshift({campo:'Tipo de registro', valorAntigo:'Reserva', valorNovo:'Evento'});
@@ -5333,7 +5310,7 @@ function formatarValorResumoAlteracao_(campo, valor, origem) {
         mostrarResumoValidacoes(resultado);
         abrirModal();
       } catch (erro) {
-        mostrarAlerta('Erro: ' + (erro?.message || erro), 'error');
+        EdicaoValidacao.falha(erro?.message || erro, 'gerar o resumo');
       } finally {
         esconderLoadingGlobal();
         travarAcoes(false);
@@ -5610,33 +5587,44 @@ function formatarValorResumoAlteracao_(campo, valor, origem) {
       };
     }
 
-    function validarCamposEdicao_(dados) {
-      document.getElementById('alertContainer').replaceChildren();
-      if (registroEhEvento()) {
-        const faltantes = EdicaoValidacao.pendencias(dados, modoConversaoReserva);
-        const erroBV = EventoFinanceiro.pendencia(dados.valorBV);
-        if (erroBV) faltantes.push(erroBV);
-        if (modoConversaoReserva && !document.getElementById('idVendedor').options.length) {
-          mostrarAlerta('Não foi possível carregar os vendedores. Recarregue a edição antes de continuar.', 'error');
-          return false;
-        }
+    function pendenciasEdicao_(dados) {
+      const tipo = eventoOriginal?.tipoRegistro;
+      const evento = registroEhEvento();
+      const faltantes = evento || tipo === 'Compromisso'
+        ? EdicaoValidacao.pendencias(dados, modoConversaoReserva)
+        : [];
+      const exigeNome = String(eventoOriginal?.nomeEventoProprio || '').trim();
+      if (exigeNome && !modoConversaoReserva && !dados.nomeEvento.trim()) {
+        faltantes.unshift({id:'nomeEvento', mensagem:'Informe o nome do registro.'});
+      }
+      if (tipo === 'Compromisso' && !dados.tipoEvento) {
+        faltantes.push({id:'tipoEvento', mensagem:'Selecione o tipo do compromisso.'});
+      }
+      if (evento) {
         if (document.getElementById('eventoMultiDias').checked && !dados.dataFim) {
           faltantes.push({id:'dataFim', mensagem:'Informe a data final do evento.'});
         }
-        if (permissaoFinanceira?.permitido === false && modoConversaoReserva) {
-          mostrarAlerta(permissaoFinanceira.motivo || 'Não foi possível liberar os dados financeiros para a conversão.', 'error');
-          return false;
+        if (!modoConversaoReserva && !document.getElementById('valorTotal').disabled && !(dados.valorTotal > 0)) {
+          faltantes.push({id:'valorTotal', mensagem:'Informe o valor total maior que zero.'});
         }
-        if (!EdicaoValidacao.exibir(faltantes)) return false;
+        const erroBV = EventoFinanceiro.pendencia(dados.valorBV);
+        if (erroBV) faltantes.push(erroBV);
       }
-      return validarNomeEventoEdicao(dados) && validarIntegridadeCarregamentoAntesSalvar(dados);
+      return faltantes;
     }
 
-    function validarNomeEventoEdicao(dados) {
-      const eventoComTituloProprio = !!String(eventoOriginal?.nomeEventoProprio || '').trim();
-      if (!eventoComTituloProprio && !modoConversaoReserva) return true;
-      if (String(dados?.nomeEvento || '').trim()) return true;
-      return EdicaoValidacao.exibir([{id:'nomeEvento', mensagem:'Informe o nome do evento.'}]);
+    function validarCamposEdicao_(dados) {
+      document.getElementById('alertContainer').replaceChildren();
+      if (modoConversaoReserva && !document.getElementById('idVendedor').options.length) {
+        EdicaoValidacao.falha('Recarregue a edição antes de continuar.', 'carregar os vendedores');
+        return false;
+      }
+      if (modoConversaoReserva && permissaoFinanceira?.permitido === false) {
+        EdicaoValidacao.falha(permissaoFinanceira.motivo, 'liberar os dados financeiros para a conversão');
+        return false;
+      }
+      return EdicaoValidacao.exibir(pendenciasEdicao_(dados), () => pendenciasEdicao_(coletarDadosFormulario()))
+        && validarIntegridadeCarregamentoAntesSalvar(dados);
     }
 
     function validarIntegridadeCarregamentoAntesSalvar(dados) {
@@ -5660,10 +5648,7 @@ function formatarValorResumoAlteracao_(campo, valor, origem) {
 
       if (faltantes.length === 0) return true;
 
-      mostrarAlerta(
-        `Carregamento incompleto detectado (${faltantes.join(', ')}). Aguarde 1-2 segundos e tente novamente.`,
-        'error'
-      );
+      EdicaoValidacao.falha(`Confira os dados de ${faltantes.join(', ')}. Aguarde e tente novamente.`, 'validar os dados');
       return false;
     }
     
@@ -5709,7 +5694,7 @@ function formatarValorResumoAlteracao_(campo, valor, origem) {
         if (!resultado?.sucesso) throw new Error(resultado?.mensagem || 'Erro ao salvar');
         document.getElementById('successCard').classList.remove('hidden');
       } catch (erro) {
-        mostrarAlerta('Erro: ' + (erro?.message || erro), 'error');
+        EdicaoValidacao.falha(erro?.message || erro);
       } finally {
         esconderLoadingGlobal();
         travarAcoes(false);

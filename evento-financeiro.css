@@ -1,7 +1,5 @@
 #idBV, #valorBV { min-width: 0; min-height: 44px }
 #regraBV { color: #8b4512; font-size: 12px; font-weight: 600 }
-#avisoBV:not(:empty) { display: block; margin: 8px 0; color: #a32028; font-size: 13px }
-#idBV[aria-invalid=true], #valorBV[aria-invalid=true] { border-color: #a32028 }
 .nf-evento {
   display: flex;
   align-items: center;
@@ -42,4 +40,55 @@
   .impacto-edicao { font-size: 12px }
   .impacto-edicao td { white-space: nowrap }
   #modalConfirmacao .validation-summary { padding: 10px 6px }
+}
+
+#pendenciasEdicao:not(:empty), #erroSalvamento:not(:empty) {
+  display: grid;
+  gap: 6px;
+  padding: 14px;
+  background: #fff4f2;
+  color: #8a251e;
+  border: 1px solid #f1c2bd;
+  border-radius: 12px;
+  margin: 14px 0;
+  font-size: 14px;
+  line-height: 1.45;
+  overflow-wrap: anywhere;
+}
+#pendenciasEdicao button {
+  text-align: left;
+  color: inherit;
+  background: transparent;
+  border: 0;
+  font: inherit;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  padding: 6px 0;
+  min-height: 44px;
+  cursor: pointer;
+}
+#pendenciasEdicao strong, #erroSalvamento strong, .erro-campo-edicao {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+}
+#pendenciasEdicao strong::before, #erroSalvamento strong::before, .erro-campo-edicao::before {
+  content: "!";
+  flex: 0 0 18px;
+  line-height: 18px;
+  text-align: center;
+  background: #a32028;
+  color: white;
+  border-radius: 50%;
+  font-weight: 700;
+}
+.erro-campo-edicao {
+  color: #9b241f;
+  font-size: 14px;
+  line-height: 1.4;
+  margin-top: 6px;
+}
+:is(#formEvento, #formEdicao) [data-erro-edicao] {
+  border-color: #b42318;
+  box-shadow: 0 0 0 2px #f7d4d1;
 }
