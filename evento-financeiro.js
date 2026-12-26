@@ -50,5 +50,21 @@ window.EventoFinanceiro = (() => {
     document.getElementById('idBV').addEventListener('change', atualizar);
     atualizar();
   });
-  return { pendencia, atualizar, validarCadastro, atualizarNF };
+  function resumoImpacto(impacto) {
+    const moeda = new Intl.NumberFormat('pt-BR', { style:'currency', currency:'BRL' });
+    const taxa = Number(impacto.percentualNF);
+    const linhas = [
+      [taxa > 0 ? 'NF (' + taxa.toLocaleString('pt-BR') + '%)' : 'NF', impacto.nfAnterior, impacto.nfNova],
+      ['Base da comissão', impacto.baseAnterior, impacto.baseNova],
+      ['Comissão', impacto.comissaoAnterior, impacto.comissaoNova]
+    ];
+    return `<table class="impacto-edicao">
+      <thead><tr><th scope="col">Valores</th><th scope="col">Antes</th><th scope="col">Depois</th></tr></thead>
+      <tbody>${linhas.map(([titulo, anterior, novo]) => `<tr>
+        <th scope="row">${titulo}</th><td>${moeda.format(anterior)}</td><td>${moeda.format(novo)}</td>
+      </tr>`).join('')}</tbody>
+    </table>`;
+  }
+
+  return { pendencia, atualizar, validarCadastro, atualizarNF, resumoImpacto };
 })();

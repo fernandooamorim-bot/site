@@ -1220,8 +1220,8 @@
   </style>
   <link rel="stylesheet" href="header-profile.css?v=20260728c"/>
   <script src="header-profile.js?v=20260728c" defer></script>
-  <link rel="stylesheet" href="evento-financeiro.css?v=1">
-  <script src="evento-financeiro.js?v=1"></script>
+  <link rel="stylesheet" href="evento-financeiro.css?v=2">
+  <script src="evento-financeiro.js?v=2"></script>
 </head>
 <body>
   <!-- Global Header -->
@@ -2880,7 +2880,7 @@ window.onload = function () {
       // CONFIG NF
       Auth.apiCall('obterPercentualNF').then(percentual => {
         EventoFinanceiro.atualizarNF(percentual);
-      });
+      }).catch(() => EventoFinanceiro.atualizarNF(null));
     }
 
     function configurarAutocompleteEventoRelacionadoCadastro_() {

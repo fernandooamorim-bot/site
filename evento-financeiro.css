@@ -32,3 +32,14 @@
 @media(max-width: 600px) {
   #idBV, #valorBV { font-size: 16px }
 }
+
+.impacto-edicao { width: 100%; border-collapse: collapse; font-size: 13px; color: #203957 }
+.impacto-edicao th, .impacto-edicao td { padding: 7px 3px; text-align: right; font-variant-numeric: tabular-nums }
+.impacto-edicao th:first-child { text-align: left }
+.impacto-edicao thead { color: #53667c; border-bottom: 1px solid #d8e1ed }
+.impacto-edicao tbody tr:last-child { font-weight: 700 }
+@media (max-width: 480px) {
+  .impacto-edicao { font-size: 12px }
+  .impacto-edicao td { white-space: nowrap }
+  #modalConfirmacao .validation-summary { padding: 10px 6px }
+}

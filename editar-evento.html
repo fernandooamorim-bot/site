@@ -1811,8 +1811,8 @@
       document.documentElement.classList.add('edicao-direta-pendente');
     }
   </script>
-  <link rel="stylesheet" href="evento-financeiro.css?v=1">
-  <script src="evento-financeiro.js?v=1"></script>
+  <link rel="stylesheet" href="evento-financeiro.css?v=2">
+  <script src="evento-financeiro.js?v=2"></script>
 </head>
 <body>
   <!-- Global Header -->
@@ -5433,6 +5433,7 @@ function formatarValorResumoAlteracao_(campo, valor, origem) {
       return alteracoes;
     }
     
+    let financeiroRevisado = null;
     function mostrarResumoValidacoes(resultado) {
       const resumo = document.getElementById('resumoValidacoes');
       let html = '';
@@ -5442,8 +5443,13 @@ function formatarValorResumoAlteracao_(campo, valor, origem) {
       }
       if (resultado.avisos?.length) resultado.avisos.forEach(a => html += `<div class="validation-item">⚠️ ${a}</div>`);
       if (resultado.conflitos?.length) resultado.conflitos.forEach(c => html += `<div class="validation-item" style="color: #dc3545;">🔴 ${c}</div>`);
-      if (resultado.impactoFinanceiro) {
-        html += '<div class="validation-item">' + escapeHtml(resultado.mensagem || 'Validação financeira concluída.') + '</div>';
+      const impacto = resultado.impactoFinanceiro;
+      financeiroRevisado = null;
+      if (impacto && permissaoFinanceira?.permitido !== false) {
+        financeiroRevisado = {
+          nfNova: impacto.nfNova, baseNova: impacto.baseNova, comissaoNova: impacto.comissaoNova
+        };
+        html += EventoFinanceiro.resumoImpacto(impacto);
       }
       resumo.innerHTML = html;
       const btnConfirmar = document.getElementById('btnConfirmarEdicao');
@@ -5670,6 +5676,9 @@ function formatarValorResumoAlteracao_(campo, valor, origem) {
       travarAcoes(true);
       try {
         await validarImpactoFinanceiroAntesSalvar(dadosFormulario);
+        if (typeof financeiroRevisado !== 'undefined' && financeiroRevisado) {
+          dadosFormulario.financeiroRevisado = financeiroRevisado;
+        }
         dadosFormulario.confirmarDataPassada = !!dataPassadaAlteradaEdicao_();
         const idContr = String(dadosFormulario.idContratante || '').trim();
         const idLoc = String(dadosFormulario.idEndereco || '').trim();
