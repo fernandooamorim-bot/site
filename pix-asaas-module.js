@@ -60,7 +60,7 @@ function processarWebhookAsaas(e) {
       return respostaWebhookAsaas_({ ok: true });
     }
 
-    if (isTransactionProcessedAsaas_(transactionId)) {
+    if ((evento === 'PAYMENT_RECEIVED' || evento === 'PAYMENT_CONFIRMED') && isTransactionProcessedAsaas_(transactionId)) {
       registrarLogWebhookAsaas_('DUPLICADO_IGNORADO', payload);
       return respostaWebhookAsaas_({ ok: true });
     }
@@ -75,6 +75,7 @@ function processarWebhookAsaas(e) {
         idEvento: idEvento,
         valor: valor,
         referencia: transactionId,
+        dataRecebimento: dataRecebimentoAsaas_(payment),
         rawPayload: payload
       });
 
@@ -121,6 +122,7 @@ function registrarRecebimentoAutomaticoAsaas_(input) {
         idEvento: input.idEvento,
         valor: Number(input.valor || 0),
         referencia: String(input.referencia || ''),
+        dataRecebimento: input.dataRecebimento,
         origem: 'PIX_ASAAS_AUTOMATICO'
       });
     });
@@ -161,23 +163,7 @@ function atualizarStatusPagamentoEventoAsaas_(idEvento) {
 }
 
 function isTransactionProcessedAsaas_(transactionId) {
-  const alvo = String(transactionId || '').trim();
-  if (!alvo) return false;
-
-  const ss = SpreadsheetApp.getActiveSpreadsheet();
-  const sh = ss.getSheetByName('MOVIMENTACOES_FINANCEIRAS');
-  if (!sh) return false;
-
-  const data = sh.getDataRange().getValues();
-  if (!data || data.length < 2) return false;
-  const headers = data[0].map(function (h) { return String(h || '').trim(); });
-  const idxRef = headers.indexOf('REFERENCIA');
-  if (idxRef === -1) return false;
-
-  for (var i = 1; i < data.length; i++) {
-    if (String(data[i][idxRef] || '').trim() === alvo) return true;
-  }
-  return false;
+  return movimentoComReferenciaExisteAsaas_(transactionId);
 }
 
 function registrarLogWebhookAsaas_(status, payload) {

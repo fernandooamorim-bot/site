@@ -344,7 +344,7 @@ function validarAlteracoesEvento(idEvento, dadosEditados) {
   const financeiroOriginal = calcularFinanceiroEvento({
     valorTotal: eventoOriginal.valorTotal,
     valorBV: eventoOriginal.valorBV || 0,
-    temNF: eventoOriginal.temNF === true,
+    temNF: eventoOriginal.temNF === true || eventoOriginal.temNF === 'SIM',
     comissaoTipo: eventoOriginal.comissaoTipo || 'Padrão',
     comissaoValor: eventoOriginal.comissaoValor || 0,
     percentualNF: eventoOriginal.percentualNF || 0
@@ -710,6 +710,15 @@ function salvarEdicaoEvento(idEvento, dadosFormulario, email) {
       !estaConvertendoReserva &&
       permissaoFinanceiraEdicao.permitido !== true;
 
+    let parceiro;
+    if (ehEventoFinal && !financeiroBloqueado) {
+      const valorInformado = dadosFormulario.valorBV;
+      if (String(valorInformado ?? '').trim() && normalizarValorMonetario_(valorInformado, { allowZero: true }) === null) {
+        throw new Error('Informe um valor de BV válido.');
+      }
+      parceiro = parceiroBVObrigatorio_(dados.valorBV, dados.idBV);
+    }
+
     // ================================
     // DETECTAR ATIVAÇÃO DE NF / BV NA EDIÇÃO
     // ================================
@@ -838,7 +847,6 @@ function salvarEdicaoEvento(idEvento, dadosFormulario, email) {
       const usuario = getUsuarioAtual();
 
       if (podeAlterarFinanceiro || estaConvertendoReserva) {
-        const querBVAgora = Number(dados.valorBV) > 0;
         const regraComissao = normalizarRegraComissaoEdicao_(dadosFormulario, linha, usuario);
 
         linha[COL.VALOR_TOTAL] = Number(dados.valorTotal) || linha[COL.VALOR_TOTAL];
@@ -847,23 +855,14 @@ function salvarEdicaoEvento(idEvento, dadosFormulario, email) {
         linha[COL.COMISSAO_TIPO] = regraComissao.tipo;
         linha[COL.COMISSAO_VALOR] = regraComissao.valor;
 
-        if (querBVAgora) {
-          linha[COL.VALOR_BV] = Number(dados.valorBV);
-          linha[COL.ID_BV] = dados.idBV || '';
-        } else {
-          linha[COL.VALOR_BV] = 0;
-          linha[COL.ID_BV] = '';
-        }
+        linha[COL.VALOR_BV] = Number(dados.valorBV) || 0;
+        linha[COL.ID_BV] = parceiro.id;
 
         linha[COL.VALOR_COMISSAO_CALCULADO] = null;
         linha[COL.STATUS_BV] = null;
         linha[COL.STATUS_COMISSAO] = null;
 
-        if (linha[COL.ID_BV]) {
-          linha[COL.NOME_BV] = buscarNomePorId('PARCEIROS_BV', linha[COL.ID_BV]);
-        } else {
-          linha[COL.NOME_BV] = '';
-        }
+        linha[COL.NOME_BV] = parceiro.nome;
       } else {
         Logger.log('🔒 Financeiro preservado na edição: ' + permissaoFinanceiraEdicao.motivo);
       }
@@ -957,7 +956,7 @@ function salvarEdicaoEvento(idEvento, dadosFormulario, email) {
     };
 
     if (
-      ehEventoFinal &&
+      ehEventoFinal && !financeiroBloqueado &&
       (
         (eventoAtualizado.temNF && eventoAtualizado.valorNF > 0) ||
         (eventoAtualizado.valorBV > 0)
