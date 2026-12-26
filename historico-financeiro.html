@@ -1,0 +1,61 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#0f1a2e">
+  <title>Histórico Financeiro • FA Produções</title>
+  <link rel="icon" href="img/favicon.ico">
+  <link rel="manifest" href="site.webmanifest">
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap">
+  <link rel="stylesheet" href="historico-financeiro.css?v=1">
+  <script src="auth.js"></script>
+  <script src="https://unpkg.com/lucide@1.39.0/dist/umd/lucide.min.js" defer></script>
+  <script src="historico-financeiro.js?v=2" defer></script>
+</head>
+<body>
+  <header>
+    <nav>
+      <a href="./?menu=1"><i data-lucide="arrow-left" aria-hidden="true"></i>Menu</a>
+      <a href="./central-financeira?mode=fiscalizacao"><i data-lucide="shield-check" aria-hidden="true"></i>Fiscalização</a>
+    </nav>
+  </header>
+  <main>
+    <h1>Histórico Financeiro</h1>
+    <p id="estado" role="status">Verificando acesso…</p>
+    <section id="consulta" hidden>
+      <div class="filtros">
+        <label>Referência<select id="base">
+          <option value="movimento">Data da movimentação</option>
+          <option value="evento">Data do evento</option>
+        </select></label>
+        <label>Ano<select id="ano"></select></label>
+        <label>Mês<select id="mes"><option value="">Ano inteiro</option></select></label>
+        <label>Categoria<select id="categoria">
+          <option value="">Todas</option>
+          <option value="entrada">Recebimentos</option>
+          <option value="estorno">Estornos</option>
+          <option value="bv">BV pago</option>
+          <option value="nf">NF registrada</option>
+          <option value="comissao">Comissões pagas</option>
+          <option value="folha">Folha de custos</option>
+          <option value="banda">Despesas da banda</option>
+          <option value="ajuste">Ajustes de comissão</option>
+          <option value="outras">Outras saídas</option>
+        </select></label>
+        <label class="busca">Buscar<input id="busca" type="search" placeholder="Evento, ID ou destinatário"></label>
+        <button type="button" id="atualizar"><i data-lucide="refresh-cw" aria-hidden="true"></i>Atualizar</button>
+      </div>
+      <div id="resumo" aria-live="polite"></div>
+      <p id="nota"></p>
+      <div class="abas" role="group" aria-label="Visualização">
+        <button type="button" data-visao="movimentos" aria-pressed="true">Movimentações</button>
+        <button type="button" data-visao="bv" aria-pressed="false">BV por parceiro</button>
+        <button type="button" data-visao="nf" aria-pressed="false">Eventos com NF</button>
+      </div>
+      <div id="resultado"></div>
+      <button type="button" id="mais" hidden>Carregar mais</button>
+    </section>
+  </main>
+</body>
+</html>

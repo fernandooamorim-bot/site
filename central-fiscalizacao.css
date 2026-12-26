@@ -157,3 +157,43 @@
   .fiscal-actions .btn { font-size: 12px; gap: 4px }
   .fiscal-actions .btn:last-child:nth-child(odd) { grid-column: 1 / -1 }
 }
+
+.fiscal-ordenacao, .fiscal-modo { display:flex; align-items:center; gap:8px }
+.fiscal-ordenacao { min-width:0 }
+.fiscal-ordenacao select { flex:1; min-width:0 }
+.fiscal-modo {
+  color:var(--navy-600);
+  padding:8px;
+  border:0;
+  background:transparent;
+  min-height:44px;
+  cursor:pointer;
+  font:600 13px var(--font);
+  border-radius:8px;
+}
+.fiscal-modo:hover, .fiscal-evento-link:hover { background:#edf4fb }
+.fiscal-toolbar-actions { grid-column:auto }
+.fiscal-actions { grid-template-columns:repeat(auto-fit,minmax(132px,1fr)) }
+.fiscal-actions .btn { min-width:0; white-space:normal }
+.fiscal-tabela { overflow:auto; border:1px solid var(--gray-200); border-radius:12px }
+.fiscal-tabela table { border-collapse:collapse; width:100%; font-size:12px; font-variant-numeric:tabular-nums }
+.fiscal-tabela th, .fiscal-tabela td { padding:10px; border-bottom:1px solid #e6eaf2; text-align:left }
+.fiscal-tabela th { background:#f5f8fc; color:#465872; font-weight:650 }
+.fiscal-tabela td:nth-child(n+4):nth-child(-n+6),
+.fiscal-tabela th:nth-child(n+4):nth-child(-n+6) { text-align:right; white-space:nowrap }
+.fiscal-tabela td:first-child { white-space:nowrap }
+.fiscal-tabela .espera { color:#a7192a; font-weight:700 }
+.fiscal-evento-link {
+  border:0; background:transparent; padding:6px; color:var(--navy-600);
+  text-align:left; font:650 13px/1.4 var(--font); cursor:pointer; border-radius:6px;
+}
+.fiscal-evento-link small { display:block; font-size:11px; color:#53677f; font-weight:500 }
+.fiscal-evento-link[aria-expanded=true] { background:#edf4fb }
+body[data-mode="fiscalizacao"] .main.fiscal-em-tabela { grid-template-columns:minmax(0,1fr) }
+body[data-mode="fiscalizacao"] .main.fiscal-em-tabela .side { position:static; width:100%; max-width:100% }
+@media(max-width:900px) {
+  .fiscal-actions { grid-template-columns:repeat(2,minmax(0,1fr)) }
+  .fiscal-ordenacao select { width:0 }
+  .fiscal-tabela table { min-width:760px }
+  .fiscal-tabela td[colspan] .fiscal-card { max-width:calc(100vw - 105px); position:sticky; left:10px }
+}

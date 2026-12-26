@@ -27,6 +27,7 @@
   <script src="status-formatters.js"></script>
   <script src="bv-pagamento.js?v=4"></script>
   <script src="central-resumo.js?v=1"></script>
+  <script src="fiscalizacao-consulta.js?v=2"></script>
   <link rel="stylesheet" href="bv-pagamento.css?v=2">
 
   <!-- Lucide Icons -->
@@ -1481,7 +1482,7 @@
   <script src="header-profile.js?v=20260728c" defer></script>
 <link rel="stylesheet" href="despesas-banda.css?v=4">
 <script src="despesas-banda.js?v=5" defer></script>
-  <link rel="stylesheet" href="central-fiscalizacao.css?v=3">
+  <link rel="stylesheet" href="central-fiscalizacao.css?v=4">
   <link rel="stylesheet" href="central-resumo.css?v=1">
 </head>
 <body>
@@ -1575,8 +1576,7 @@ window.addEventListener('load', async () => {
       return;
     }
 
-    console.log('🔐 Usuário autenticado:', auth.user?.email);
-    aplicarPermissoesTelaFinanceira();
+      aplicarPermissoesTelaFinanceira();
 
     showLoading('Carregando Central Financeira...', 'Preparando dados iniciais');
     await iniciarCentralFinanceira();
@@ -1587,8 +1587,6 @@ window.addEventListener('load', async () => {
     if (!consumiuRota) {
       const modoPadrao = ehSocio_() ? 'obrigacao' : 'recebimento';
       ativarModoCentral_(modoPadrao);
-    } else if (mode) {
-      render();
     }
     hideLoading();
 
@@ -1659,6 +1657,8 @@ let fiscalRestoreScrollTop = null;
 let fiscalUiState = {
   busca: '',
   tipo: 'TODOS',
+  ordem: 'PRIORIDADE',
+  tabela: false,
   renderLimit: 40
 };
 const FISCAL_RENDER_STEP = 40;
@@ -2024,6 +2024,7 @@ function possuiDadosNaoProcessadosNoModoAtual_() {
 function ativarModoCentral_(novoModo) {
   Object.keys(comprovantesSelecionados_).forEach(id => removerComprovanteSelecionado_(id));
   mode = novoModo;
+  document.querySelector('.main')?.classList.remove('fiscal-em-tabela');
   buttons.forEach(x=>x.classList.remove('active'));
   const btn = document.querySelector(`.intent button[data-mode="${novoModo}"]`);
   if (btn) btn.classList.add('active');
@@ -2242,7 +2243,8 @@ async function selecionarEventoPorIdNoModo_(idEvento) {
     await selectEvento({
       id: id,
       contratante: String(alvo.nomeContratante || '').trim() || String(alvo.nomeEvento || ''),
-      tipoEvento: String(alvo.nomeEvento || 'Evento'),
+      nomeEvento: String(alvo.nomeEvento || 'Evento'),
+      tipoEvento: String(alvo.tipoEvento || ''),
       statusGeral: String(alvo.statusEvento || alvo.statusGeral || 'ATIVO').trim().toUpperCase()
     });
     return true;
@@ -2885,6 +2887,7 @@ function renderCamposSaida() {
       </div>
     `;
     aplicarMascaraMonetariaPorIds_(['valorSaida']);
+    window.lucide?.createIcons();
   }
 }
 
@@ -3256,6 +3259,17 @@ function renderFiscalizacao() {
       <select id="filtroFiscalTipo" aria-label="Filtrar eventos" onchange="agendarAplicarFiltrosFiscalizacao_(true)">
         <option value="TODOS">Todos</option>
         <option value="COM_ALERTA">Com alerta</option>
+        <option value="CRITICOS">Casos críticos</option>
+        <option value="OK">Sem pendências</option>
+        <optgroup label="Recebimentos dos eventos realizados">
+          <option value="PENDENCIA_RECEBIMENTO">Recebimento pendente</option>
+          <option value="SEM_RECEBIMENTO">Sem recebimento</option>
+          <option value="RECEBIMENTO_PARCIAL">Recebimento parcial</option>
+        </optgroup>
+        <optgroup label="Comissões">
+          <option value="COMISSAO_PENDENTE">Comissão pendente ou parcial</option>
+          <option value="COMISSAO_PROBLEMA">Problema de comissão</option>
+        </optgroup>
         <option value="COM_DIVERGENCIA">Com divergência</option>
         <option value="AVISO_RECEBIDO_MAIOR">Aviso: recebido maior que contrato</option>
         <option value="BV_LIBERADO">BV liberado para pagamento</option>
@@ -3265,6 +3279,16 @@ function renderFiscalizacao() {
         <option value="SEM_FOLHA">Sem folha</option>
         <option value="LEGADO">Somente legado</option>
       </select>
+      <div class="fiscal-ordenacao">
+        <select id="filtroFiscalOrdem" aria-label="Ordenar eventos" onchange="aplicarFiltrosFiscalizacao_(true)">
+          <option value="PRIORIDADE">Prioridade</option>
+          <option value="DATA_ASC">Data mais antiga</option>
+          <option value="DATA_DESC">Data mais recente</option>
+          <option value="VALOR_DESC">Maior valor contratado</option>
+        </select>
+        ${ehProprietario_() ? `<button type="button" class="fiscal-modo" id="fiscalModo" onclick="alternarTabelaFiscal_()">
+          <i data-lucide="table-2" aria-hidden="true"></i>Tabela</button>` : ''}
+      </div>
       <div class="fiscal-toolbar-actions">
         <button type="button" class="btn secondary" onclick="atualizarFiscalizacaoManual_()"><i data-lucide="refresh-cw" aria-hidden="true"></i>Atualizar</button>
         <button type="button" class="btn primary" onclick="executarAuditoriaFiscalizacao_(false, { force: true })"><i data-lucide="clipboard-check" aria-hidden="true"></i>Auditar</button>
@@ -3288,6 +3312,8 @@ function capturarEstadoFiscalizacaoUi_() {
   fiscalUiState = {
     busca: String(buscaEl?.value || '').trim(),
     tipo: String(tipoEl?.value || 'TODOS'),
+    ordem: document.getElementById('filtroFiscalOrdem')?.value || 'PRIORIDADE',
+    tabela: fiscalUiState.tabela,
     renderLimit: Math.max(FISCAL_RENDER_STEP, Number(fiscalRenderLimit || FISCAL_RENDER_STEP))
   };
   if (listaEl) fiscalRestoreScrollTop = Number(listaEl.scrollTop || 0);
@@ -3299,6 +3325,9 @@ function restaurarEstadoFiscalizacaoUi_() {
   const tipoEl = document.getElementById('filtroFiscalTipo');
   if (buscaEl) buscaEl.value = String(fiscalUiState?.busca || '');
   if (tipoEl) tipoEl.value = String(fiscalUiState?.tipo || 'TODOS');
+  const ordem = document.getElementById('filtroFiscalOrdem');
+  if (ordem) ordem.value = fiscalUiState.ordem;
+  atualizarModoFiscal_();
   fiscalRenderLimit = Math.max(FISCAL_RENDER_STEP, Number(fiscalUiState?.renderLimit || FISCAL_RENDER_STEP));
 }
 
@@ -3470,15 +3499,33 @@ async function executarAuditoriaFiscalizacao_(silencioso, opts) {
   return fiscalAuditoriaPromise;
 }
 
+function atualizarModoFiscal_() {
+  const botao = document.getElementById('fiscalModo');
+  if (!botao) return;
+  botao.innerHTML = fiscalUiState.tabela
+    ? '<i data-lucide="layout-grid" aria-hidden="true"></i>Cartões'
+    : '<i data-lucide="table-2" aria-hidden="true"></i>Tabela';
+  document.querySelector('.main').classList.toggle('fiscal-em-tabela', fiscalUiState.tabela);
+  window.lucide?.createIcons();
+}
+
+function alternarTabelaFiscal_() {
+  if (!ehProprietario_()) return;
+  fiscalUiState.tabela = !fiscalUiState.tabela;
+  atualizarModoFiscal_();
+  renderListaFiscalizacao_(fiscalListaFiltradaCache);
+}
+
 function aplicarFiltrosFiscalizacao_(resetarPaginacao) {
   if (resetarPaginacao !== false) {
     fiscalRenderLimit = FISCAL_RENDER_STEP;
   }
   const buscaRaw = String(document.getElementById('filtroFiscalBusca')?.value || '').trim();
-  const busca = buscaRaw.toLowerCase();
+  const busca = window.FiscalizacaoConsulta?.normalizar(buscaRaw) || buscaRaw.toLowerCase();
   const tipo = String(document.getElementById('filtroFiscalTipo')?.value || 'TODOS');
   fiscalUiState.busca = buscaRaw;
   fiscalUiState.tipo = tipo;
+  fiscalUiState.ordem = document.getElementById('filtroFiscalOrdem')?.value || 'PRIORIDADE';
   fiscalUiState.renderLimit = fiscalRenderLimit;
   let lista = Array.isArray(fiscalEventosCache) ? [...fiscalEventosCache] : [];
   lista = lista.filter(ev => !eventoCanceladoSemImpactoFinanceiro_(ev));
@@ -3492,7 +3539,7 @@ function aplicarFiltrosFiscalizacao_(resetarPaginacao) {
         obterNomeParceiroBV_(ev),
         String(ev.nomeCerimonialista || '')
       ].join(' ').toLowerCase();
-      return hay.indexOf(busca) >= 0;
+      return (window.FiscalizacaoConsulta?.normalizar(hay) || hay).includes(busca);
     });
   }
 
@@ -3503,7 +3550,7 @@ function aplicarFiltrosFiscalizacao_(resetarPaginacao) {
       const divergencias = obterDivergenciasFiscalizacao_(ev);
       const divergenciasAuditoria = obterDivergenciasAuditoriaFiscalizacao_(ev);
       const legado = !!(ev.metadados && ev.metadados.legado);
-      if (tipo === 'COM_ALERTA') return alertasCriticos.length > 0;
+      if (tipo === 'COM_ALERTA') return alertasCriticos.length > 0 || ev.comissao?.status === 'ERRO';
       if (tipo === 'COM_DIVERGENCIA') return divergencias.length > 0 || divergenciasAuditoria.length > 0;
       if (tipo === 'AVISO_RECEBIDO_MAIOR') return alertas.includes('INCONSISTENCIA_RECEBIDO_MAIOR_QUE_CONTRATO');
       if (tipo === 'BV_LIBERADO') return BVPagamento.podePagar(ev);
@@ -3512,7 +3559,8 @@ function aplicarFiltrosFiscalizacao_(resetarPaginacao) {
       if (tipo === 'QUITADO_NF_PENDENTE') return alertas.includes('EVENTO_QUITADO_COM_NF_PENDENTE');
       if (tipo === 'SEM_FOLHA') return alertas.includes('FOLHA_NAO_REGISTRADA');
       if (tipo === 'LEGADO') return legado;
-      return true;
+      return window.FiscalizacaoConsulta?.filtrar(tipo, ev, alertas,
+        [...divergencias, ...divergenciasAuditoria], alertasCriticos.length) ?? false;
     });
   }
 
@@ -3525,8 +3573,8 @@ function aplicarFiltrosFiscalizacao_(resetarPaginacao) {
     const alertasCriticos = alertas.filter(a => !alertaEhInformativo_(a));
     const divergencias = obterDivergenciasFiscalizacao_(ev);
     const divergenciasAuditoria = obterDivergenciasAuditoriaFiscalizacao_(ev);
-    if (divergencias.length > 0 || divergenciasAuditoria.length > 0 || alertasCriticos.length > 0) return 0;
-    if (alertas.some(a => a !== 'CANCELAMENTO_FINANCEIRO_REGULARIZADO')) return 1;
+    if (ev.erro || ev.comissao?.status === 'ERRO' || divergencias.length > 0 || divergenciasAuditoria.length > 0 || alertasCriticos.length > 0) return 0;
+    if (alertas.some(a => a !== 'CANCELAMENTO_FINANCEIRO_REGULARIZADO') || ['PENDENTE','PARCIAL'].includes(ev.comissao?.status)) return 1;
     return 2;
   };
 
@@ -3545,10 +3593,16 @@ function aplicarFiltrosFiscalizacao_(resetarPaginacao) {
   };
 
   lista.sort((a, b) => {
+    const ordem = fiscalUiState.ordem;
+    const dataA = normalizarDataFiscalSort_(a?.dataEvento);
+    const dataB = normalizarDataFiscalSort_(b?.dataEvento);
+    if (ordem === 'DATA_ASC') return dataA - dataB;
+    if (ordem === 'DATA_DESC') return dataB - dataA;
+    if (ordem === 'VALOR_DESC') return Number(b.valorContrato || 0) - Number(a.valorContrato || 0) || dataA - dataB;
     const pa = prioridadeFiscal_(a);
     const pb = prioridadeFiscal_(b);
     if (pa !== pb) return pa - pb;
-    return normalizarDataFiscalSort_(a?.dataEvento) - normalizarDataFiscalSort_(b?.dataEvento);
+    return dataA - dataB;
   });
 
   fiscalListaFiltradaCache = lista;
@@ -3569,14 +3623,19 @@ function renderListaFiscalizacao_(lista) {
   const restante = Math.max(total - visiveis.length, 0);
 
   const moeda = new Intl.NumberFormat('pt-BR', {style:'currency',currency:'BRL'});
-  box.innerHTML = visiveis.map(ev => {
+  const cartao = ev => {
+    if (ev.erro) return `<div class="fiscal-card erro"><strong>${escaparHtml_(ev.idEvento)}</strong>
+      <p>Não foi possível conferir o evento. Atualize a lista antes de pagar.</p></div>`;
     const alertas = obterAlertasFiscalizacao_(ev);
     const cancelamentoRegularizado = alertas.includes('CANCELAMENTO_FINANCEIRO_REGULARIZADO');
     const alertasCriticos = alertas.filter(a => !alertaEhInformativo_(a));
     const divergencias = obterDivergenciasFiscalizacao_(ev);
     const divergenciasAuditoria = obterDivergenciasAuditoriaFiscalizacao_(ev);
-    const cardClasse = (divergencias.length > 0 || divergenciasAuditoria.length > 0) ? 'fiscal-card erro' : (alertasCriticos.length > 0 ? 'fiscal-card alerta' : 'fiscal-card');
-    const statusCard = cancelamentoRegularizado && cardClasse === 'fiscal-card' ? 'Regularizado' : String(ev.status || 'ok').toUpperCase();
+    const comissaoPendente = ev.comissao?.existe && ['PENDENTE','PARCIAL'].includes(ev.comissao.status);
+    const cardClasse = divergencias.length || divergenciasAuditoria.length || ev.comissao?.status === 'ERRO'
+      ? 'fiscal-card erro' : alertasCriticos.length || comissaoPendente ? 'fiscal-card alerta' : 'fiscal-card';
+    const statusCard = cancelamentoRegularizado && cardClasse === 'fiscal-card' ? 'Regularizado' :
+      cardClasse === 'fiscal-card erro' ? 'Divergência' : cardClasse === 'fiscal-card alerta' ? 'Alerta' : 'OK';
     const bvValor = Number(ev?.bv?.valor || ev?.custos?.bv?.valor || 0);
     const podePagarBV = window.BVPagamento?.podePagar(ev) === true;
     const situacaoBV = window.BVPagamento?.situacao(ev);
@@ -3586,7 +3645,7 @@ function renderListaFiscalizacao_(lista) {
     const contratante = escaparHtml_(String(ev.nomeContratante || 'N/A'));
     const nomeEvento = escaparHtml_(String(ev.nomeEvento || 'Evento'));
     const idEvento = String(ev.idEvento || '');
-    const dataEvento = formatarDataFiscalizacao_(ev.dataEvento);
+    const dataEvento = escaparHtml_(formatarDataFiscalizacao_(ev.dataEvento));
     const tipoEvento = escaparHtml_(String(ev.tipoEvento || extrairTipoEventoFiscalizacao_(ev.nomeEvento) || 'Evento'));
     const podeGerenciarCompleto = ehProprietario_();
 
@@ -3608,6 +3667,8 @@ function renderListaFiscalizacao_(lista) {
         </div>
         ${cancelamentoRegularizado ? `<div class="muted">${escaparHtml_(labelAlerta_('CANCELAMENTO_FINANCEIRO_REGULARIZADO'))}</div>` : ''}
         <div class="fiscal-tags">
+          ${ev.comissao?.existe && ['PARCIAL','PENDENTE','ERRO'].includes(ev.comissao.status)
+            ? `<span class="fiscal-tag"><i data-lucide="badge-percent" aria-hidden="true"></i>Comissão · ${ev.comissao.status === 'ERRO' ? 'Conferir' : 'Pendente'}</span>` : ''}
           ${mostrarParceiroBVPendente ? `<span class="fiscal-tag bv-partner"><i data-lucide="user-round" aria-hidden="true"></i>${nomeParceiroBV ? 'Parceiro BV' : 'Cerimonialista'}: ${escaparHtml_(destinatario)}</span>` : ''}
           ${window.BVPagamento?.etiquetaFiscal(ev) || ''}
           ${alertas.filter(a => !['CANCELAMENTO_FINANCEIRO_REGULARIZADO','BV_AGUARDANDO_RECEBIMENTO','BV_PENDENTE','EVENTO_QUITADO_COM_BV_PENDENTE','BV_ORDEM_INCONSISTENTE'].includes(a)).map(a => `<span class="fiscal-tag"><i data-lucide="${alertaEhInformativo_(a) ? 'info' : 'triangle-alert'}" aria-hidden="true"></i> ${escaparHtml_(labelAlerta_(a))}</span>`).join('')}
@@ -3618,7 +3679,11 @@ function renderListaFiscalizacao_(lista) {
         </div>
         <div class="fiscal-actions">
           <button class="btn secondary" onclick="abrirEdicaoEventoFinanceiro_('${escaparAttr_(idEvento)}')"><i data-lucide="pencil" aria-hidden="true"></i>Editar</button>
-          <button class="btn secondary" onclick="abrirSaidasEventoFinanceiro_('${escaparAttr_(idEvento)}','${escaparAttr_(contratante)}','${escaparAttr_(nomeEvento)}')"><i data-lucide="arrow-up-right" aria-hidden="true"></i>Saídas</button>
+          <button class="btn secondary" onclick="abrirSaidasEventoFinanceiro_('${escaparAttr_(idEvento)}')"><i data-lucide="arrow-up-right" aria-hidden="true"></i>Saídas</button>
+          ${podeGerenciarCompleto && ev.acoes?.podeReceber
+            ? `<button class="btn secondary" onclick="abrirAcaoFiscal_('${escaparAttr_(idEvento)}','recebimento')"><i data-lucide="wallet" aria-hidden="true"></i>Receber</button>` : ''}
+          ${podeGerenciarCompleto && ev.acoes?.podeRegistrarFolha
+            ? `<button class="btn secondary" onclick="abrirAcaoFiscal_('${escaparAttr_(idEvento)}','folha')"><i data-lucide="receipt-text" aria-hidden="true"></i>Registrar folha</button>` : ''}
           ${podeGerenciarCompleto ? `<button class="btn primary" onclick="reconciliarEventoFinanceiro_('${escaparAttr_(idEvento)}')"><i data-lucide="list-checks" aria-hidden="true"></i>Reconciliar</button>` : ''}
           ${(podeGerenciarCompleto && podePagarBV)
             ? `<button class="btn primary fiscal-bv-acao" onclick="processarBVEventoFinanceiro_('${escaparAttr_(idEvento)}', ${bvValor})"><i data-lucide="hand-coins" aria-hidden="true"></i>Processar BV</button>`
@@ -3626,12 +3691,26 @@ function renderListaFiscalizacao_(lista) {
         </div>
       </div>
     `;
-  }).join('') + `
+  };
+  const tabela = ehProprietario_() && fiscalUiState.tabela;
+  const conteudo = tabela
+    ? FiscalizacaoConsulta.tabela(visiveis, formatarDataFiscalizacao_, escaparHtml_, moeda, cartao)
+    : visiveis.map(cartao).join('');
+  box.innerHTML = conteudo + `
     <div class="muted" style="padding:8px 2px">
       Exibindo ${visiveis.length} de ${total} evento(s).
       ${restante > 0 ? `<button type="button" class="btn secondary" style="margin-left:8px" onclick="carregarMaisFiscalizacao_()">Carregar mais ${Math.min(FISCAL_RENDER_STEP, restante)}</button>` : ''}
     </div>
   `;
+  if (tabela) {
+    box.querySelectorAll('.fiscal-evento-link').forEach(botao => {
+      botao.onclick = () => {
+        const linha = document.getElementById(botao.getAttribute('aria-controls'));
+        linha.hidden = !linha.hidden;
+        botao.setAttribute('aria-expanded', String(!linha.hidden));
+      };
+    });
+  }
   window.lucide?.createIcons();
   if (fiscalRestoreScrollTop !== null) {
     box.scrollTop = Number(fiscalRestoreScrollTop || 0);
@@ -3664,19 +3743,28 @@ function abrirEdicaoEventoFinanceiro_(idEvento) {
   window.location.href = 'editar-evento.html?id=' + encodeURIComponent(idEvento);
 }
 
-function abrirSaidasEventoFinanceiro_(idEvento, contratante, nomeEvento) {
+async function abrirAcaoFiscal_(idEvento, acao) {
+  const evento = fiscalEventosCache.find(ev => ev.idEvento === idEvento);
+  if (!evento || !ehProprietario_() || mode !== 'fiscalizacao') return;
+  const receber = acao === 'recebimento';
+  if (receber ? !evento.acoes?.podeReceber : !evento.acoes?.podeRegistrarFolha) return;
+  ativarModoCentral_(receber ? 'recebimento' : 'obrigacao');
+  const selecionado = await selecionarEventoPorIdNoModo_(idEvento);
+  if (!selecionado) return;
+  if (!receber && mode === 'obrigacao' && eventoSelecionado === idEvento) {
+    const tipo = document.getElementById('tipoSaida');
+    if (!tipo) return;
+    tipo.value = 'FOLHA_EVENTO';
+    trocarTipoSaida_(tipo);
+    document.getElementById('valorSaida')?.focus();
+  }
+}
+
+function abrirSaidasEventoFinanceiro_(idEvento) {
   if (!idEvento) return;
   const botaoSaidas = document.querySelector('.intent button[data-mode="obrigacao"]');
   if (botaoSaidas) botaoSaidas.click();
-
-  const inp = document.getElementById('inputEvento');
-  if (inp) inp.value = `${idEvento} — ${contratante || ''}`;
-
-  selectEvento({
-    id: idEvento,
-    contratante: contratante || '',
-    tipoEvento: nomeEvento || ''
-  });
+  if (mode === 'obrigacao') selecionarEventoPorIdNoModo_(idEvento);
 }
 
 async function reconciliarEventoFinanceiro_(idEvento) {
