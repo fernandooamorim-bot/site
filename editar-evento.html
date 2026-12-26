@@ -5677,7 +5677,9 @@ function formatarValorResumoAlteracao_(campo, valor, origem) {
       try {
         await validarImpactoFinanceiroAntesSalvar(dadosFormulario);
         if (typeof financeiroRevisado !== 'undefined' && financeiroRevisado) {
-          dadosFormulario.financeiroRevisado = financeiroRevisado;
+          dadosFormulario.nfRevisada = financeiroRevisado.nfNova;
+          dadosFormulario.baseRevisada = financeiroRevisado.baseNova;
+          dadosFormulario.comissaoRevisada = financeiroRevisado.comissaoNova;
         }
         dadosFormulario.confirmarDataPassada = !!dataPassadaAlteradaEdicao_();
         const idContr = String(dadosFormulario.idContratante || '').trim();
