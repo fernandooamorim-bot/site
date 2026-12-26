@@ -138,6 +138,16 @@
   line-height: 1.5;
 }
 .orientacao-evento :is(i, svg) { margin-top: 2px }
+#sectionFinanceiro:has(#valorTotal:disabled) .orientacao-evento,
+#sectionFinanceiro:has(#comissaoTipo:disabled) #comissaoTipo ~ .helper-text,
+#statusConversaoReserva:not(:empty) ~ .orientacao-evento .impacto-vendedor {
+  display: none;
+}
+#sectionFinanceiro :is(input, select):disabled {
+  color: #52667d;
+  opacity: 1;
+  -webkit-text-fill-color: #52667d;
+}
 #formEdicao .helper-text { color: #52667d; line-height: 1.5 }
 #formEdicao .helper-text.helper-warning { color: #92400e }
 #formEdicao .cancelamento-registro {
@@ -184,7 +194,12 @@
     scroll-margin-block: 80px 166px;
   }
   #formEvento .add-new-btn { padding: 0 9px; gap: 4px }
+  #formEvento .hybrid-field input { padding-inline: 9px }
+  #formEvento .hybrid-field input::placeholder { font-size: 13px }
+  #formEdicao > .actions .btn-secondary { padding-inline: 4px }
 }
 @media (max-width: 380px) {
   #formEdicao > .actions .btn-primary :is(i, svg) { display: none }
+  #formEvento .add-new-btn { padding-inline: 7px }
+  #formEvento .add-new-btn :is(i, svg) { width: 14px }
 }

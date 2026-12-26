@@ -1765,7 +1765,7 @@
       document.documentElement.classList.add('edicao-direta-pendente');
     }
   </script>
-  <link rel="stylesheet" href="evento-financeiro.css?v=5">
+  <link rel="stylesheet" href="evento-financeiro.css?v=6">
   <script src="evento-financeiro.js?v=3"></script>
 </head>
 <body>
@@ -1997,7 +1997,7 @@
         <!-- CONFLITOS DE AGENDA -->
         <p class="orientacao-evento">
           <i data-lucide="calendar-search" aria-hidden="true"></i>
-          Ao alterar a data ou o horário, o sistema verifica conflitos na agenda.
+          A agenda verifica conflitos ao mudar a data ou o horário.
         </p>
         <div id="statusAgenda" class="status-agenda-slot"></div>
 
@@ -2089,8 +2089,8 @@
         <div id="statusFinanceiro"></div>
         <p class="orientacao-evento">
           <i data-lucide="calculator" aria-hidden="true"></i>
-          Alterações no valor, BV, nota fiscal ou comissão podem recalcular comissões pendentes.
-          A troca de vendedor pode transferi-las.
+          <span>O valor do evento, o BV e a nota fiscal podem alterar a comissão.
+          <span class="impacto-vendedor">Trocar o vendedor pode transferir comissões pendentes.</span></span>
         </p>
         
         <div class="form-row">
@@ -4242,7 +4242,7 @@ function renderizarStatusTipoRegistro(evento) {
         statusConversao.innerHTML = `
           <div class="status-box warning">
             <span class="status-icon"><i data-lucide="settings-2"></i></span>
-            <div><strong>Modo conversão ativo:</strong> preencha os campos necessários e salve para concluir.</div>
+            <div>Preencha os dados financeiros e selecione <strong>Revisar conversão</strong> para conferir os valores.</div>
           </div>
         `;
       }
