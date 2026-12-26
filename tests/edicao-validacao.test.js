@@ -53,3 +53,14 @@ test('confirmar libera a tela depois de falhas, sem enviar alteração quando a 
     assert.equal(avisos,erro==='sucesso'?0:1);
   }
 });
+
+test('ao abrir reserva, a comissão começa como Padrão mesmo com N/A no registro',()=>{
+  const linha = html.split('\n').find(l=>l.includes("setValueSafe('comissaoTipo',"));
+  const valores = [];
+  const setValueSafe = (id, valor) => valores.push(valor);
+  for (const tipoRegistroAtual of ['Reserva','Evento']) {
+    const evento = {comissaoTipo:tipoRegistroAtual==='Reserva'?'N/A':'Fixo'};
+    vm.runInNewContext(linha,{tipoRegistroAtual, evento, setValueSafe});
+  }
+  assert.deepEqual(valores,['Padrão','Fixo']);
+});

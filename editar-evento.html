@@ -4077,6 +4077,8 @@ function aplicarObservacaoConversaoReserva_() {
 function ativarConversaoReserva() {
   if (!eventoOriginal || String(eventoOriginal.tipoRegistro || '').trim() !== 'Reserva') return;
   modoConversaoReserva = true;
+  const motivo = document.getElementById('motivoRegistro').value.trim();
+  if (motivo) document.getElementById('observacoes').value = motivo;
   EdicaoValidacao.limpar();
   atualizarPainelVinculoPropostaEdicao_();
   renderizarStatusTipoRegistro(eventoOriginal);
@@ -5145,7 +5147,8 @@ function preencherFormulario(evento) {
   setValueSafe('duracao', DuracoesAgenda.minutos(evento.duracao) || '');
   setValueSafe('projeto', evento.projeto);
   setValueSafe('temNF', evento.temNF || 'NÃO');
-  setValueSafe('comissaoTipo', evento.comissaoTipo || 'Padrão');
+  // Reservas ainda não têm regra financeira. A conversão começa com a regra padrão.
+  setValueSafe('comissaoTipo', tipoRegistroAtual === 'Reserva' ? 'Padrão' : (evento.comissaoTipo || 'Padrão'));
 
   // Campos simples
   document.getElementById('valorTotal').value = formatarNumeroBREdicao_(Number(evento.valorTotal || 0), 2);
