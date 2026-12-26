@@ -197,3 +197,27 @@ body[data-mode="fiscalizacao"] .main.fiscal-em-tabela .side { position:static; w
   .fiscal-tabela table { min-width:760px }
   .fiscal-tabela td[colspan] .fiscal-card { max-width:calc(100vw - 105px); position:sticky; left:10px }
 }
+
+#baixaBVFiscal {
+  width: min(460px, calc(100% - 28px));
+  max-height: 90dvh;
+  border: 0;
+  border-radius: 18px;
+  padding: clamp(16px, 4vw, 24px);
+  color: #193454;
+  background: white;
+  box-shadow: 0 16px 65px #0c244633;
+  overflow-wrap: anywhere;
+}
+#baixaBVFiscal::backdrop { background: #0c244675 }
+#baixaBVFiscal h2 { font-size: 19px; margin: 0 }
+#baixaBVFiscal .bv-evento { color: #52647c; margin: 8px 0 16px; font-size: 14px }
+#baixaBVFiscal .bv-valor { display: flex; align-items: center; justify-content: space-between; gap: 12px }
+#baixaBVFiscal .bv-valor strong { white-space: nowrap }
+#baixaBVFiscal .bv-detalhes { margin: 16px 0; font-size: 14px }
+#baixaBVFiscal summary { cursor: pointer; font-weight: 600; padding: 10px 0 }
+#baixaBVFiscal .proof-picker { margin: 8px 0 14px }
+#baixaBVFiscal textarea { width: 100%; resize: vertical; min-height: 68px }
+#baixaBVFiscal .bv-botoes { display: flex; flex-wrap: wrap; gap: 10px }
+#baixaBVFiscal .bv-botoes button { flex: 1 1 auto; min-height: 44px }
+#baixaBVFiscal .bv-botoes .primary { background: #116647; color: white }
