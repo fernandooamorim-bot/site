@@ -27,7 +27,7 @@
   <script src="status-formatters.js"></script>
   <script src="bv-pagamento.js?v=4"></script>
   <script src="central-resumo.js?v=1"></script>
-  <script src="fiscalizacao-consulta.js?v=1"></script>
+  <script src="fiscalizacao-consulta.js?v=2"></script>
   <link rel="stylesheet" href="bv-pagamento.css?v=2">
 
   <!-- Lucide Icons -->
@@ -2887,6 +2887,7 @@ function renderCamposSaida() {
       </div>
     `;
     aplicarMascaraMonetariaPorIds_(['valorSaida']);
+    window.lucide?.createIcons();
   }
 }
 
@@ -3549,7 +3550,7 @@ function aplicarFiltrosFiscalizacao_(resetarPaginacao) {
       const divergencias = obterDivergenciasFiscalizacao_(ev);
       const divergenciasAuditoria = obterDivergenciasAuditoriaFiscalizacao_(ev);
       const legado = !!(ev.metadados && ev.metadados.legado);
-      if (tipo === 'COM_ALERTA') return alertasCriticos.length > 0;
+      if (tipo === 'COM_ALERTA') return alertasCriticos.length > 0 || ev.comissao?.status === 'ERRO';
       if (tipo === 'COM_DIVERGENCIA') return divergencias.length > 0 || divergenciasAuditoria.length > 0;
       if (tipo === 'AVISO_RECEBIDO_MAIOR') return alertas.includes('INCONSISTENCIA_RECEBIDO_MAIOR_QUE_CONTRATO');
       if (tipo === 'BV_LIBERADO') return BVPagamento.podePagar(ev);
@@ -3748,12 +3749,14 @@ async function abrirAcaoFiscal_(idEvento, acao) {
   const receber = acao === 'recebimento';
   if (receber ? !evento.acoes?.podeReceber : !evento.acoes?.podeRegistrarFolha) return;
   ativarModoCentral_(receber ? 'recebimento' : 'obrigacao');
-  await selecionarEventoPorIdNoModo_(idEvento);
+  const selecionado = await selecionarEventoPorIdNoModo_(idEvento);
+  if (!selecionado) return;
   if (!receber && mode === 'obrigacao' && eventoSelecionado === idEvento) {
     const tipo = document.getElementById('tipoSaida');
     if (!tipo) return;
     tipo.value = 'FOLHA_EVENTO';
     trocarTipoSaida_(tipo);
+    document.getElementById('valorSaida')?.focus();
   }
 }
 

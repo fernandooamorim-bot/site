@@ -39,3 +39,28 @@ test('os filtros de recebimentos, comissão, e a tabela preservam o bloqueio do 
   assert.equal(f.filtrar('SEM_RECEBIMENTO',ev,['EVENTO_OCORREU_SEM_RECEBIMENTO'],[],1),true);
   assert.match(f.tabela([ev],String,String,new Intl.NumberFormat('pt-BR'),()=>''),/BV · Não pagar/);
 });
+
+test('o atalho de folha seleciona o evento e o formulário apenas para o proprietário autorizado',async()=>{
+  const html=fs.readFileSync(path.join(__dirname,'../central-financeira.html'),'utf8');
+  const inicio=html.indexOf('async function abrirAcaoFiscal_(');
+  const fim=html.indexOf('function abrirSaidasEventoFinanceiro_(',inicio);
+  const campo={value:''};
+  const chamadas=[];
+  let dono=false;
+  const tela=vm.createContext({
+    fiscalEventosCache:[{idEvento:'E',acoes:{podeRegistrarFolha:true}}],
+    mode:'fiscalizacao',eventoSelecionado:null,ehProprietario_:()=>dono,
+    ativarModoCentral_:modo=>{tela.mode=modo;},
+    selecionarEventoPorIdNoModo_:async id=>{tela.eventoSelecionado=id;return true;},
+    document:{getElementById:id=>id==='tipoSaida'?campo:null},
+    trocarTipoSaida_:el=>chamadas.push(el.value)
+  });
+  vm.runInContext(html.slice(inicio,fim),tela);
+  await tela.abrirAcaoFiscal_('E','folha');
+  assert.equal(chamadas.length,0);
+  dono=true;
+  await tela.abrirAcaoFiscal_('E','folha');
+  assert.deepEqual(chamadas,['FOLHA_EVENTO']);
+  assert.equal(tela.mode,'obrigacao');
+  assert.equal(tela.eventoSelecionado,'E');
+});

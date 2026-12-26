@@ -66,12 +66,12 @@ window.HistoricoFinanceiro = (() => {
     </article>`;
   }
 
-  function resumo(itens, visao) {
+  function resumo(itens, visao, categoria = '') {
     const soma = cat => reais(itens.filter(i => i.categoria === cat));
     const entradas = soma('entrada');
     const estornos = soma('estorno');
     const saidas = reais(itens.filter(i => !['entrada','estorno'].includes(i.categoria)));
-    const valores = visao === 'bv'
+    const valores = categoria && visao === 'movimentos' ? [[titulos[categoria],reais(itens)]] : visao === 'bv'
       ? [['BV pago',saidas], ['Sem destinatário identificado',reais(itens.filter(i=>!i.chave))]]
       : visao === 'nf' ? [['NF registrada',saidas]]
         : [['Recebimentos',entradas],['Estornos',estornos],['Saídas registradas',saidas],['Saldo do recorte',entradas-estornos-saidas]];
@@ -91,7 +91,7 @@ window.HistoricoFinanceiro = (() => {
     const grupos = visao === 'bv' ? agruparBV(itens) : [];
     const lista = visao === 'bv' ? grupos : itens;
     const pagina = lista.slice(0,limite);
-    el('resumo').innerHTML = resumo(itens,visao);
+    el('resumo').innerHTML = resumo(itens,visao,el('categoria').value);
     const notas = [];
     if (dados.base === 'evento') notas.push('Por data do evento. Despesas sem vínculo com evento ficam fora deste recorte.');
     if (itens.some(i=>i.categoria === 'nf')) notas.push('A NF é registrada automaticamente no cadastro. O lançamento não comprova o pagamento do imposto.');

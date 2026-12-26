@@ -33,7 +33,8 @@ window.FiscalizacaoConsulta = (() => {
       const estado = window.BVPagamento.situacao(ev);
       const aviso = estado === 'AGUARDANDO_RECEBIMENTO' ? 'BV · Não pagar' :
         estado === 'LIBERADO' ? 'BV liberado' : estado === 'CONFERIR' ? 'Conferir BV' :
-        ev.erro ? 'Conferir' : ev.status === 'erro' ? 'Divergência' : ev.status === 'alerta' ? 'Alerta' : 'OK';
+        ev.erro ? 'Conferir' : ev.status === 'erro' || ev.comissao?.status === 'ERRO' ? 'Divergência' :
+        ev.status === 'alerta' || ['PENDENTE','PARCIAL'].includes(ev.comissao?.status) ? 'Alerta' : 'OK';
       const classe = estado === 'AGUARDANDO_RECEBIMENTO' ? 'espera' : '';
       return `<tr>
         <td>${escapar(formatarData(ev.dataEvento))}</td>

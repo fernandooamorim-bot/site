@@ -597,7 +597,7 @@
       <div class="kpi"><div class="lbl-row"><div class="lbl" id="kLblContrato">Contrato</div><span class="info-dot tiny aud-tip" data-tip="Soma do valor contratado dos eventos do ano ou mês selecionado, sem eventos cancelados.">i</span></div><div class="val" id="kContrato">R$ 0,00</div><div class="sub" id="kEventos">0 eventos</div></div>
       <div class="kpi"><div class="lbl-row"><div class="lbl" id="kLblRecebido">Recebido</div><span class="info-dot tiny aud-tip" data-tip="Total recebido dos eventos do recorte. Usa a base financeira consolidada do dashboard.">i</span></div><div class="val" id="kRecebido">R$ 0,00</div><div class="sub" id="kPerc">0% recebido</div></div>
       <div class="kpi"><div class="lbl-row"><div class="lbl" id="kLblPendente">Pendente</div><span class="info-dot tiny aud-tip" data-tip="Saldo ainda não recebido no recorte: contrato menos recebido.">i</span></div><div class="val" id="kPendente">R$ 0,00</div><div class="sub" id="kPendEvt">0 eventos parciais/abertos</div></div>
-      <div class="kpi" id="kpiSaidasCard"><div class="lbl-row"><div class="lbl" id="kLblBV">Saídas</div><span class="info-dot tiny aud-tip" id="kTipBV" data-tip="Total de saídas processadas no recorte: folha de custos, comissões pagas, BV pago e NF paga.">i</span></div><div class="val" id="kBV">R$ 0,00</div><div class="sub" id="kBVPend">Folha + comissões + BV + NF</div></div>
+      <div class="kpi" id="kpiSaidasCard"><div class="lbl-row"><div class="lbl" id="kLblBV">Saídas</div><span class="info-dot tiny aud-tip" id="kTipBV" data-tip="Total de saídas processadas no recorte: folha de custos, comissões pagas, BV pago e NF registrada.">i</span></div><div class="val" id="kBV">R$ 0,00</div><div class="sub" id="kBVPend">Folha + comissões + BV + NF</div></div>
       <div class="kpi result-positive" id="kpiResultadoCard"><div class="lbl-row"><div class="lbl" id="kLblNF">Resultado</div><span class="info-dot tiny aud-tip" id="kTipNF" data-tip="Resultado financeiro do recorte: recebido menos saídas processadas.">i</span></div><div class="val" id="kNF">R$ 0,00</div><div class="sub" id="kNFPend">recebido - saídas</div></div>
       <div class="kpi" id="kpiAlertasCard"><div class="lbl-row"><div class="lbl" id="kLblRiscos">Alertas</div><span class="info-dot tiny aud-tip" id="kTipRiscos" data-tip="Quantidade de alertas críticos que precisam de atenção financeira no recorte. O detalhe completo fica em Riscos Prioritários.">i</span></div><div class="val" id="kRiscos">0</div><div class="sub" id="kSubRiscos">alertas críticos</div></div>
     </div>
@@ -2305,7 +2305,7 @@
         setKpiTone('kpiSaidasCard', saidasRef > 0 ? 'soft-warn' : '');
         setKpiTone('kpiResultadoCard', resultadoRef < 0 ? 'result-negative' : 'result-positive');
         setKpiTone('kpiAlertasCard', alertasCriticos > 0 ? 'soft-danger' : '');
-        setTip('kTipBV', 'Total de saídas processadas no recorte: folha de custos, comissões pagas, BV pago e NF paga.');
+        setTip('kTipBV', 'Total de saídas processadas no recorte: folha de custos, comissões pagas, BV pago e NF registrada.');
         setTip('kTipNF', 'Recebimentos líquidos de estornos menos saídas processadas, incluindo eventos cancelados. Cancelamentos não contam como shows realizados nem geram saldo a receber.');
         setTip('kTipRiscos', 'Quantidade de alertas críticos que precisam de atenção financeira no recorte. O detalhe completo fica em Riscos Prioritários.');
         document.getElementById('kLblContrato').textContent = 'Contrato';
@@ -2938,7 +2938,7 @@
         ['Folha de custo paga', num(saidasBase.folhaPago ?? totais.folhaPagoEvento), Number((saidasBase.folhaPagoQtd ?? totais.folhaPagoEventoQtd) || 0)],
         ['Comissões pagas', num(saidasBase.comissaoPaga ?? totais.comissaoPagaEvento), Number((saidasBase.comissaoPagaQtd ?? totais.comissaoPagaEventoQtd) || 0)],
         ['BV pago', num(saidasBase.bvPago ?? totais.bvPagoEvento), Number((saidasBase.bvPagoQtd ?? totais.bvPagoEventoQtd) || 0)],
-        ['NF paga', num(saidasBase.nfPago ?? totais.nfPagoEvento), Number((saidasBase.nfPagoQtd ?? totais.nfPagoEventoQtd) || 0)]
+        ['NF registrada', num(saidasBase.nfPago ?? totais.nfPagoEvento), Number((saidasBase.nfPagoQtd ?? totais.nfPagoEventoQtd) || 0)]
       ];
       const linhaSaida = ([label, valor, qtd]) => {
         const pct = totalSaidas > 0 ? Math.max(0, Math.min(100, (valor / totalSaidas) * 100)) : 0;
