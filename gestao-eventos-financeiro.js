@@ -1198,24 +1198,29 @@ function buscarNomeEventoPorID(idEvento) {
  * Calcula estatísticas de comissão de um evento
  * Retorna: total esperado, total pago, % conclusão
  */
-function calcularEstatisticasComissaoEvento(idEvento) {
+function calcularEstatisticasComissaoEvento(idEvento, eventoOriginal) {
   const ss = SpreadsheetApp.getActiveSpreadsheet();
   const sheet = ss.getSheetByName('MOVIMENTACOES_FINANCEIRAS');
   const data = sheet.getDataRange().getValues();
   
-  const evento = buscarEvento(idEvento);
-  const vendedor = buscarVendedor(evento.idVendedor);
+  const evento = eventoOriginal || buscarEvento(idEvento);
+  if (!evento) throw new Error('Evento não encontrado para verificar comissões.');
+  const reserva = evento.tipo === 'Reserva';
+  const vendedor = !reserva && evento.idVendedor ? buscarVendedor(evento.idVendedor) : null;
   
   // Calcula comissão total esperada
   const baseCalculo = evento.valorTotal - (evento.valorBV || 0) - (evento.valorNF || 0);
   let comissaoTotalEsperada = 0;
   
-  if (evento.comissaoTipo === 'Fixo') {
+  if (reserva) {
+    // Uma reserva ainda não tem vendedor nem comissão contratada.
+    comissaoTotalEsperada = 0;
+  } else if (evento.comissaoTipo === 'Fixo') {
     comissaoTotalEsperada = evento.comissaoValor;
   } else if (evento.comissaoTipo === 'Sem Comissão') {
     comissaoTotalEsperada = 0;
   } else {
-    const percentual = evento.comissaoTipo === 'Percentual' ? evento.comissaoValor : vendedor.comissaoPadrao;
+    const percentual = evento.comissaoTipo === 'Percentual' ? evento.comissaoValor : (vendedor?.comissaoPadrao ?? evento.comissaoValor ?? 0);
     comissaoTotalEsperada = baseCalculo * (percentual / 100);
   }
   
