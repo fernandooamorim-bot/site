@@ -29,6 +29,44 @@ window.DespesasBanda = (() => {
         `<p>${data(i.pagamento)} · ${texto(i.beneficiario)} · ${texto(i.descricao)} · ${moeda(i.valor)}</p>`).join('')}</details>`).join('');
   }
 
+  const arquivo = 'fileComprovanteBanda';
+  const destinoLink = 'comprovanteBanda';
+
+  function camposPagamento() {
+    return `<label>Data do pagamento<input type="date" name="data" value="${hoje()}" max="${hoje()}" required></label>
+      <div class="db-comprovante">${montarCampoComprovante_(arquivo,destinoLink)}</div>`;
+  }
+
+  function prepararPagamento(campos, referencia) {
+    const input = campos[arquivo];
+    const link = campos[destinoLink];
+    const aviso = input.form.querySelector('[role=alert]');
+    const botao = input.form.querySelector('[type=submit]');
+    const enviar = async () => {
+      botao.disabled = true;
+      if (campos.inicio) campos.inicio.readOnly = true;
+      try {
+        await iniciarUploadComprovante_(arquivo, destinoLink);
+      } finally {
+        botao.disabled = false;
+        if (campos.inicio) campos.inicio.readOnly = false;
+      }
+    };
+    input.onchange = enviar;
+    campos[arquivo + 'Tentar'].onclick = enviar;
+    const atualizar = () => {
+      const chave = referencia();
+      if (input.dataset.referencia && input.dataset.referencia !== chave && (link.value || input.files.length)) {
+        removerComprovanteSelecionado_(arquivo);
+        link.value = '';
+        aviso.textContent = 'O mês mudou. Anexe o comprovante novamente.';
+      }
+      input.dataset.referencia = chave;
+    };
+    atualizar();
+    return atualizar;
+  }
+
   function formulario(titulo, campos, acao, enviar) {
     const dialog = document.createElement('dialog');
     dialog.className = 'db-area db-dialog';
@@ -36,23 +74,33 @@ window.DespesasBanda = (() => {
       <div class="db-topo"><button type="button">Voltar</button><button class="db-primario" type="submit">${acao}</button></div></form>`;
     document.body.append(dialog);
     const formulario = dialog.querySelector('form');
-    const voltar = dialog.querySelector('button');
-    voltar.onclick = () => dialog.close();
-    dialog.onclose = () => dialog.remove();
-    dialog.oncancel = event => { if (voltar.disabled) event.preventDefault(); };
+    const voltar = formulario.querySelector('.db-topo button');
+    const ocupado = () => voltar.disabled || uploadComprovanteAtivo_;
+    voltar.onclick = () => { if (!ocupado()) dialog.close(); };
+    dialog.onclose = () => {
+      if (formulario.elements[arquivo]) removerComprovanteSelecionado_(arquivo);
+      dialog.remove();
+    };
+    dialog.oncancel = event => { if (ocupado()) event.preventDefault(); };
     formulario.onsubmit = async event => {
       event.preventDefault();
-      if (voltar.disabled) return;
+      if (ocupado()) return;
       const valores = Object.fromEntries(new FormData(formulario));
+      const comprovante = formulario.elements[arquivo];
+      if (comprovante && !comprovante.matches(':disabled')) {
+        if (!confirmarSemComprovante_(arquivo,destinoLink)) return;
+        valores.link = formulario.elements[destinoLink].value.trim();
+      }
       const aviso = dialog.querySelector('[role=alert]');
       aviso.textContent = 'Salvando…';
-      for (const b of formulario.elements) b.disabled = true;
+      const ativos = Array.from(formulario.elements).filter(b => !b.disabled);
+      for (const b of ativos) b.disabled = true;
       try {
         await enviar(valores);
         dialog.close();
       } catch (err) {
         aviso.textContent = err.message;
-        for (const b of formulario.elements) b.disabled = false;
+        for (const b of ativos) b.disabled = false;
       }
     };
     dialog.showModal();
@@ -63,7 +111,8 @@ window.DespesasBanda = (() => {
     form.innerHTML = `<div class="db-area">
       <div class="db-topo"><h3>Despesas da Banda</h3><button class="db-primario" disabled>+ Nova despesa</button></div>
       <div class="db-filtros"><label>Vencimento<input type="month" min="1900-01" max="2099-12" value="${hoje().slice(0,7)}"></label>
-      <label>Situação<select><option>Todas</option><option>Em aberto</option><option>Pagas</option><option>Vencidas</option></select></label></div>
+      <label>Situação<select><option value="abertas" selected>Em aberto</option><option value="todas">Todas</option>
+      <option value="pagas">Pagas</option><option value="vencidas">Vencidas</option></select></label></div>
       <div class="db-lista" aria-live="polite"></div></div>`;
     const area = form.firstElementChild;
     const nova = area.querySelector('button');
@@ -75,8 +124,10 @@ window.DespesasBanda = (() => {
     async function salvar(operacao,campos) {
       const resultado = await Auth.apiCall('alterarDespesaBanda',{operacao,...campos});
       if (!resultado?.sucesso) throw new Error(resultado?.mensagem || 'Falha ao salvar.');
-      if (campos.inicio) mes.value = campos.inicio.slice(0,7);
-      situacao.selectedIndex = 0;
+      if (operacao === 'criar' || operacao === 'criarPaga') {
+        mes.value = campos.inicio.slice(0,7);
+        situacao.value = operacao === 'criarPaga' ? 'pagas' : 'abertas';
+      }
       carregar();
     }
     nova.onclick = async () => {
@@ -89,13 +140,35 @@ window.DespesasBanda = (() => {
         <div class="db-filtros"><label>Valor (R$)<input name="valor" inputmode="decimal" placeholder="0,00" required></label>
         <label>Frequência<select name="mensal"><option value="0">Avulsa</option><option value="1">Mensal</option></select></label></div>
         <label>Primeiro vencimento<input name="inicio" type="date" value="${mes.value === hoje().slice(0,7) ? hoje() : mes.value+'-01'}" required></label>
-        <p>A despesa fica em aberto até a confirmação do pagamento.</p>`, 'Cadastrar', valores => {
+        <label class="db-situacao">Situação<select name="situacao"><option value="aberta">Em aberto</option><option value="paga">Já paguei</option></select></label>
+        <fieldset class="db-pagamento" hidden disabled>${camposPagamento()}</fieldset>
+        <p class="db-orientacao">A despesa fica em aberto até a confirmação do pagamento.</p>`, 'Cadastrar', valores => {
           const entrada = valores.valor.trim();
           const valor = /^\d{1,3}(\.\d{3})+(,\d{1,2})?$/.test(entrada)
             ? entrada.replaceAll('.','').replace(',','.') : entrada.replace(',','.');
           if (!/^\d{1,9}(\.\d{1,2})?$/.test(valor) || !(Number(valor)>0)) throw new Error('Confira o valor em reais.');
-          return salvar('criar',{...valores,valor,operationKey});
+          const paga = valores.situacao === 'paga';
+          delete valores.situacao;
+          return salvar(paga ? 'criarPaga' : 'criar',{...valores,valor,operationKey});
         });
+      const formCadastro = campos.inicio.form;
+      const pagamento = formCadastro.querySelector('.db-pagamento');
+      const situacaoCadastro = formCadastro.querySelector('.db-situacao');
+      const atualizarReferencia = prepararPagamento(campos, () => campos.inicio.value
+        ? operationKey + ':' + campos.inicio.value.slice(0,7) : '');
+      campos.inicio.onchange = atualizarReferencia;
+      const atualizarSituacao = () => {
+        const mensal = campos.mensal.value === '1';
+        if (mensal) campos.situacao.value = 'aberta';
+        const paga = campos.situacao.value === 'paga';
+        situacaoCadastro.hidden = campos.situacao.disabled = mensal;
+        pagamento.hidden = pagamento.disabled = !paga;
+        formCadastro.querySelector('.db-orientacao').textContent = paga
+          ? 'O pagamento será registrado na data informada.' : 'A despesa fica em aberto até a confirmação do pagamento.';
+        formCadastro.querySelector('[type=submit]').textContent = paga ? 'Cadastrar e dar baixa' : 'Cadastrar';
+      };
+      campos.mensal.onchange = campos.situacao.onchange = atualizarSituacao;
+      atualizarSituacao();
       for (const nome of resposta.categorias) campos.categoria.add(opcao(nome,nome === 'Equipamentos' ? 'Equipamentos · Investimento' : nome));
       campos.vendedor.onchange = () => {
         campos.beneficiario.readOnly = !!campos.vendedor.value;
@@ -112,8 +185,10 @@ window.DespesasBanda = (() => {
       resumo.innerHTML = `<div class="db-area"><h4>Vencimentos de ${data(mes.value)}</h4>
         ${indicadores([['Total previsto',total(todos)],['Pago',total(pagos)],['Em aberto',total(abertos)],['Vencido',total(vencidos)]])}
         ${categorias(pagos)}</div>`;
-      const itens = [todos,abertos,pagos,vencidos][situacao.selectedIndex];
-      lista.textContent = itens.length ? '' : 'Nenhuma despesa para este filtro.';
+      const itens = {todas:todos, abertas:abertos, pagas:pagos, vencidas:vencidos}[situacao.value];
+      lista.textContent = itens.length ? '' : situacao.value === 'abertas'
+        ? 'Nenhuma parcela em aberto neste mês. Use Pagas ou Todas para ver os lançamentos registrados.'
+        : 'Nenhuma despesa para este filtro.';
       for (const i of itens) {
         const linha = document.createElement('article');
         const status = i.pagamento ? 'Pago em '+data(i.pagamento) : (i.vencimento < resposta.hoje ? 'Vencida' : 'Em aberto');
@@ -131,12 +206,14 @@ window.DespesasBanda = (() => {
           const acoes = document.createElement('div');
           acoes.className = 'db-acoes';
           acoes.innerHTML = `<button>Registrar pagamento</button><button>${i.mensal?'Encerrar a partir daqui':'Cancelar despesa'}</button>`;
-          acoes.firstChild.onclick = () => formulario('Registrar pagamento',`
+          acoes.firstChild.onclick = () => {
+            const campos = formulario('Registrar pagamento',`
             <p>${texto(i.descricao)} · ${texto(i.beneficiario)} · ${moeda(i.valor)}</p>
             ${i.vendedor ? '<p>Se vai pagar junto com a comissão, selecione esta parcela no fechamento.</p>' : ''}
-            <label>Data do pagamento<input type="date" name="data" value="${hoje()}" max="${hoje()}" required></label>
-            <label>Link do comprovante (opcional)<input type="url" name="link" placeholder="https://"></label>`,
+            ${camposPagamento()}`,
             'Confirmar pagamento', valores => salvar('pagar',{chave:i.chave,...valores}));
+            prepararPagamento(campos, () => i.chave);
+          };
           acoes.lastChild.onclick = () => formulario('Confirmar cancelamento',
             `<p>Cancelar ${texto(i.descricao)} com vencimento em ${data(i.vencimento)}${i.mensal?' e todas as parcelas seguintes':''}?</p>`,
             'Confirmar', () => salvar('encerrar',{chave:i.chave}));

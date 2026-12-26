@@ -2,6 +2,8 @@
 <html>
 <head>
  <script src="https://accounts.google.com/gsi/client" async defer></script>
+<script src="duracoes-agenda.js?v=1"></script>
+<script src="edicao-validacao.js?v=2"></script>
 <script src="auth.js"></script>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
@@ -1206,8 +1208,20 @@
       border: 1px solid rgba(59,130,246,0.15);
     }
 
-    #alertContainer {
-      scroll-margin-top: 84px;
+    #alertContainer { scroll-margin-top: 84px; }
+    #pendenciasEdicao:not(:empty) {
+      display:grid; gap:6px; padding:14px; background:#fff4f2; color:#8a251e;
+      border:1px solid #f1c2bd; border-radius:12px; margin-bottom:14px;
+    }
+    #pendenciasEdicao button {
+      text-align:left; color:inherit; background:transparent; border:0;
+      text-decoration:underline; padding:6px 0; min-height:38px; cursor:pointer;
+    }
+    .erro-campo-edicao { color:#9b241f; font-size:14px; display:block; margin-top:6px; }
+    #formEdicao [data-erro-edicao] { border-color:#b42318; scroll-margin-top:95px; }
+    #formEdicao .actions { flex-wrap:wrap; }
+    @media(max-width:600px) {
+      #formEdicao .actions .btn { flex:1 1 100%; min-height:46px; }
     }
 
 
@@ -1801,7 +1815,7 @@
 <body>
   <!-- Global Header -->
   <div class="global-header">
-    <a class="global-header-brand" onclick="window.location.href='index.html?menu=1'" title="Voltar ao Início">
+    <a class="global-header-brand" onclick="window.location.href='./index.html?menu=1'" title="Voltar ao Início">
       <div class="global-header-back">
         <i data-lucide="arrow-left"></i>
       </div>
@@ -1833,7 +1847,7 @@
         </div>
       </div>
     </div>
-    <div id="alertContainer"></div>
+    <div id="alertContainer" aria-live="polite"></div>
     <div id="directEditLoading" role="status" aria-live="polite">
       <div class="spinner"></div>
       <strong>Carregando registro para edição...</strong>
@@ -2281,10 +2295,11 @@
       </details>
       
       <!-- AÇÕES -->
+      <div id="pendenciasEdicao" role="alert"></div>
       <div class="actions">
         <button class="btn btn-secondary" onclick="voltarParaBusca()">Voltar para Busca</button>
         <button class="btn btn-danger" onclick="pedirCancelamentoRegistro()">Cancelar Registro</button>
-        <button class="btn btn-primary" onclick="validarEMostrarResumo()">
+        <button class="btn btn-primary" id="btnRevisarEdicao" onclick="validarEMostrarResumo()">
           Salvar Alterações
         </button>
       </div>
@@ -2338,8 +2353,8 @@
       if(!id||!conteudo||contratoEventoConsultaId_===id)return;contratoEventoConsultaId_=id;
       conteudo.innerHTML='<strong>Consultando vínculo local…</strong><br>Você pode continuar editando normalmente.';
       try{const r=await Auth.apiCall('obterContratosDoEvento',{idEvento:id}),lista=Array.isArray(r?.contratos)?r.contratos:[];
-        if(!lista.length){conteudo.innerHTML=`<strong>Nenhum contrato gerenciado pelo sistema.</strong><br><span>Isso não representa pendência, especialmente para eventos anteriores à integração.</span><div class="contrato-evento-acoes"><a class="btn btn-primary" href="contratos.html?evento=${encodeURIComponent(id)}&novo=1">Criar contrato</a><a class="btn btn-secondary" href="contratos.html?evento=${encodeURIComponent(id)}">Abrir Central</a></div>`;}
-        else{const atual=lista[0];conteudo.innerHTML=`<strong>${escapeHtmlEdicao_(atual.nomeDocumento||atual.idContrato)}</strong><br>Status: ${escapeHtmlEdicao_(atual.status||'RASCUNHO')} · Modelo: ${escapeHtmlEdicao_(atual.templateNome||'—')}<br><span>${lista.length>1?lista.length+' contratos vinculados; consulte o histórico na Central.':'Contrato vinculado a este evento.'}</span><div class="contrato-evento-acoes"><a class="btn btn-primary" href="contratos.html?evento=${encodeURIComponent(id)}">Abrir Central de Contratos</a></div>`;}
+        if(!lista.length){conteudo.innerHTML=`<strong>Nenhum contrato gerenciado pelo sistema.</strong><br><span>Isso não representa pendência, especialmente para eventos anteriores à integração.</span><div class="contrato-evento-acoes"><a class="btn btn-primary" href="./contratos.html?evento=${encodeURIComponent(id)}&novo=1">Criar contrato</a><a class="btn btn-secondary" href="./contratos.html?evento=${encodeURIComponent(id)}">Abrir Central</a></div>`;}
+        else{const atual=lista[0];conteudo.innerHTML=`<strong>${escapeHtmlEdicao_(atual.nomeDocumento||atual.idContrato)}</strong><br>Status: ${escapeHtmlEdicao_(atual.status||'RASCUNHO')} · Modelo: ${escapeHtmlEdicao_(atual.templateNome||'—')}<br><span>${lista.length>1?lista.length+' contratos vinculados; consulte o histórico na Central.':'Contrato vinculado a este evento.'}</span><div class="contrato-evento-acoes"><a class="btn btn-primary" href="./contratos.html?evento=${encodeURIComponent(id)}">Abrir Central de Contratos</a></div>`;}
       }catch(e){contratoEventoConsultaId_='';conteudo.innerHTML='<strong>Não foi possível consultar agora.</strong><br>A edição do evento continua disponível normalmente.';}
     }
     function escapeHtmlEdicao_(v){return String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
@@ -2995,10 +3010,8 @@ async function aplicarPermissaoFinanceiraEdicao() {
     });
     permissaoFinanceira = permissao;
 
-    if (permissao && !permissao.permitido) {
-      if (permissao.bloqueio === 'MOVIMENTACAO_FINANCEIRA') {
-        bloquearEdicaoFinanceira(permissao.motivo);
-      }
+    if (!permissao?.permitido) {
+      bloquearEdicaoFinanceira(permissao?.motivo || 'Não foi possível validar o acesso financeiro.');
       return;
     }
 
@@ -3162,7 +3175,7 @@ function executarVerificacaoConflitosEdicao_() {
   const multiDias = !!document.getElementById('eventoMultiDias')?.checked;
   const dataFimCampo = document.getElementById('dataFim');
   const dataFimValida = /^\d{4}-\d{2}-\d{2}$/.test(String(dataFimCampo?.value || '').trim());
-  const tipoRegistro = String(eventoOriginal?.tipoRegistro || 'Evento').trim();
+  const tipoRegistro = modoConversaoReserva ? 'Evento' : String(eventoOriginal?.tipoRegistro || 'Evento').trim();
   const usaIntervalo =
     ((tipoRegistro === 'Evento' || tipoRegistro === 'Compromisso') && multiDias && dataFimValida) ||
     (tipoRegistro === 'Bloqueio' && dataFimValida);
@@ -3311,7 +3324,7 @@ function criarOpcaoFallback(selectEl, valorOriginal) {
   return true;
 }
 
-function setValueSafe(id, valor, tentativas = 0) {
+function setValueSafe(id, valor) {
   const el = document.getElementById(id);
   if (!el) return;
 
@@ -3328,12 +3341,7 @@ function setValueSafe(id, valor, tentativas = 0) {
     return;
   }
 
-  if (tentativas < 30) {
-    setTimeout(() => setValueSafe(id, valor, tentativas + 1), 120);
-    return;
-  }
-
-  // Defesa final: evita perder valor legado/salvo quando a lista de opções ainda não veio.
+  // As listas já foram carregadas. Preserva a opção histórica sem sobrescrever edições tardias.
   criarOpcaoFallback(el, valor);
 }
 
@@ -3826,6 +3834,8 @@ function atualizarIndicadoresVinculoConversao() {
 
   const pendContr = !!modoConversaoReserva && !idContr;
   const pendLocal = !!modoConversaoReserva && !idLocal;
+  if (idContr) EdicaoValidacao.resolver('nomeContratante');
+  if (idLocal) EdicaoValidacao.resolver('nomeLocal');
 
   marcarCampoPendenteVinculo_('nomeContratante', pendContr);
   marcarCampoPendenteVinculo_('nomeLocal', pendLocal);
@@ -4067,25 +4077,22 @@ function aplicarObservacaoConversaoReserva_() {
 function ativarConversaoReserva() {
   if (!eventoOriginal || String(eventoOriginal.tipoRegistro || '').trim() !== 'Reserva') return;
   modoConversaoReserva = true;
+  const motivo = document.getElementById('motivoRegistro').value.trim();
+  if (motivo) document.getElementById('observacoes').value = motivo;
+  EdicaoValidacao.limpar();
   atualizarPainelVinculoPropostaEdicao_();
   renderizarStatusTipoRegistro(eventoOriginal);
   aplicarObservacaoConversaoReserva_();
-  const sectionFinanceiro = document.getElementById('sectionFinanceiro');
-  if (sectionFinanceiro) sectionFinanceiro.classList.remove('hidden');
-  const statusConversao = document.getElementById('statusConversaoReserva');
-  if (statusConversao) {
-    statusConversao.innerHTML = `
-      <div class="status-box warning">
-        <span class="status-icon">🛠️</span>
-        <div><strong>Modo conversão ativo:</strong> ao salvar, esta reserva será convertida para Evento.</div>
-      </div>
-    `;
-  }
+  const campo = document.getElementById('nomeEvento');
+  campo.focus({preventScroll:true});
+  campo.scrollIntoView({block:'center'});
+  verificarConflitosEdicao();
   atualizarIndicadoresVinculoConversao();
 }
 
 function configurarVisibilidadeCamposPorTipoEdicao_(tipoOriginal) {
   const tipo = String(tipoOriginal || 'Evento').trim();
+  document.getElementById('btnRevisarEdicao').textContent = modoConversaoReserva ? 'Revisar conversão' : 'Salvar Alterações';
   const isEvento = tipo === 'Evento' || modoConversaoReserva;
   const isReserva = tipo === 'Reserva' && !modoConversaoReserva;
   const isReuniao = tipo === 'Reunião';
@@ -4917,29 +4924,15 @@ function mostrarResultados(eventos) {
     }
   }
 // --- Validação de impacto financeiro antes de salvar ---
-async function validarImpactoFinanceiroAntesSalvar(callback) {
-  if (!registroEhEvento()) {
-    callback();
-    return;
-  }
-  try {
-    const resultado = await Auth.apiCall('validarAlteracoesEvento', {
-      idEvento: eventoOriginal.id,
-      ...coletarDadosFormulario()
-    });
-   if (resultado?.impactoFinanceiro?.risco === 'EXCESSO_GERADO') {
-  mostrarAlerta(
-    '❌ Alteração bloqueada: já existe comissão gerada maior que a nova comissão calculada.',
-    'error'
-  );
-  return;
+async function validarImpactoFinanceiroAntesSalvar(dados) {
+  if (!registroEhEvento()) return {avisos:[], conflitos:[]};
+  const resultado = await Auth.apiCall('validarAlteracoesEvento', {
+    idEvento: eventoOriginal.id,
+    ...dados
+  });
+  return EdicaoValidacao.conferirImpacto(resultado);
 }
-    callback();
-  } catch (err) {
-    mostrarAlerta('Erro ao validar impacto financeiro: ' + (err && err.message ? err.message : err), 'error');
-  }
-}
-    
+
     // Resto das funções (igual à versão anterior)
     async function carregarDropdowns(opts = {}) {
       const autoFill = opts.autoFill !== false;
@@ -5031,13 +5024,12 @@ async function validarImpactoFinanceiroAntesSalvar(callback) {
         window.__tiposCompromissoEdicao = resTiposCompromisso.value;
       }
 
-      if (resDuracoes.status === 'fulfilled') {
-        const duracoes = resDuracoes.value;
+      {
+        const duracoes = DuracoesAgenda.opcoes(resDuracoes.value);
         const sel = document.getElementById('duracao');
         if (sel) {
           sel.innerHTML = '<option value="">Selecione...</option>';
-          duracoes.forEach(min => {
-            const minutos = Number(min);
+          duracoes.forEach(minutos => {
             const h = Math.floor(minutos / 60);
             const m = minutos % 60;
             const label = m > 0 ? `${h}h${m}` : `${h}h`;
@@ -5123,6 +5115,7 @@ async function validarImpactoFinanceiroAntesSalvar(callback) {
     }
     
 function preencherFormulario(evento) {
+  EdicaoValidacao.limpar();
   atualizacaoMestreEmEdicao.contratante = false;
   atualizacaoMestreEmEdicao.local = false;
 
@@ -5151,10 +5144,11 @@ function preencherFormulario(evento) {
   setValueSafe('idVendedor', evento.idVendedor);
   setValueSafe('idBV', evento.idBV);
   setValueSafe('tipoEvento', evento.tipoEvento);
-  setValueSafe('duracao', evento.duracao);
+  setValueSafe('duracao', DuracoesAgenda.minutos(evento.duracao) || '');
   setValueSafe('projeto', evento.projeto);
   setValueSafe('temNF', evento.temNF || 'NÃO');
-  setValueSafe('comissaoTipo', evento.comissaoTipo || 'Padrão');
+  // Reservas ainda não têm regra financeira. A conversão começa com a regra padrão.
+  setValueSafe('comissaoTipo', tipoRegistroAtual === 'Reserva' ? 'Padrão' : (evento.comissaoTipo || 'Padrão'));
 
   // Campos simples
   document.getElementById('valorTotal').value = formatarNumeroBREdicao_(Number(evento.valorTotal || 0), 2);
@@ -5275,6 +5269,7 @@ function formatarValorResumoAlteracao_(campo, valor, origem) {
   // mostrarStatusFinanceiro REMOVIDA: nenhuma função deve mais escrever na div #statusFinanceiro, exceto lógica de permissão financeira.
     
     async function validarEMostrarResumo() {
+      if (document.getElementById('btnRevisarEdicao').disabled) return;
       if (!eventoOriginal || !eventoAtual) {
         mostrarAlerta('❌ Nenhum registro selecionado!', 'error');
         return;
@@ -5294,21 +5289,9 @@ function formatarValorResumoAlteracao_(campo, valor, origem) {
           return;
         }
       }
-      if (
-        registroEhEvento() &&
-        (dadosAtual.comissaoTipo === 'Percentual' || dadosAtual.comissaoTipo === 'Fixo') &&
-        dadosAtual.comissaoValor === null
-      ) {
-        mostrarAlerta('Informe um Valor/Percentual de comissão válido.', 'error');
-        return;
-      }
-      if (!validarCamposConversaoReserva(dadosAtual)) {
-        return;
-      }
-      if (!validarNomeEventoEdicao(dadosAtual)) {
-        return;
-      }
+      if (!validarCamposEdicao_(dadosAtual)) return;
       const alteracoes = detectarAlteracoes();
+      if (modoConversaoReserva) alteracoes.unshift({campo:'Tipo de registro', valorAntigo:'Reserva', valorNovo:'Evento'});
       if (alteracoes.length === 0) {
         mostrarAlerta('ℹ️ Nenhuma alteração detectada', 'info');
         return;
@@ -5350,18 +5333,14 @@ function formatarValorResumoAlteracao_(campo, valor, origem) {
       mostrarLoadingGlobal('Gerando resumo das alterações...');
       travarAcoes(true);
       try {
-        const resultado = await Auth.apiCall('validarAlteracoesEvento', {
-          idEvento: eventoOriginal.id,
-          ...dadosAtual
-        });
+        const resultado = await validarImpactoFinanceiroAntesSalvar(dadosAtual);
         mostrarResumoValidacoes(resultado);
         abrirModal();
-        esconderLoadingGlobal();
-        travarAcoes(false);
       } catch (erro) {
+        mostrarAlerta('Erro: ' + (erro?.message || erro), 'error');
+      } finally {
         esconderLoadingGlobal();
         travarAcoes(false);
-        mostrarAlerta('Erro: ' + (erro && erro.message ? erro.message : erro), 'error');
       }
     }
     
@@ -5467,11 +5446,13 @@ function formatarValorResumoAlteracao_(campo, valor, origem) {
       }
       if (resultado.avisos?.length) resultado.avisos.forEach(a => html += `<div class="validation-item">⚠️ ${a}</div>`);
       if (resultado.conflitos?.length) resultado.conflitos.forEach(c => html += `<div class="validation-item" style="color: #dc3545;">🔴 ${c}</div>`);
-      if (!resultado.avisos?.length && !resultado.conflitos?.length) html += '<div class="validation-item">✅ Sem conflitos detectados</div>';
+      if (resultado.impactoFinanceiro) {
+        html += '<div class="validation-item">' + escapeHtml(resultado.mensagem || 'Validação financeira concluída.') + '</div>';
+      }
       resumo.innerHTML = html;
       const btnConfirmar = document.getElementById('btnConfirmarEdicao');
       if (btnConfirmar) {
-        btnConfirmar.textContent = infoDataPassada ? 'Confirmar data e alterações' : 'Confirmar Alterações';
+        btnConfirmar.textContent = modoConversaoReserva ? 'Confirmar conversão' : infoDataPassada ? 'Confirmar data e alterações' : 'Confirmar Alterações';
       }
     }
 
@@ -5627,42 +5608,31 @@ function formatarValorResumoAlteracao_(campo, valor, origem) {
       };
     }
 
-    function validarCamposConversaoReserva(dados) {
-      if (!modoConversaoReserva) return true;
-      const erros = [];
-      if (!String(dados.nomeEvento || '').trim()) erros.push('Informe o Nome do Evento.');
-      if (!dados.tipoEvento) erros.push('Selecione o Tipo de Evento.');
-      if (!(Number(dados.valorTotal) > 0)) erros.push('Informe um Valor Total maior que zero.');
-      if (!dados.idVendedor) erros.push('Selecione o Vendedor responsável.');
-      if (!dados.idContratante) erros.push('Regularize o Contratante (vínculo por ID).');
-      if (!dados.idEndereco) erros.push('Regularize o Local (vínculo por ID).');
-      if (erros.length) {
-        atualizarIndicadoresVinculoConversao();
-        const focoId = !dados.idContratante ? 'nomeContratante' : (!dados.idEndereco ? 'nomeLocal' : '');
-        if (focoId) {
-          const campo = document.getElementById(focoId);
-          if (campo) {
-            campo.scrollIntoView({ behavior: 'smooth', block: 'center' });
-            setTimeout(() => campo.focus(), 180);
-          }
+    function validarCamposEdicao_(dados) {
+      document.getElementById('alertContainer').replaceChildren();
+      if (registroEhEvento()) {
+        const faltantes = EdicaoValidacao.pendencias(dados, modoConversaoReserva);
+        if (modoConversaoReserva && !document.getElementById('idVendedor').options.length) {
+          mostrarAlerta('Não foi possível carregar os vendedores. Recarregue a edição antes de continuar.', 'error');
+          return false;
         }
-        mostrarAlerta('Conversão de reserva incompleta: ' + erros.join(' '), 'error');
-        return false;
+        if (document.getElementById('eventoMultiDias').checked && !dados.dataFim) {
+          faltantes.push({id:'dataFim', mensagem:'Informe a data final do evento.'});
+        }
+        if (permissaoFinanceira?.permitido === false && modoConversaoReserva) {
+          mostrarAlerta(permissaoFinanceira.motivo || 'Não foi possível liberar os dados financeiros para a conversão.', 'error');
+          return false;
+        }
+        if (!EdicaoValidacao.exibir(faltantes)) return false;
       }
-      return true;
+      return validarNomeEventoEdicao(dados) && validarIntegridadeCarregamentoAntesSalvar(dados);
     }
 
     function validarNomeEventoEdicao(dados) {
       const eventoComTituloProprio = !!String(eventoOriginal?.nomeEventoProprio || '').trim();
       if (!eventoComTituloProprio && !modoConversaoReserva) return true;
       if (String(dados?.nomeEvento || '').trim()) return true;
-      const campo = document.getElementById('nomeEvento');
-      if (campo) {
-        campo.scrollIntoView({ behavior: 'smooth', block: 'center' });
-        setTimeout(() => campo.focus(), 180);
-      }
-      mostrarAlerta('Informe o Nome do Evento.', 'error');
-      return false;
+      return EdicaoValidacao.exibir([{id:'nomeEvento', mensagem:'Informe o nome do evento.'}]);
     }
 
     function validarIntegridadeCarregamentoAntesSalvar(dados) {
@@ -5694,78 +5664,49 @@ function formatarValorResumoAlteracao_(campo, valor, origem) {
     }
     
     async function confirmarEdicao() {
-      // 1) Mostra loading e trava ações imediatamente ao clicar
-      mostrarLoadingGlobal('Salvando alterações...');
-      travarAcoes(true);
+      if (document.getElementById('btnConfirmarEdicao').disabled) return;
       fecharModal();
-      mostrarAlerta(registroEhEvento() ? 'Validando impacto financeiro...' : 'Validando dados...', 'info');
-      await validarImpactoFinanceiroAntesSalvar(async function () {
-        // 2) Removido mostrarLoadingGlobal/travarAcoes duplicado aqui
-        try {
-          const dadosFormulario = coletarDadosFormulario();
-          dadosFormulario.confirmarDataPassada = !!dataPassadaAlteradaEdicao_();
-          const idContr = String(dadosFormulario.idContratante || '').trim();
-          const idLoc = String(dadosFormulario.idEndereco || '').trim();
-          const nomeContrNovo = String(dadosFormulario.nomeContratanteEditado || '').trim();
-          const nomeLocNovo = String(dadosFormulario.nomeLocalEditado || '').trim();
-          const idContrAntigo = String(eventoOriginal?.idContratante || '').trim();
-          const idLocAntigo = String(eventoOriginal?.idEndereco || '').trim();
-          const nomeContrAntigo = String(eventoOriginal?.nomeContratanteAtual || '').trim();
-          const nomeLocAntigo = String(eventoOriginal?.nomeLocalAtual || '').trim();
+      const dadosFormulario = coletarDadosFormulario();
+      if (!validarCamposEdicao_(dadosFormulario)) return;
+      mostrarLoadingGlobal('Validando e salvando alterações...');
+      travarAcoes(true);
+      try {
+        await validarImpactoFinanceiroAntesSalvar(dadosFormulario);
+        dadosFormulario.confirmarDataPassada = !!dataPassadaAlteradaEdicao_();
+        const idContr = String(dadosFormulario.idContratante || '').trim();
+        const idLoc = String(dadosFormulario.idEndereco || '').trim();
+        const nomeContrNovo = String(dadosFormulario.nomeContratanteEditado || '').trim();
+        const nomeLocNovo = String(dadosFormulario.nomeLocalEditado || '').trim();
+        const idContrAntigo = String(eventoOriginal?.idContratante || '').trim();
+        const idLocAntigo = String(eventoOriginal?.idEndereco || '').trim();
+        const nomeContrAntigo = String(eventoOriginal?.nomeContratanteAtual || '').trim();
+        const nomeLocAntigo = String(eventoOriginal?.nomeLocalAtual || '').trim();
 
-          if (idContr && idContr === idContrAntigo && nomeContrNovo && nomeContrNovo !== nomeContrAntigo) {
-            dadosFormulario.aplicarNomeContratanteNoMestre = atualizacaoMestreEmEdicao.contratante
-              ? false
-              : confirm('Aplicar o novo nome do contratante também no cadastro mestre?');
-          }
-          if (idLoc && idLoc === idLocAntigo && nomeLocNovo && nomeLocNovo !== nomeLocAntigo) {
-            dadosFormulario.aplicarNomeLocalNoMestre = atualizacaoMestreEmEdicao.local
-              ? false
-              : confirm('Aplicar o novo nome do local também no cadastro mestre?');
-          }
-
-          if (!validarCamposConversaoReserva(dadosFormulario)) {
-            esconderLoadingGlobal();
-            travarAcoes(false);
-            return;
-          }
-          if (!validarNomeEventoEdicao(dadosFormulario)) {
-            esconderLoadingGlobal();
-            travarAcoes(false);
-            return;
-          }
-          if (!validarIntegridadeCarregamentoAntesSalvar(dadosFormulario)) {
-            esconderLoadingGlobal();
-            travarAcoes(false);
-            return;
-          }
-          const resultado = await Auth.apiCall('salvarEdicaoEvento', {
-            idEvento: eventoOriginal.id,
-            ...dadosFormulario
-          });
-          if (resultado && resultado.sucesso) {
-            esconderLoadingGlobal();
-            travarAcoes(false);
-            document.getElementById('successCard').classList.remove('hidden');
-          } else {
-            esconderLoadingGlobal();
-            travarAcoes(false);
-            mostrarAlerta(
-              '❌ ' + (resultado?.mensagem || 'Erro ao salvar'),
-              'error'
-            );
-          }
-        } catch (erro) {
-          esconderLoadingGlobal();
-          travarAcoes(false);
-          mostrarAlerta(
-            'Erro: ' + (erro?.message || erro),
-            'error'
-          );
+        if (idContr && idContr === idContrAntigo && nomeContrNovo && nomeContrNovo !== nomeContrAntigo) {
+          dadosFormulario.aplicarNomeContratanteNoMestre = atualizacaoMestreEmEdicao.contratante
+            ? false
+            : confirm('Aplicar o novo nome do contratante também no cadastro mestre?');
         }
-      });
+        if (idLoc && idLoc === idLocAntigo && nomeLocNovo && nomeLocNovo !== nomeLocAntigo) {
+          dadosFormulario.aplicarNomeLocalNoMestre = atualizacaoMestreEmEdicao.local
+            ? false
+            : confirm('Aplicar o novo nome do local também no cadastro mestre?');
+        }
+
+        const resultado = await Auth.apiCall('salvarEdicaoEvento', {
+          idEvento: eventoOriginal.id,
+          ...dadosFormulario
+        });
+        if (!resultado?.sucesso) throw new Error(resultado?.mensagem || 'Erro ao salvar');
+        document.getElementById('successCard').classList.remove('hidden');
+      } catch (erro) {
+        mostrarAlerta('Erro: ' + (erro?.message || erro), 'error');
+      } finally {
+        esconderLoadingGlobal();
+        travarAcoes(false);
+      }
     }
-    
+
     function abrirModal() {
       document.getElementById('modalConfirmacao').classList.add('show');
     }
@@ -5826,17 +5767,18 @@ function formatarValorResumoAlteracao_(campo, valor, origem) {
       document.getElementById('modalConfirmacao').classList.remove('show');
     }
     
+    let temporizadorAlertaEdicao;
     function mostrarAlerta(mensagem, tipo) {
+      clearTimeout(temporizadorAlertaEdicao);
       const container = document.getElementById('alertContainer');
       const classe = tipo === 'success' ? 'alert-success' : tipo === 'error' ? 'alert-error' : 'alert-info';
-      container.innerHTML = `<div class="alert ${classe}">${mensagem}</div>`;
+      container.innerHTML = `<div class="alert ${classe}">${escapeHtml(mensagem)}</div>`;
       container.scrollIntoView({ behavior: 'smooth', block: 'start' });
 
-      if (tipo === 'success' || tipo === 'info' || tipo === 'error') {
-        const timeout = tipo === 'error' ? 8000 : 5000;
-        setTimeout(() => {
+      if (tipo !== 'error') {
+        temporizadorAlertaEdicao = setTimeout(() => {
           container.innerHTML = '';
-        }, timeout);
+        }, 5000);
       }
     }
     

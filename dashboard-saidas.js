@@ -42,8 +42,8 @@ window.SaidasAgenda = (() => {
     const operacional = (centavos(resultado) + centavos(investimentos)) / 100;
     const diretos = (centavos(operacional) + centavos(operacionais)) / 100;
     return {fluxo, linhas, entradas, saidas, resultado, operacional, diretos,
-      operacionais, investimentos, margem:percentual(resultado,entradas),
-      mensalPago:soma(despesas.filter(i => i.mensal),'valor'), pendente:soma(abertos,'valor'), recorrente:soma(abertos.filter(i => i.mensal),'valor'), abertos};
+      operacionais, investimentos, pagos, margem:percentual(resultado,entradas),
+      fixasPagas:soma(despesas.filter(i => i.despesaFixa ?? i.mensal),'valor'), pendente:soma(abertos,'valor'), recorrente:soma(abertos.filter(i => i.mensal),'valor'), abertos};
   }
 
   function detalhes(itens) {
@@ -62,7 +62,7 @@ window.SaidasAgenda = (() => {
     }).join('');
   }
 
-  function composicao(caixa) {
+  function composicao(caixa, recolher = false) {
     const linhas = caixa.linhas.map(linha => {
       const parte = caixa.saidas > 0 ? percentual(linha.valor,caixa.saidas) + ' das saídas' : '';
       const titulo = linha.nome + (linha.qtd ? ' (' + linha.qtd + ')' : '');
@@ -71,8 +71,10 @@ window.SaidasAgenda = (() => {
         ? `<details><summary class="saida-linha">${conteudo}</summary>${detalhes(linha.itens)}</details>`
         : `<div class="saida-linha">${conteudo}</div>`;
     }).join('');
-    return `<section class="banda-bloco"><h3>Composição das saídas</h3>${linhas}
-      <div class="saida-total">${valor('Saídas totais',caixa.saidas)}</div></section>`;
+    const conteudo = `${linhas}<div class="saida-total">${valor('Saídas totais',caixa.saidas)}</div>`;
+    return recolher
+      ? `<details class="banda-composicao"><summary>Composição das saídas · ${moeda(caixa.saidas)}</summary>${conteudo}</details>`
+      : `<section class="banda-bloco"><h3>Composição das saídas</h3>${conteudo}</section>`;
   }
 
   function valor(nome, numero) {
@@ -95,50 +97,108 @@ window.SaidasAgenda = (() => {
       </details>`).join('')}</section>`;
   }
 
-  function apresentar(dados, mes) {
+  function resultadoEventos(realizado, caixa) {
+    if (!realizado || !Number.isFinite(realizado.liquido)) return '<p>Resultado dos eventos indisponível para este período.</p>';
+    const aposDespesas = (centavos(realizado.liquido) - centavos(caixa.operacionais)) / 100;
+    const saldo = (centavos(aposDespesas) - centavos(caixa.investimentos)) / 100;
+    return `<small>${realizado.quantidade} evento(s) realizado(s) no período. Os custos da banda seguem a data de pagamento.</small>
+      ${valor('Líquido dos eventos realizados',realizado.liquido)}
+      ${valor('Despesas operacionais da banda',caixa.operacionais)}
+      <div class="saida-total">${valor('Líquido após despesas da banda',aposDespesas)}</div>
+      ${valor('Investimentos pagos',caixa.investimentos)}
+      ${valor('Saldo após investimentos',saldo)}`;
+  }
+
+  function evolucao(dados, mes) {
+    const meses = Array.from({length:12}, (_,i) => ({mes:i+1, valor:0}));
+    for (const item of dados.itens) {
+      if (!item.pagamento?.startsWith(dados.ano + '-')) continue;
+      const linha = meses[Number(item.pagamento.slice(5,7))-1];
+      if (linha) linha.valor += centavos(item.valor);
+    }
+    const maximo = Math.max(1,...meses.map(m=>m.valor));
+    return `<details class="banda-bloco"><summary>Evolução mensal · ${dados.ano}</summary>
+      <small>Despesas e investimentos por mês de pagamento</small>
+      ${meses.map(m=>`<div class="banda-ano ${mes===m.mes ? 'banda-selecionado' : ''}">
+        <span>${String(m.mes).padStart(2,'0')}</span><span class="banda-trilho"><i style="width:${100*m.valor/maximo}%"></i></span>
+        <b>${moeda(m.valor/100)}</b></div>`).join('')}</details>`;
+  }
+
+  function apresentar(dados, mes, realizado, gestaoClassica = false) {
     const caixa = recorte(dados,mes);
     const periodo = mes ? String(mes).padStart(2,'0') + '/' + dados.ano : dados.ano;
-    const kpi = (nome, numero, nota) => `<div><small>${nome}</small><strong>${moeda(numero)}</strong><small>${nota}</small></div>`;
-    const fixas = caixa.mensalPago;
+    const fixas = caixa.fixasPagas;
     const extras = (centavos(caixa.operacionais) - centavos(fixas)) / 100;
+    const gastos = soma(caixa.pagos,'valor');
     const compromissos = dados.itens.filter(i => i.mensal && !investimento(i) && i.vencimento.startsWith(String(dados.ano)));
     const fixoMensal = mes ? soma(compromissos.filter(i => Number(i.vencimento.slice(5,7)) === mes),'valor')
       : soma(compromissos,'valor') / 12;
     const custoDireto = (centavos(caixa.entradas) - centavos(caixa.diretos)) / 100;
+    const fluxo = `
+      <small>Entradas e saídas no período, inclusive de eventos de outros anos.</small>
+      ${valor('Recebido líquido de estornos',caixa.entradas)}
+      ${valor('Custos dos eventos e ajustes',custoDireto)}
+      ${valor('Despesas fixas pagas',fixas)}
+      ${valor('Despesas extraordinárias pagas',extras)}
+      <div class="saida-total">${valor('Resultado antes dos investimentos',caixa.operacional)}</div>
+      ${valor('Investimentos pagos',caixa.investimentos)}
+      <div class="saida-total">${valor('Resultado líquido',caixa.resultado)}</div>
+      <small>Investimentos sobre recebimentos · ${percentual(caixa.investimentos,caixa.entradas)}</small>
+      ${composicao(caixa,gestaoClassica)}
+    `;
     return `<div class="saidas-agenda">
-      <div class="banda-topo"><div><h3>Resultado da banda · ${periodo}</h3>
-        <small>Todos os projetos e tipos de evento · Por data de movimentação</small></div>
+      <div class="banda-topo"><div><h3>Gastos da banda · ${periodo}</h3>
+        <small>Todos os projetos e tipos de evento · Por data de pagamento</small></div>
         <a href="central-financeira.html?mode=banda">Gerenciar despesas ↗</a></div>
-      <div class="banda-kpis">
-        ${kpi('Após custos dos eventos',caixa.diretos,'Recebimentos líquidos menos custos diretos e ajustes')}
-        ${kpi('Resultado operacional',caixa.operacional,'Após despesas fixas e extraordinárias')}
-        ${kpi('Caixa gerado',caixa.resultado,'Após investimentos · Margem ' + caixa.margem)}
-      </div>
+      <section class="banda-destaque"><small>Total pago pela banda fora dos eventos</small>
+        <strong>${moeda(gastos)}</strong><small>${caixa.pagos.length} lançamento(s) no período</small></section>
       <div class="banda-grade">
+        ${gestaoClassica ? `<div class="banda-caixa">
+          <section class="banda-bloco"><h3>Fluxo de caixa</h3>${fluxo}</section>
+        </div>` : ''}
         <div>
-          <section class="banda-bloco"><h3>Do recebimento ao caixa</h3>
-            ${valor('Recebido líquido de estornos',caixa.entradas)}
-            ${valor('Custos dos eventos e ajustes',custoDireto)}
+          <section class="banda-bloco"><h3>Despesas e investimentos</h3>
             ${valor('Despesas fixas pagas',fixas)}
             ${valor('Despesas extraordinárias pagas',extras)}
-            <div class="saida-total">${valor('Resultado antes dos investimentos',caixa.operacional)}</div>
             ${valor('Investimentos pagos',caixa.investimentos)}
-            <div class="saida-total">${valor('Resultado líquido',caixa.resultado)}</div>
-            <small>Investimentos sobre recebimentos · ${percentual(caixa.investimentos,caixa.entradas)}</small>
+            <details><summary>Pagamentos por categoria</summary>
+              ${caixa.pagos.length ? detalhes(caixa.pagos) : '<small>Sem pagamentos no período.</small>'}</details>
           </section>
+          ${evolucao(dados,mes)}
+          <details class="banda-bloco"><summary>Resultado dos eventos após despesas da banda</summary>
+            <div data-resultado-eventos>${resultadoEventos(realizado,caixa)}</div>
+          </details>
+          ${gestaoClassica ? '' : `<details class="banda-bloco"><summary>Fluxo de caixa · ${moeda(caixa.resultado)}</summary>
+            ${fluxo}
+          </details>`}
           <section class="banda-bloco"><h3>Compromissos da banda</h3>
             <small>Por vencimento · Valores em aberto entram no caixa ao pagar.</small>
-            ${valor(mes ? 'Custo fixo do mês' : 'Custo fixo médio por mês no ano',fixoMensal)}
+            ${valor(mes ? 'Parcelas recorrentes do mês' : 'Média mensal das parcelas recorrentes',fixoMensal)}
             ${caixa.abertos.length ? `<details><summary>Em aberto da banda · ${moeda(caixa.pendente)}</summary>
               <small>${moeda(caixa.recorrente)} em parcelas recorrentes</small>${detalhes(caixa.abertos)}</details>` : '<small>Sem parcelas em aberto neste período.</small>'}
           </section>
+          ${gestaoClassica ? historico(dados) : ''}
         </div>
-        <div>${composicao(caixa)}${historico(dados)}</div>
+        ${gestaoClassica ? '' : `<div>${historico(dados)}</div>`}
       </div></div>`;
   }
 
   // Uma consulta por carga anual, apenas quando o proprietário abre a análise.
   let contexto;
+  function resultadoV2(origem, mes) {
+    const linhas = origem?.analise?.auditoria;
+    if (!Array.isArray(linhas)) return null;
+    const realizados = linhas.filter(i => !i.cancelado && !i.futuro && (!mes || Number(i.mes) === mes));
+    return {quantidade:realizados.length, liquido:soma(realizados,'caixaLiquidoAtual')};
+  }
+
+  function atualizarRealizado(ano, mes, realizado) {
+    if (!contexto || String(contexto.ano) !== String(ano) || contexto.mes !== Number(mes)) return;
+    contexto.realizado = realizado;
+    const destino = contexto.painel.querySelector('[data-resultado-eventos]');
+    if (destino && contexto.dados) destino.innerHTML = resultadoEventos(realizado,recorte(contexto.dados,contexto.mes));
+  }
+
   function configurar(origem, ano, mes) {
     const painel = document.getElementById('visaoBanda');
     const aba = document.querySelector('[data-dashboard-tab="banda"]');
@@ -156,6 +216,7 @@ window.SaidasAgenda = (() => {
       painel.replaceChildren();
     }
     contexto.mes = Number(mes) || 0;
+    contexto.realizado = resultadoV2(origem,contexto.mes);
     atualizar();
   }
 
@@ -175,8 +236,9 @@ window.SaidasAgenda = (() => {
       painel.querySelector('button').onclick = atualizar;
       return;
     }
-    painel.innerHTML = apresentar(dados,atual.mes);
+    atual.dados = dados;
+    painel.innerHTML = apresentar(dados,atual.mes,atual.realizado,Boolean(secao));
   }
 
-  return {carregar, recorte, composicao, configurar};
+  return {carregar, recorte, composicao, configurar, atualizarRealizado, resultadoV2, apresentar};
 })();
