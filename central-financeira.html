@@ -1482,10 +1482,11 @@
   <script src="header-profile.js?v=20260728c" defer></script>
 <link rel="stylesheet" href="despesas-banda.css?v=4">
 <script src="despesas-banda.js?v=5" defer></script>
-  <link rel="stylesheet" href="central-fiscalizacao.css?v=4">
+  <link rel="stylesheet" href="central-fiscalizacao.css?v=5">
   <link rel="stylesheet" href="central-resumo.css?v=1">
 </head>
 <body>
+  <dialog id="baixaBVFiscal" aria-labelledby="tituloBVFiscal"></dialog>
   <!-- Global Header -->
   <div class="global-header">
     <a class="global-header-brand" onclick="window.location.href='./index.html?menu=1'" title="Voltar ao Início">
@@ -2853,7 +2854,7 @@ function renderCamposSaida() {
     const valorSugerido = Number(ultimoResumoFinanceiro?.valorBV || 0);
     const antecipacao = BVPagamento.situacao(ultimoResumoFinanceiro) === 'AGUARDANDO_RECEBIMENTO';
     const campos = `
-      <div class="bv-valor"><span>Valor integral do BV</span><strong>R$ ${formatarMoedaBrInput_(valorSugerido)}</strong></div>
+      <div class="bv-valor"><span>${escaparHtml_(obterNomeParceiroBV_(ultimoResumoFinanceiro) || 'Parceiro a conferir')}</span><strong>R$ ${formatarMoedaBrInput_(valorSugerido)}</strong></div>
       <input type="hidden" id="valorSaida" value="${valorSugerido > 0 ? valorSugerido.toFixed(2) : ''}">
 
       <label for="dataSaida">Data da baixa</label>
@@ -3791,9 +3792,60 @@ async function processarBVEventoFinanceiro_(idEvento, valorBV) {
   const evento = fiscalEventosCache.find(ev => ev.idEvento === idEvento);
   if (!BVPagamento.podePagar(evento)) return alert(BVPagamento.rotulo(evento));
   const valor = Number(valorBV).toLocaleString('pt-BR',{style:'currency',currency:'BRL'});
-  if (!confirm('Confirma que o BV de ' + valor + ' deste evento já foi pago? A baixa será integral.')) return;
+  if (lockSubmit || uploadComprovanteAtivo_) return;
+  const parceiro = obterNomeParceiroBV_(evento);
+  if (!parceiro) return alert('Confira o parceiro do BV antes de pagar.');
+  const dialogo = document.getElementById('baixaBVFiscal');
+  dialogo.dataset.evento = idEvento;
+  dialogo.innerHTML = `
+    <form>
+      <h2 id="tituloBVFiscal">Confirmar pagamento de BV</h2>
+      <p class="bv-evento">${escaparHtml_(evento.nomeEvento || idEvento)}</p>
+      <div class="bv-valor"><span>${escaparHtml_(parceiro)}</span><strong>${valor}</strong></div>
+      <details class="bv-detalhes">
+        <summary>Adicionar comprovante ou observação</summary>
+        ${montarCampoComprovante_('fileComprovanteBVFiscal','comprovanteBVFiscal')}
+        <label for="obsBVFiscal">Observação (opcional)</label>
+        <textarea id="obsBVFiscal" maxlength="500" rows="2"></textarea>
+      </details>
+      <div class="bv-botoes">
+        <button type="button" class="btn secondary" autofocus>Cancelar</button>
+        <button type="submit" class="btn primary">Confirmar pagamento</button>
+      </div>
+    </form>`;
+  dialogo.querySelector('input[type=file]').dataset.referencia = idEvento;
+  dialogo.querySelector('button').onclick = () => { if (!lockSubmit && !uploadComprovanteAtivo_) dialogo.close(); };
+  dialogo.oncancel = e => { if (uploadComprovanteAtivo_ || lockSubmit) e.preventDefault(); };
+  dialogo.onclose = () => {
+    removerComprovanteSelecionado_('fileComprovanteBVFiscal');
+    dialogo.replaceChildren();
+  };
+  dialogo.querySelector('form').onsubmit = async e => {
+    e.preventDefault();
+    if (lockSubmit || uploadComprovanteAtivo_) return;
+    const estado = comprovantesSelecionados_.fileComprovanteBVFiscal;
+    if (estado && estado.fase !== 'enviado') return alert('Tente enviar novamente ou remova o arquivo.');
+    const link = document.getElementById('comprovanteBVFiscal').value.trim();
+    if (link && !normalizarLinkHttpSeguro_(link)) return alert('Confira o link do comprovante.');
+    const observacao = document.getElementById('obsBVFiscal').value.trim();
+    const botoes = dialogo.querySelectorAll('.bv-botoes button');
+    botoes.forEach(b => b.disabled = true);
+    lockSubmit = true;
+    try {
+      await confirmarBVFiscal_(idEvento, valorBV, link, observacao, dialogo);
+    } finally {
+      lockSubmit = false;
+      botoes.forEach(b => b.disabled = false);
+    }
+  };
+  window.lucide?.createIcons();
+  dialogo.showModal();
+}
+
+async function confirmarBVFiscal_(idEvento, valorBV, link, observacao, dialogo) {
+  const chave = 'saidaBVFiscal-' + idEvento;
   try {
-    showLoading('Processando BV...');
+    dialogo.querySelector('[type=submit]').textContent = 'Processando…';
     const resp = await Auth.apiCall('apiRegistrarSaidaEvento', {
       tipoOperacao: 'SAIDA_EVENTO',
       tipoSaida: 'BV_EVENTO',
@@ -3802,21 +3854,23 @@ async function processarBVEventoFinanceiro_(idEvento, valorBV) {
       idEvento: idEvento,
       valor: Number(valorBV || 0),
       dataSaida: hojeLocalISO(),
-      observacoes: 'BV processado via painel de fiscalização',
-      linkComprovante: '',
-      operationKey: obterOuCriarOperationKey('saida')
+      observacoes: ['BV processado via painel de fiscalização', observacao].filter(Boolean).join(' | '),
+      linkComprovante: link,
+      operationKey: obterOuCriarOperationKey(chave)
     });
-    hideLoading();
     if (!resp || resp.sucesso !== true) {
       alert(resp?.mensagem || 'Falha ao processar BV');
       return;
     }
-    consumirOperationKey('saida');
+    consumirOperationKey(chave);
+    dialogo.close();
     alert('BV processado com sucesso.');
     await carregarFiscalizacao_(false, {forceRefresh:true});
   } catch (err) {
-    hideLoading();
     tratarErroApi(err);
+  } finally {
+    const botao = dialogo.querySelector('[type=submit]');
+    if (botao) botao.textContent = 'Confirmar pagamento';
   }
 }
 
@@ -5370,6 +5424,9 @@ function contextoComprovante_(id) {
     return { categoria:'DESPESA_BANDA', referencia:document.getElementById(id)?.dataset.referencia || '', target:'comprovanteBanda' };
   }
   if (id === 'fileComprovanteFechamento') return { categoria: 'FECHAMENTO_COMISSAO', referencia: String(vendedorSelecionado?.id || ''), target: 'linkPagamento' };
+  if (id === 'fileComprovanteBVFiscal') {
+    return { categoria:'SAIDA_EVENTO', referencia:document.getElementById(id)?.dataset.referencia || '', target:'comprovanteBVFiscal' };
+  }
   if (id === 'fileComprovanteSaida') return { categoria: 'SAIDA_EVENTO', referencia: String(eventoSelecionado || ''), target: 'comprovanteSaida' };
   return { categoria: 'RECEBIMENTO', referencia: String(eventoSelecionado || ''), target: 'comprovante' };
 }
@@ -5434,6 +5491,8 @@ async function iniciarUploadComprovante_(id, targetId) {
     atualizarComprovanteSelecionado_(id);
     return alert('Use um arquivo PNG, JPG ou PDF de até 2 MB e que não esteja vazio.');
   }
+  const botoesBV = input.closest?.('dialog')?.querySelectorAll('.bv-botoes button');
+  botoesBV?.forEach(b => b.disabled = true);
   uploadComprovanteAtivo_ = true;
   input.disabled = true;
   target.readOnly = true;
@@ -5462,6 +5521,7 @@ async function iniciarUploadComprovante_(id, targetId) {
   } finally {
     input.disabled = false;
     if (tipoSaida) tipoSaida.disabled = tipoSaidaEstavaDesabilitado;
+    botoesBV?.forEach(b => b.disabled = false);
     uploadComprovanteAtivo_ = false;
     atualizarComprovanteSelecionado_(id);
   }

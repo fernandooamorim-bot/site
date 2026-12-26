@@ -1,0 +1,34 @@
+#idBV, #valorBV { min-width: 0; min-height: 44px }
+#regraBV { color: #8b4512; font-size: 12px; font-weight: 600 }
+#avisoBV:not(:empty) { display: block; margin: 8px 0; color: #a32028; font-size: 13px }
+#idBV[aria-invalid=true], #valorBV[aria-invalid=true] { border-color: #a32028 }
+.nf-evento {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  border: 1px solid var(--gray-200);
+  border-radius: 10px;
+  padding: 12px 14px;
+  background: var(--gray-50);
+  cursor: pointer;
+  font-size: 14px;
+  line-height: 1.45;
+  margin: 0;
+}
+.nf-evento input[type=checkbox] {
+  width: 20px;
+  height: 20px;
+  padding: 0;
+  flex: 0 0 20px;
+  margin: 0;
+  accent-color: #21466f;
+}
+.nf-evento:has(:checked) { border-color: #7998ba; background: #f1f6fc }
+.nf-evento:has(:disabled) { cursor: default; opacity: .8 }
+.bv-cadastro .hybrid-field { display: flex; gap: 8px }
+.bv-cadastro .hybrid-field select { padding-right: 22px; flex: 1 }
+.bv-cadastro .add-new-btn { position: static; transform: none; min-height: 44px }
+.bv-cadastro .add-new-btn:hover { transform: none }
+@media(max-width: 600px) {
+  #idBV, #valorBV { font-size: 16px }
+}

@@ -1811,6 +1811,8 @@
       document.documentElement.classList.add('edicao-direta-pendente');
     }
   </script>
+  <link rel="stylesheet" href="evento-financeiro.css?v=1">
+  <script src="evento-financeiro.js?v=1"></script>
 </head>
 <body>
   <!-- Global Header -->
@@ -2208,18 +2210,12 @@
         
         <div class="form-row">
           <div class="form-group">
-            <label class="label-indicator">
-              <span>Valor BV (R$)</span>
-              <span class="indicator indicator-critical">🔴 Crítico</span>
-            </label>
+            <label for="valorBV">Valor BV (R$)</label>
             <input type="text" id="valorBV" inputmode="decimal" autocomplete="off" placeholder="0,00">
           </div>
           
           <div class="form-group">
-            <label class="label-indicator">
-              <span>Parceiro BV</span>
-              <span class="indicator indicator-free">🟢 Livre</span>
-            </label>
+            <label for="idBV">Parceiro BV <span id="regraBV" hidden>Obrigatório</span></label>
             <select id="idBV">
               <option value="">-- Sem BV --</option>
             </select>
@@ -2228,14 +2224,10 @@
         
         <div class="form-row">
           <div class="form-group">
-            <label class="label-indicator">
-              <span>Tem NF?</span>
-              <span class="indicator indicator-free">🟢 Livre</span>
+            <label for="temNF" class="nf-evento">
+              <input type="checkbox" id="temNF">
+              <span id="labelNF">Emitir Nota Fiscal</span>
             </label>
-            <select id="temNF">
-              <option value="NÃO">Não</option>
-              <option value="SIM">Sim</option>
-            </select>
           </div>
         </div>
       </div>
@@ -2886,6 +2878,7 @@ function bloquearEdicaoFinanceira(motivo) {
     el.classList.add('campo-bloqueado');
   });
 
+  EventoFinanceiro.atualizar();
   // Limpa antes de adicionar novo status
   const statusFinanceiro = document.getElementById('statusFinanceiro');
   if (statusFinanceiro) statusFinanceiro.innerHTML = '';
@@ -2916,6 +2909,7 @@ function resetarEstadoEdicaoFinanceiraUI() {
     el.disabled = false;
     el.classList.remove('campo-bloqueado');
   });
+  EventoFinanceiro.atualizar();
 
   const aviso = document.getElementById('avisoFinanceiroBloqueado');
   if (aviso) aviso.remove();
@@ -5001,6 +4995,7 @@ async function validarImpactoFinanceiroAntesSalvar(dados) {
         popularDropdown('idVendedor', resVendedores.value, true, 'Selecione...');
       }
 
+      Auth.apiCall('obterPercentualNF').then(EventoFinanceiro.atualizarNF).catch(() => {});
       if (resParceiros.status === 'fulfilled') {
         popularDropdown('idBV', resParceiros.value, true);
       }
@@ -5146,13 +5141,14 @@ function preencherFormulario(evento) {
   setValueSafe('tipoEvento', evento.tipoEvento);
   setValueSafe('duracao', DuracoesAgenda.minutos(evento.duracao) || '');
   setValueSafe('projeto', evento.projeto);
-  setValueSafe('temNF', evento.temNF || 'NÃO');
+  document.getElementById('temNF').checked = ['SIM','TRUE','1'].includes(String(evento.temNF).toUpperCase());
   // Reservas ainda não têm regra financeira. A conversão começa com a regra padrão.
   setValueSafe('comissaoTipo', tipoRegistroAtual === 'Reserva' ? 'Padrão' : (evento.comissaoTipo || 'Padrão'));
 
   // Campos simples
   document.getElementById('valorTotal').value = formatarNumeroBREdicao_(Number(evento.valorTotal || 0), 2);
   document.getElementById('valorBV').value = formatarNumeroBREdicao_(Number(evento.valorBV || 0), 2);
+  EventoFinanceiro.atualizar();
   document.getElementById('comissaoValor').value = ['Percentual', 'Fixo'].includes(String(evento.comissaoTipo || ''))
     ? formatarNumeroBREdicao_(Number(evento.comissaoValor || 0), 2)
     : '';
@@ -5595,9 +5591,9 @@ function formatarValorResumoAlteracao_(campo, valor, origem) {
         idVendedor: ehEventoVisual ? document.getElementById('idVendedor').value : '',
         comissaoTipo: ehEventoVisual ? tipoComissao : 'N/A',
         comissaoValor: ehEventoVisual ? comissaoValorParsed : '',
-        valorBV: ehEventoVisual ? (valorBVParsed || 0) : 0,
+        valorBV: ehEventoVisual && document.getElementById('valorBV').value.trim() ? valorBVParsed : 0,
         idBV: ehEventoVisual ? document.getElementById('idBV').value : '',
-        temNF: ehEventoVisual ? document.getElementById('temNF').value : 'NÃO',
+        temNF: ehEventoVisual && document.getElementById('temNF').checked ? 'SIM' : 'NÃO',
         look: ehEventoVisual ? document.getElementById('look').value : '',
         somResponsavel: ehEventoVisual ? document.getElementById('somResponsavel').value : '',
         motivoRegistro: document.getElementById('motivoRegistro').value,
@@ -5612,6 +5608,8 @@ function formatarValorResumoAlteracao_(campo, valor, origem) {
       document.getElementById('alertContainer').replaceChildren();
       if (registroEhEvento()) {
         const faltantes = EdicaoValidacao.pendencias(dados, modoConversaoReserva);
+        const erroBV = EventoFinanceiro.pendencia(dados.valorBV);
+        if (erroBV) faltantes.push(erroBV);
         if (modoConversaoReserva && !document.getElementById('idVendedor').options.length) {
           mostrarAlerta('Não foi possível carregar os vendedores. Recarregue a edição antes de continuar.', 'error');
           return false;
