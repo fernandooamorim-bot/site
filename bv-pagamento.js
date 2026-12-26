@@ -2,7 +2,7 @@
 window.BVPagamento = (() => {
   const moeda = new Intl.NumberFormat('pt-BR', {style:'currency',currency:'BRL'});
   const etiquetas = {
-    AGUARDANDO_RECEBIMENTO:'BV aguardando recebimento · Não pagar',
+    AGUARDANDO_RECEBIMENTO:'BV aguardando entrada · Não pagar',
     LIBERADO:'BV liberado para pagamento',
     CONFERIR:'Confira a ordem de BV antes de pagar',
     PAGO:'BV pago',
@@ -15,12 +15,16 @@ window.BVPagamento = (() => {
     const recebido = Number(evento?.valorRecebidoAteAgora ?? evento?.totalRecebido);
     const estado = evento?.situacaoBV || bv.situacao;
     if (String(evento?.statusGeral || evento?.statusEvento || '').toUpperCase() === 'CANCELADO') return 'CANCELADO';
-    if (estado === 'LIBERADO' && !(recebido > 0)) return 'CONFERIR';
+    const valor = Number(bv.valor ?? evento?.valorBV);
+    const entradaValida = Number.isFinite(recebido) && Number.isFinite(valor) && valor > 0;
+    const insuficiente = entradaValida && Math.round(recebido * 100) <= Math.round(valor * 100);
+    if (estado === 'LIBERADO' && !entradaValida) return 'CONFERIR';
+    if (estado === 'LIBERADO' && insuficiente) return 'AGUARDANDO_RECEBIMENTO';
     if (estado && etiquetas[estado]) return estado;
     if (!evento) return 'INDISPONIVEL';
     if (String(bv.status || evento.statusBV || '').toUpperCase() === 'PROCESSADO') return 'PAGO';
     if (!(Number(bv.valor ?? evento.valorBV) > 0)) return 'SEM_BV';
-    return recebido <= 0 ? 'AGUARDANDO_RECEBIMENTO' : 'INDISPONIVEL';
+    return insuficiente ? 'AGUARDANDO_RECEBIMENTO' : 'INDISPONIVEL';
   }
 
   function podePagar(evento) {
@@ -35,10 +39,12 @@ window.BVPagamento = (() => {
     const estado = situacao(evento);
     if (estado === 'SEM_BV' || estado === 'PAGO' || estado === 'CANCELADO') return '';
     const classe = estado === 'LIBERADO' ? 'liberado' : 'bloqueado';
-    const recebido = Number(evento?.totalRecebido ?? evento?.valorRecebidoAteAgora);
+    const recebido = Number(evento?.valorRecebidoAteAgora ?? evento?.totalRecebido);
     const valor = Number(evento?.bv?.valor ?? evento?.custos?.bv?.valor ?? evento?.valorBV);
+    const minimo = estado === 'AGUARDANDO_RECEBIMENTO' && valor > 0
+      ? ` · Entrada mínima de ${moeda.format((Math.round(valor * 100) + 1) / 100)}` : '';
     const detalhe = Number.isFinite(recebido) && Number.isFinite(valor)
-      ? `BV previsto de ${moeda.format(valor)} · Recebido líquido de ${moeda.format(recebido)}` : '';
+      ? `BV previsto de ${moeda.format(valor)} · Entrada líquida de ${moeda.format(recebido)}${minimo}` : '';
     return `<div class="bv-aviso ${classe}" role="status"><strong>${rotulo(evento)}</strong>
       <span>${detalhe}</span></div>`;
   }
@@ -47,7 +53,7 @@ window.BVPagamento = (() => {
     const estado = situacao(resumo);
     if (estado === 'LIBERADO') return aviso(resumo) + campos;
     if (estado !== 'AGUARDANDO_RECEBIMENTO') return `<p class="muted">${rotulo(resumo)}</p>`;
-    const bloqueio = aviso(resumo) + '<p>O pagamento fica bloqueado até o evento ter recebimento líquido positivo.</p>';
+    const bloqueio = aviso(resumo) + '<p>A entrada do evento, descontados os estornos, precisa ser maior que o BV.</p>';
     if (!proprietario || resumo.situacaoBV !== estado) return bloqueio;
     return bloqueio + `<details class="bv-excecao">
       <summary>Antecipação excepcional pelo proprietário</summary>

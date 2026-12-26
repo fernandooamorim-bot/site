@@ -3072,7 +3072,8 @@
         pendencias.push('Folha pendente');
       }
       if (bvPendente) {
-        pendencias.push(totalRecebido > 0 ? 'BV pendente' : 'BV aguardando recebimento · Não pagar');
+        pendencias.push(evento?.bv?.situacao === 'LIBERADO' && Math.round(num(evento?.totalRecebido) * 100) > Math.round(bvValor * 100)
+          ? 'BV pendente' : 'BV aguardando entrada · Não pagar');
       }
       if (
         statusNf === 'PENDENTE' ||
@@ -3261,7 +3262,7 @@
           receb: lista.filter(x => x.pendencias.includes('Recebimento incompleto')).length,
           folha: lista.filter(x => x.pendencias.includes('Folha pendente')).length,
           comissao: lista.filter(x => x.pendencias.includes('Comissão pendente')).length,
-          bv: lista.filter(x => x.pendencias.some(p => p === 'BV pendente' || p.startsWith('BV aguardando recebimento'))).length,
+          bv: lista.filter(x => x.pendencias.some(p => p === 'BV pendente' || p.startsWith('BV aguardando entrada'))).length,
           nf: lista.filter(x => x.pendencias.includes('NF pendente')).length
         };
         const rows = lista.map(x => {

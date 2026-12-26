@@ -25,7 +25,7 @@
   <!-- Auth padrão do sistema -->
   <script src="auth.js"></script>
   <script src="status-formatters.js"></script>
-  <script src="bv-pagamento.js?v=1"></script>
+  <script src="bv-pagamento.js?v=2"></script>
   <link rel="stylesheet" href="bv-pagamento.css?v=1">
 
   <!-- Lucide Icons -->
@@ -1691,7 +1691,7 @@ const ALERTAS_LABEL = {
   CANCELAMENTO_FINANCEIRO_REGULARIZADO: 'Cancelamento regularizado. O histórico financeiro foi preservado.',
   EVENTO_CANCELADO_COM_IMPACTO_FINANCEIRO: 'Evento cancelado com movimentação financeira ativa',
   BV_PENDENTE: 'BV liberado para pagamento',
-  BV_AGUARDANDO_RECEBIMENTO: 'BV aguardando recebimento · Não pagar',
+  BV_AGUARDANDO_RECEBIMENTO: 'BV aguardando entrada · Não pagar',
   BV_ORDEM_INCONSISTENTE: 'Confira a ordem de BV antes de pagar',
   FOLHA_NAO_REGISTRADA: 'Folha de custos não registrada',
   EVENTO_CANCELADO_COM_RECEBIMENTO: 'Evento cancelado com recebimento',
@@ -2924,7 +2924,7 @@ async function submitSaidaEvento() {
 
   if (tipo === 'BV_EVENTO' && !confirmarSemComprovante_('fileComprovanteSaida', 'comprovanteSaida')) return;
   const confirmacao = autorizacaoBV.anteciparBV
-    ? 'O evento está sem recebimento. Confirma a antecipação integral do BV e o registro da justificativa?'
+    ? 'A entrada líquida do evento ainda não supera o BV. Confirma a antecipação integral do BV e o registro da justificativa?'
     : 'Confirmar registro desta saída?';
   if (!confirm(confirmacao)) return;
 
@@ -3245,7 +3245,7 @@ function renderFiscalizacao() {
         <option value="COM_DIVERGENCIA">Com divergência</option>
         <option value="AVISO_RECEBIDO_MAIOR">Aviso: recebido maior que contrato</option>
         <option value="BV_LIBERADO">BV liberado para pagamento</option>
-        <option value="BV_AGUARDANDO">BV aguardando recebimento</option>
+        <option value="BV_AGUARDANDO">BV aguardando entrada</option>
         <option value="QUITADO_BV_PENDENTE">Quitado + BV pendente</option>
         <option value="QUITADO_NF_PENDENTE">Quitado + NF pendente</option>
         <option value="SEM_FOLHA">Sem folha</option>
@@ -3586,7 +3586,7 @@ function renderListaFiscalizacao_(lista) {
         <div class="muted">
           Recebido: R$ ${Number(ev.totalRecebido || 0).toFixed(2)} •
           Pendente: R$ ${Number(ev.valorPendente || 0).toFixed(2)} •
-          BV: R$ ${bvValor.toFixed(2)} (${escaparHtml_(situacaoBV === 'AGUARDANDO_RECEBIMENTO' ? 'Aguardando recebimento' : bvStatus)})
+          BV: R$ ${bvValor.toFixed(2)} (${escaparHtml_(situacaoBV === 'AGUARDANDO_RECEBIMENTO' ? 'Aguardando entrada' : bvStatus)})
         </div>
         ${window.BVPagamento?.aviso(ev) || ''}
         ${cancelamentoRegularizado ? `<div class="muted">${escaparHtml_(labelAlerta_('CANCELAMENTO_FINANCEIRO_REGULARIZADO'))}</div>` : ''}
@@ -4086,7 +4086,7 @@ async function selectEvento(ev){
     : String(fin.statusComissaoEspelho || 'AGUARDANDO');
   const bvBadgeHtml = valorBV > 0
     ? (fin.situacaoBV === 'AGUARDANDO_RECEBIMENTO'
-      ? montarBadgeResumo_('PENDENTE', 'Aguardando recebimento · Não pagar')
+      ? montarBadgeResumo_('PENDENTE', 'Aguardando entrada · Não pagar')
       : montarBadgeResumo_(fin.bvPendente ? 'PENDENTE' : statusBV))
     : montarBadgeResumo_('NA', 'Não configurado');
   const nfBadgeHtml = fin.temNF

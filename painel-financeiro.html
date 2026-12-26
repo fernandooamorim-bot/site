@@ -21,7 +21,7 @@
 
   <script src="auth.js"></script>
   <script src="status-formatters.js"></script>
-  <script src="bv-pagamento.js?v=1"></script>
+  <script src="bv-pagamento.js?v=2"></script>
   <link rel="stylesheet" href="bv-pagamento.css?v=1">
 
   <!-- Lucide Icons -->
@@ -918,7 +918,7 @@
     EVENTO_OCORREU_RECEBIMENTO_PARCIAL: 'Evento ocorreu com recebimento parcial',
     INCONSISTENCIA_RECEBIDO_MAIOR_QUE_CONTRATO: 'Recebido maior que o valor do contrato',
     BV_PENDENTE: 'BV liberado para pagamento',
-    BV_AGUARDANDO_RECEBIMENTO: 'BV aguardando recebimento · Não pagar',
+    BV_AGUARDANDO_RECEBIMENTO: 'BV aguardando entrada · Não pagar',
     BV_ORDEM_INCONSISTENTE: 'Confira a ordem de BV antes de pagar',
     FOLHA_NAO_REGISTRADA: 'Folha de custos não registrada',
     EVENTO_CANCELADO_COM_RECEBIMENTO: 'Evento cancelado com recebimento',
@@ -1565,7 +1565,7 @@
       <div class="card-meta">
         <div class="meta-item">
           <span>BV</span>
-          <strong>${escaparHtml(BVPagamento.situacao(evento) === 'AGUARDANDO_RECEBIMENTO' ? 'Aguardando recebimento' : evento.bv?.status || 'N/A')}</strong>
+          <strong>${escaparHtml(BVPagamento.situacao(evento) === 'AGUARDANDO_RECEBIMENTO' ? 'Aguardando entrada' : evento.bv?.status || 'N/A')}</strong>
         </div>
         <div class="meta-item">
           <span>Nota Fiscal</span>
