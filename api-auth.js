@@ -515,7 +515,9 @@ if (action === 'apiRegistrarSaidaEvento') {
 if (action === 'apiUploadComprovante') {
   // Upload de comprovante é usado nas operações financeiras da Central.
   const categoriaComprovante = String(params.categoria || '').toUpperCase().trim();
-  if (categoriaComprovante === 'SAIDA_EVENTO') {
+  if (categoriaComprovante === 'DESPESA_BANDA') {
+    exigirPerfilProprietario_();
+  } else if (categoriaComprovante === 'SAIDA_EVENTO') {
     try {
       exigirAcao('eventos:registrarSaidaBV');
     } catch (err) {
@@ -1079,6 +1081,11 @@ if (action === 'obterPrecificadorShowFormulario' || action === 'simularPrecifica
 
   let codigo = 'ERRO_INTERNO';
   let mensagem = 'Ocorreu um erro inesperado.';
+
+  if (/^(BV_(SEM_RECEBIMENTO|JUSTIFICATIVA|RECEBIMENTO_ALTERADO)|ORDEM_BV_INCONSISTENTE):/.test(msg)) {
+    codigo = msg.split(':')[0];
+    mensagem = msg.slice(msg.indexOf(':') + 1).trim();
+  }
 
   if (msg.startsWith('FORBIDDEN_ACTION')) {
     codigo = 'SEM_PERMISSAO';

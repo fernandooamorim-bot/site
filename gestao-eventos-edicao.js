@@ -372,7 +372,7 @@ function validarAlteracoesEvento(idEvento, dadosEditados) {
         : false,
     comissaoTipo: regraComissaoNova.tipo,
     comissaoValor: regraComissaoNova.valor,
-    percentualNF: eventoOriginal.percentualNF || 0
+    percentualNF: eventoOriginal.tipo === 'Reserva' ? Number(obterConfig('NF_PERCENTUAL')) || 0 : eventoOriginal.percentualNF || 0
   });
 
   // Diferenças
@@ -385,7 +385,7 @@ function validarAlteracoesEvento(idEvento, dadosEditados) {
     financeiroOriginal.baseComissao;
 
   // Estatísticas atuais de comissão (histórico)
-  const stats = calcularEstatisticasComissaoEvento(idEvento);
+  const stats = calcularEstatisticasComissaoEvento(idEvento, eventoOriginal);
 
   let risco = 'OK';
   let alerta = '';

@@ -111,7 +111,7 @@ function determinarStatusComissao_(esperado, gerado, pago, pendente) {
 }
 
 function alertaEhSomenteInformativo_(codigo) {
-  return ['INCONSISTENCIA_RECEBIDO_MAIOR_QUE_CONTRATO', 'CANCELAMENTO_FINANCEIRO_REGULARIZADO'].includes(String(codigo || '').trim());
+  return ['BV_AGUARDANDO_RECEBIMENTO', 'INCONSISTENCIA_RECEBIDO_MAIOR_QUE_CONTRATO', 'CANCELAMENTO_FINANCEIRO_REGULARIZADO'].includes(String(codigo || '').trim());
 }
 
 function calcularAjustesComissaoPorEstorno(idVendedor) {
@@ -571,6 +571,44 @@ function registrarNFEvento(idEvento, meta) {
   });
 }
 
+// A ordem fica no livro desde o cadastro. A autorização considera o saldo
+// líquido das entradas processadas do evento, inclusive estornos.
+function entradaCobreBV_(recebido, valorBV) {
+  return Math.round(recebido * 100) > Math.round(valorBV * 100);
+}
+
+function situacaoBVFinanceira_(valorBV, cancelado, processados, pendentes, recebido) {
+  if (cancelado) return 'CANCELADO';
+  if (processados > 1 || (processados && pendentes) || pendentes > 1) return 'CONFERIR';
+  if (processados) return 'PAGO';
+  if (valorBV <= 0 && !pendentes) return 'SEM_BV';
+  if (valorBV <= 0 || pendentes !== 1 || !Number.isFinite(recebido)) return 'CONFERIR';
+  return entradaCobreBV_(recebido, valorBV) ? 'LIBERADO' : 'AGUARDANDO_RECEBIMENTO';
+}
+
+function alertaBVFinanceiro_(situacao, quitado) {
+  if (situacao === 'AGUARDANDO_RECEBIMENTO') return 'BV_AGUARDANDO_RECEBIMENTO';
+  if (situacao === 'CONFERIR') return 'BV_ORDEM_INCONSISTENTE';
+  if (situacao === 'LIBERADO') return quitado ? 'EVENTO_QUITADO_COM_BV_PENDENTE' : 'BV_PENDENTE';
+  return '';
+}
+
+function justificarAntecipacaoBV_(meta, recebido, valorBV, origem) {
+  const solicitada = String(meta?.anteciparBV || '').toUpperCase() === 'TRUE';
+  const liberado = entradaCobreBV_(recebido, valorBV);
+  if (liberado && !solicitada) return '';
+  if (!solicitada || origem !== 'CENTRAL_SAIDAS' || String(meta?.autoFiscalizacao || '').toUpperCase() === 'TRUE') {
+    throw new Error('BV_SEM_RECEBIMENTO: pagamento bloqueado. A entrada líquida do evento precisa superar o valor do BV.');
+  }
+  exigirPerfilProprietario_();
+  const motivo = String(meta.justificativaBV || '').trim().replace(/\s+/g, ' ');
+  if (motivo.length < 10 || motivo.length > 500 || !/[a-zA-ZÀ-ÿ]/.test(motivo)) {
+    throw new Error('BV_JUSTIFICATIVA: informe o motivo da antecipação entre 10 e 500 caracteres.');
+  }
+  if (liberado) throw new Error('BV_RECEBIMENTO_ALTERADO: atualize o evento e use a baixa normal.');
+  return '[BV_ANTECIPADO] Justificativa: ' + motivo;
+}
+
 /**
  * Registro de BV do evento (valor vem do EVENTO)
  */
@@ -594,6 +632,10 @@ function registrarBVEvento(idEvento, meta) {
     for (let i = 1; i < evt.length; i++) {
       if (evt[i][e('ID_EVENTO')] !== idEvento) continue;
 
+      if (statusFinanceiroNormalizado_(evt[i][e('STATUS_GERAL')]) !== 'ATIVO' ||
+          String(evt[i][e('TIPO_REGISTRO')] || '') !== 'Evento') {
+        throw new Error('Somente eventos ativos podem ter BV pago.');
+      }
       const obrigacoes = bvObrigacaoLocalizar_(movData, m, idEvento);
       if (obrigacoes.processados.length > 0) {
         throw new Error('BV já processado para este evento');
@@ -604,16 +646,25 @@ function registrarBVEvento(idEvento, meta) {
 
       const ordem = obrigacoes.pendentes[0];
       const valorBV = Number(ordem.linha[m('VALOR')]) || 0;
-      if (valorBV <= 0) throw new Error('Evento não possui BV válido');
+      if (valorBV <= 0 || Math.round(valorBV * 100) !== Math.round(Number(evt[i][e('VALOR_BV')]) * 100)) {
+        throw new Error('ORDEM_BV_INCONSISTENTE: confira o valor do BV antes do pagamento.');
+      }
+      const recebido = agruparMovimentacoesFinanceirasPorEvento_(movData, idEvento)[idEvento]?.recebido;
+      if (!Number.isFinite(recebido)) throw new Error('ORDEM_BV_INCONSISTENTE: confira os recebimentos.');
+      const origemProcessamento = detectarOrigemProcessamentoBV_(meta);
+      const antecipacao = justificarAntecipacaoBV_(meta, recebido, valorBV, origemProcessamento);
       const informouValor = !!(meta && meta.valor !== undefined && meta.valor !== null && String(meta.valor).trim() !== '');
       const valorManual = informouValor ? normalizarValorMonetario_(meta.valor, { allowZero: true }) : null;
       if (informouValor && (valorManual === null || isNaN(valorManual) || Math.abs(Number(valorManual) - valorBV) > 0.01)) {
         throw new Error('VALOR_BV_DIVERGENTE_DA_ORDEM: pagamentos parciais ou valores diferentes não são permitidos.');
       }
       const dataSaida = (meta && meta.dataSaida) ? normalizarData(meta.dataSaida) : normalizarData(new Date());
-      const origemProcessamento = detectarOrigemProcessamentoBV_(meta);
+      const historico = String(ordem.linha[m('OBSERVACOES')] || '').trim();
+      if (observacoesExtra.includes('[BV_ANTECIPADO]') || observacoesExtra.includes('[BV_BAIXADO]')) {
+        throw new Error('Use somente texto livre nas observações do BV.');
+      }
       const observacoes = bvObrigacaoHistoricoBaixa_(
-        observacoesExtra || ordem.linha[m('OBSERVACOES')], dataSaida, usuario, origemProcessamento
+        [historico, observacoesExtra, antecipacao].filter(Boolean).join(' | '), dataSaida, usuario, origemProcessamento
       );
       const coluna = function (nome) { return m(nome); };
       setValueComVerificacao_(shMov, ordem.linhaIndex, coluna('DATA_MOVIMENTACAO') + 1, dataSaida, 'MOVIMENTACOES_FINANCEIRAS/BV_DATA_PAGAMENTO');
@@ -623,7 +674,8 @@ function registrarBVEvento(idEvento, meta) {
       setValueComVerificacao_(shMov, ordem.linhaIndex, coluna('STATUS') + 1, 'PROCESSADO', 'MOVIMENTACOES_FINANCEIRAS/BV_STATUS');
       setValueComVerificacao_(shEvt, i + 1, e('STATUS_BV') + 1, 'PROCESSADO', 'EVENTOS/STATUS_BV');
       if (e('BV_DATA_PAGAMENTO') >= 0) setValueComVerificacao_(shEvt, i + 1, e('BV_DATA_PAGAMENTO') + 1, dataSaida, 'EVENTOS/BV_DATA_PAGAMENTO');
-      registrarLog('PROCESSAR_BV', 'MOVIMENTACOES_FINANCEIRAS', String(ordem.linha[coluna('ID_MOVIMENTACAO')] || ''), 'Baixa integral da ordem de BV.');
+      registrarLog(antecipacao ? 'ANTECIPAR_BV' : 'PROCESSAR_BV', 'MOVIMENTACOES_FINANCEIRAS',
+        String(ordem.linha[coluna('ID_MOVIMENTACAO')] || ''), antecipacao ? 'Baixa antecipada autorizada pelo proprietário.' : 'Baixa integral da ordem de BV.');
       bvObrigacaoInvalidarCachesFinanceiros_();
       return { sucesso: true, idMovimentacao: String(ordem.linha[coluna('ID_MOVIMENTACAO')] || ''), valorProcessado: Number(valorBV.toFixed(2)) };
     }
@@ -1198,24 +1250,29 @@ function buscarNomeEventoPorID(idEvento) {
  * Calcula estatísticas de comissão de um evento
  * Retorna: total esperado, total pago, % conclusão
  */
-function calcularEstatisticasComissaoEvento(idEvento) {
+function calcularEstatisticasComissaoEvento(idEvento, eventoOriginal) {
   const ss = SpreadsheetApp.getActiveSpreadsheet();
   const sheet = ss.getSheetByName('MOVIMENTACOES_FINANCEIRAS');
   const data = sheet.getDataRange().getValues();
   
-  const evento = buscarEvento(idEvento);
-  const vendedor = buscarVendedor(evento.idVendedor);
+  const evento = eventoOriginal || buscarEvento(idEvento);
+  if (!evento) throw new Error('Evento não encontrado para verificar comissões.');
+  const reserva = evento.tipo === 'Reserva';
+  const vendedor = !reserva && evento.idVendedor ? buscarVendedor(evento.idVendedor) : null;
   
   // Calcula comissão total esperada
   const baseCalculo = evento.valorTotal - (evento.valorBV || 0) - (evento.valorNF || 0);
   let comissaoTotalEsperada = 0;
   
-  if (evento.comissaoTipo === 'Fixo') {
+  if (reserva) {
+    // Uma reserva ainda não tem vendedor nem comissão contratada.
+    comissaoTotalEsperada = 0;
+  } else if (evento.comissaoTipo === 'Fixo') {
     comissaoTotalEsperada = evento.comissaoValor;
   } else if (evento.comissaoTipo === 'Sem Comissão') {
     comissaoTotalEsperada = 0;
   } else {
-    const percentual = evento.comissaoTipo === 'Percentual' ? evento.comissaoValor : vendedor.comissaoPadrao;
+    const percentual = evento.comissaoTipo === 'Percentual' ? evento.comissaoValor : (vendedor?.comissaoPadrao ?? evento.comissaoValor ?? 0);
     comissaoTotalEsperada = baseCalculo * (percentual / 100);
   }
   
@@ -1316,6 +1373,7 @@ function buscarResumoFinanceiroEvento(idEvento) {
   let valorRecebidoAteAgora = 0;
   let bvProcessado = false;
   let bvPendenteMov = false;
+  let qtdBvPendente = 0;
   let nfProcessada = false;
   let nfPendenteMov = false;
   let folhaCustoValorMov = 0;
@@ -1354,6 +1412,7 @@ function buscarResumoFinanceiroEvento(idEvento) {
         qtdBvProcessado += 1;
       } else if (status === 'PENDENTE') {
         bvPendenteMov = true;
+        qtdBvPendente++;
       }
       continue;
     }
@@ -1429,14 +1488,11 @@ function buscarResumoFinanceiroEvento(idEvento) {
     alertas.push('INCONSISTENCIA_RECEBIDO_MAIOR_QUE_CONTRATO');
   }
 
-  if (statusRecebimento === 'QUITADO' && valorBV > 0 && !bvProcessado) {
-    alertas.push('EVENTO_QUITADO_COM_BV_PENDENTE');
-  }
+  const situacaoBV = situacaoBVFinanceira_(valorBV, eventoCancelado, qtdBvProcessado, qtdBvPendente, valorRecebidoAteAgora);
+  const avisoBV = alertaBVFinanceiro_(situacaoBV, statusRecebimento === 'QUITADO');
+  if (avisoBV) alertas.push(avisoBV);
   if (statusRecebimento === 'QUITADO' && temNF && !nfProcessada) {
     alertas.push('EVENTO_QUITADO_COM_NF_PENDENTE');
-  }
-  if (valorBV > 0 && bvPendenteMov && !bvProcessado) {
-    alertas.push('BV_PENDENTE_EM_MOVIMENTACOES');
   }
   if (temNF && nfPendenteMov && !nfProcessada) {
     alertas.push('NF_PENDENTE_EM_MOVIMENTACOES');
@@ -1454,6 +1510,7 @@ function buscarResumoFinanceiroEvento(idEvento) {
     nomeBV,
     statusBV,
     statusBVEspelho,
+    situacaoBV,
     bvPendente: valueOrFalse_(!eventoCancelado && valorBV > 0 && !bvProcessado),
     temNF,
     valorNF,
@@ -2498,11 +2555,18 @@ function apiUploadComprovante(payload) {
     throw new Error('Arquivo maior que 2MB. Reduza o comprovante e tente novamente.');
   }
 
-  const pasta = obterPastaComprovantesFinanceiros_();
+  const banda = categoria === 'DESPESA_BANDA';
+  if (banda) {
+    exigirPerfilProprietario_();
+    if (!/^[a-f0-9-]{36}:(?:19|20)\d{2}-(0[1-9]|1[0-2])$/.test(referencia)) {
+      throw new Error('Confira a referência da despesa antes de enviar o comprovante.');
+    }
+  }
+  const pasta = banda ? pastaComprovantesBanda_() : obterPastaComprovantesFinanceiros_();
   const usuario = getUsuarioAtual().email;
   const ts = Utilities.formatDate(new Date(), Session.getScriptTimeZone(), 'yyyyMMdd-HHmmss');
   const ext = mimeType === 'application/pdf' ? 'pdf' : (mimeType.indexOf('png') !== -1 ? 'png' : 'jpg');
-  const nomeBase = obterNomeBaseComprovante_(categoria, referencia, nomeOriginal);
+  const nomeBase = banda ? referencia.replace(':','-') : obterNomeBaseComprovante_(categoria, referencia, nomeOriginal);
   const sufixoUnico = Utilities.getUuid().slice(0, 8).toUpperCase();
   const nomeArquivoFinal = `COMP-${categoria}-${nomeBase}-${ts}-${sufixoUnico}.${ext}`;
 
@@ -2517,6 +2581,11 @@ function apiUploadComprovante(payload) {
     linkArquivo: file.getUrl(),
     pastaId: pasta.getId()
   };
+}
+
+function pastaComprovantesBanda_() {
+  const raiz = obterPastaComprovantesFinanceiros_();
+  return getOrCreateFolderFinanceiro_(raiz, 'Despesas da Banda');
 }
 
 function obterPastaComprovantesFinanceiros_() {
@@ -3360,29 +3429,12 @@ function lerSaudeFinanceiraEvento(idEvento) {
   // =========================
   const movs = sheetMov.getDataRange().getValues();
 
-  let totalRecebido = 0;
-  let bvPago = false;
-  let folhaExiste = false;
-
-  for (let i = 1; i < movs.length; i++) {
-    if (String(movs[i][3]) !== String(idEvento)) continue;
-
-    const tipo = movs[i][1];
-    const status = movs[i][15];
-    const valor = Number(movs[i][6]) || 0;
-
-    if (tipo === 'RECEBIMENTO_CLIENTE' && status === 'PROCESSADO') {
-      totalRecebido += valor;
-    }
-
-    if (tipo === 'BV_EVENTO' && status === 'PROCESSADO') {
-      bvPago = true;
-    }
-
-    if (tipo === 'FOLHA_EVENTO') {
-      folhaExiste = true;
-    }
-  }
+  const bucket = agruparMovimentacoesFinanceirasPorEvento_(movs)[idEvento];
+  const totalRecebido = Number((bucket?.recebido || 0).toFixed(2));
+  const bvPago = !!bucket?.bv.processado;
+  const folhaExiste = !!bucket?.folha.processado;
+  const situacaoBV = situacaoBVFinanceira_(valorBV, statusEvento === 'CANCELADO',
+    bucket?.bv.processado || 0, bucket?.bv.pendente || 0, totalRecebido);
 
   const valorPendenteReceber = Math.max(0, valorTotal - totalRecebido);
 
@@ -3409,9 +3461,8 @@ function lerSaudeFinanceiraEvento(idEvento) {
     alertas.push('EVENTO_OCORREU_RECEBIMENTO_PARCIAL');
   }
 
-  if (valorBV > 0 && !bvPago) {
-    alertas.push('BV_PENDENTE');
-  }
+  const avisoBV = alertaBVFinanceiro_(situacaoBV, statusRecebimentoInterno_(totalRecebido, valorTotal) === 'QUITADO');
+  if (avisoBV) alertas.push(avisoBV);
 
   if (eventoJaOcorreu && !folhaExiste) {
     alertas.push('FOLHA_NAO_REGISTRADA');
@@ -3462,7 +3513,7 @@ function lerSaudeFinanceiraEvento(idEvento) {
   // =========================
   const acoes = {
     podeReceber: valorPendenteReceber > 0 && statusEvento === 'ATIVO',
-    podePagarBV: valorBV > 0 && !bvPago,
+    podePagarBV: situacaoBV === 'LIBERADO',
     podeRegistrarFolha: eventoJaOcorreu && !folhaExiste
   };
 
@@ -3499,6 +3550,7 @@ function lerSaudeFinanceiraEvento(idEvento) {
       bv: {
         existe: valorBV > 0,
         valor: valorBV,
+        situacao: situacaoBV,
         status: valorBV > 0 ? (bvPago ? 'PROCESSADO' : 'PENDENTE') : 'NA',
         idParceiro: idBV,
         nomeParceiro: nomeBV
@@ -3928,7 +3980,7 @@ function obterDashboardGestao(params) {
     }
 
     const statusReceb = statusRecebimentoInterno_(recebido, valorTotal);
-    if (statusReceb === 'QUITADO' && valorBV > 0 && (bucket.bv.processado || 0) === 0) {
+    if (statusReceb === 'QUITADO' && situacaoBVFinanceira_(valorBV, false, bucket.bv.processado, bucket.bv.pendente, recebido) === 'LIBERADO') {
       riscos.push({
         idEvento: idEvento,
         severidade: 'CRITICO',
@@ -4151,14 +4203,14 @@ function extrairAnoMesFinanceiro_(dataBruta) {
   };
 }
 
-function agruparMovimentacoesFinanceirasPorEvento_(movData) {
+function agruparMovimentacoesFinanceirasPorEvento_(movData, filtroEvento) {
   const mapa = {};
   if (!Array.isArray(movData) || movData.length < 2) return mapa;
 
   for (let i = 1; i < movData.length; i++) {
     const row = movData[i];
     const idEvento = String(row[3] || '').trim();
-    if (!idEvento) continue;
+    if (!idEvento || (filtroEvento && idEvento !== filtroEvento)) continue;
 
     const tipo = String(row[1] || '').trim();
     const status = statusFinanceiroNormalizado_(row[15]);
@@ -4293,6 +4345,7 @@ function lerSaudeFinanceiraEvento_(idEvento, eventosData, movData, mapaMovPorEve
 
   const totalRecebido = Number((bucket.recebido || 0).toFixed(2));
   const bvPago = (bucket.bv.processado || 0) > 0;
+  const situacaoBV = situacaoBVFinanceira_(valorBV, eventoCancelado, bucket.bv.processado, bucket.bv.pendente, totalRecebido);
   const nfProcessada = (bucket.nf.processado || 0) > 0;
   const folhaExiste = (bucket.folha.processado || 0) > 0;
   const folhaMov = Number((bucket.folha.valorProcessado || 0).toFixed(2));
@@ -4331,12 +4384,8 @@ function lerSaudeFinanceiraEvento_(idEvento, eventosData, movData, mapaMovPorEve
     if (excedente.valorBruto > 0.01) {
       alertas.push('INCONSISTENCIA_RECEBIDO_MAIOR_QUE_CONTRATO');
     }
-    if (valorBV > 0 && !bvPago) {
-      alertas.push('BV_PENDENTE');
-    }
-    if (statusRecebimentoInterno_(totalRecebido, valorTotal) === 'QUITADO' && valorBV > 0 && !bvPago) {
-      alertas.push('EVENTO_QUITADO_COM_BV_PENDENTE');
-    }
+    const avisoBV = alertaBVFinanceiro_(situacaoBV, statusRecebimentoInterno_(totalRecebido, valorTotal) === 'QUITADO');
+    if (avisoBV) alertas.push(avisoBV);
     if (statusRecebimentoInterno_(totalRecebido, valorTotal) === 'QUITADO' && temNF && !nfProcessada) {
       alertas.push('EVENTO_QUITADO_COM_NF_PENDENTE');
     }
@@ -4385,6 +4434,7 @@ function lerSaudeFinanceiraEvento_(idEvento, eventosData, movData, mapaMovPorEve
         existe: valorBV > 0,
         valor: valorBV,
         status: statusBVCalculado,
+        situacao: situacaoBV,
         pendente: !eventoCancelado && valorBV > 0 && !bvPago,
         idParceiro: idBV,
         nomeParceiro: nomeBV
@@ -4393,7 +4443,7 @@ function lerSaudeFinanceiraEvento_(idEvento, eventosData, movData, mapaMovPorEve
     },
     acoes: {
       podeReceber: !eventoCancelado && pendente > 0 && statusEvento === 'ATIVO',
-      podePagarBV: !eventoCancelado && valorBV > 0 && !bvPago,
+      podePagarBV: situacaoBV === 'LIBERADO',
       podeRegistrarFolha: !eventoCancelado && eventoJaOcorreu && !folhaExiste
     },
     metadados: {

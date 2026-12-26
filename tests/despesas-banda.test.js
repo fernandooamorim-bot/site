@@ -295,3 +295,76 @@ test('gerador de evento respeita sequência usada pela banda e ignora ID DB', ()
   c.getConfig=()=>({});
   assert.equal(c.gerarIDMovimentacao(),'MOV-'+hoje+'-009');
 });
+
+test('ajuda do fechamento e importações de PDF são fixas sem criar recorrência, baixa extra ou duplicidade', () => {
+  const c = ambienteDespesasTeste();
+  c.Utilities.getUuid = () => crypto.randomUUID();
+  c.livro.linhas[0].push(...completa);
+  c.alterarBanda_(cadastro);
+  c.alterarBanda_({operacao:'pagar',chave,data:'2024-02-10'});
+  const ajustes = [
+    {tipo:'CREDITO',valor:500,descricao:'Ajuda de custo'},
+    {tipo:'CREDITO',valor:35,descricao:'Transporte'}
+  ];
+  const vinculo = c.prepararFechamentoBanda_('10','',ajustes,c.livro.linhas,535);
+  const adicionais = c.adicionaisFechamentoBanda_(vinculo,ajustes,'10','Pessoa Suetônio de Teste','2024-02-10','F',535);
+  const importado = {...adicionais[0],id:crypto.randomUUID(),inicio:'2024-03-14',descricao:'Ajuda de custo · deslocamento',origemImportacao:'PDF:teste',fechamento:''};
+  c.baixarAdicionaisBanda_(vinculo.base,[...adicionais,importado],'');
+  c.baixarAdicionaisBanda_(c.lerBanda_(),[...adicionais,importado],'');
+  const resposta = c.consultarBanda_('2024',true);
+  assert.equal(resposta.historico[2024].fixas,1042.25);
+  assert.equal(resposta.historico[2024].extras,35);
+  const fixasAvulsas = resposta.itens.filter(i=>i.despesaFixa && !i.mensal);
+  assert.equal(fixasAvulsas.length,2);
+  assert.ok(fixasAvulsas.every(i=>i.pagamento));
+  assert.equal(c.livro.linhas.length,5);
+  assert.equal(c.consultarBanda_('2025',true).itens.filter(i=>!i.mensal).length,0);
+  assert.equal(c.despesaFixaBanda_({...adicionais[0],beneficiario:'Outro vendedor'}),false);
+  assert.equal(c.despesaFixaBanda_({...adicionais[0],fechamento:''}),false);
+});
+
+test('avulsa já paga registra uma única baixa na data real, com comprovante e competência original', () => {
+  const c = ambienteDespesasTeste();
+  c.livro.linhas[0].push(...completa);
+  const pedido = {...cadastro, operacao:'criarPaga', mensal:'0', vendedor:'',
+    data:'2025-02-01', link:'https://drive.google.com/file/d/teste/view'};
+  c.alterarBanda_(pedido);
+  c.alterarBanda_(pedido);
+  assert.equal(c.abas.DESPESAS_BANDA.linhas.length,2);
+  assert.equal(c.livro.linhas.length,2);
+  const mov = c.livro.linhas[1];
+  assert.match(mov[0],/^MOV-20250201-/);
+  assert.equal(mov[10],pedido.link);
+  assert.equal(c.dataBanda_(mov[19]),'2024-01-01');
+  assert.equal(c.consultarBanda_('2025').fluxo[2].saidas,42.25);
+  assert.throws(()=>c.alterarBanda_({...pedido,data:'2025-02-02'}),/já foi paga/);
+  assert.throws(()=>c.alterarBanda_({...pedido,operationKey:crypto.randomUUID()}),/equivalente/);
+  assert.equal(c.livro.linhas.length,2);
+});
+
+test('validação da baixa antecipada ocorre antes da primeira gravação', () => {
+  const c = ambienteDespesasTeste();
+  const pedido = {...cadastro, operacao:'criarPaga', mensal:'0', data:'2024-01-31'};
+  for (const invalido of [{mensal:'1'},{data:''},{data:'2099-01-01'},{link:'javascript:alert(1)'}]) {
+    assert.throws(()=>c.alterarBanda_({...pedido,...invalido}));
+  }
+  assert.equal(c.abas.DESPESAS_BANDA,undefined);
+  assert.equal(c.livro.linhas.length,1);
+});
+
+test('retomar após falha entre cadastro e baixa ou após perda da resposta não duplica a despesa', () => {
+  const c = ambienteDespesasTeste();
+  const pedido = {...cadastro, operacao:'criarPaga', mensal:'0', data:'2024-01-31'};
+  const gravar = c.appendRowComVerificacao_;
+  c.appendRowComVerificacao_ = (aba,row) => {
+    if (aba === c.livro) throw new Error('Falha simulada');
+    gravar(aba,row);
+  };
+  assert.throws(()=>c.alterarBanda_(pedido),/Falha simulada/);
+  c.appendRowComVerificacao_ = gravar;
+  c.alterarBanda_(pedido);
+  c.alterarBanda_(pedido);
+  assert.equal(c.abas.DESPESAS_BANDA.linhas.length,2);
+  assert.equal(c.livro.linhas.length,2);
+  assert.equal(c.consultarBanda_('2024').itens[0].pagamento,pedido.data);
+});
