@@ -1475,6 +1475,14 @@
       border-left: 3px solid var(--navy-500);
     }
 
+    .validation-summary:empty { display: none; }
+    #modalConfirmacao :is(.changes-meta-chip, .validation-item, .change-impact) svg {
+      width: 15px;
+      height: 15px;
+      flex-shrink: 0;
+      vertical-align: middle;
+    }
+
     .validation-item {
       display: flex;
       align-items: center;
@@ -5196,8 +5204,8 @@ function formatarValorResumoAlteracao_(campo, valor, origem) {
         const qtd = alteracoes.length;
         const qtdImpacto = alteracoes.filter(a => !!a.impacto).length;
         meta.innerHTML = `
-          <span class="changes-meta-chip">✏️ ${qtd} ${qtd === 1 ? 'alteração' : 'alterações'}</span>
-          ${qtdImpacto ? `<span class="changes-meta-chip alerta">⚠ ${qtdImpacto} ponto${qtdImpacto !== 1 ? 's' : ''} de atenção</span>` : ''}
+          <span class="changes-meta-chip"><i data-lucide="pencil" aria-hidden="true"></i> ${qtd} ${qtd === 1 ? 'alteração' : 'alterações'}</span>
+          ${qtdImpacto ? `<span class="changes-meta-chip alerta"><i data-lucide="triangle-alert" aria-hidden="true"></i> ${qtdImpacto} ponto${qtdImpacto !== 1 ? 's' : ''} de atenção</span>` : ''}
         `;
       }
 
@@ -5214,7 +5222,7 @@ function formatarValorResumoAlteracao_(campo, valor, origem) {
             <span class="change-new">${valorNovoFmt}</span>
           </div>
         `;
-        if (alt.impacto) html += `<div class="change-impact">💡 ${alt.impacto}</div>`;
+        if (alt.impacto) html += `<div class="change-impact"><i data-lucide="info" aria-hidden="true"></i> ${alt.impacto}</div>`;
         li.innerHTML = html;
         lista.appendChild(li);
       });
@@ -5336,10 +5344,10 @@ function formatarValorResumoAlteracao_(campo, valor, origem) {
       let html = '';
       const infoDataPassada = dataPassadaAlteradaEdicao_();
       if (infoDataPassada) {
-        html += `<div class="validation-item" style="color:#92400e;">⚠️ A nova data, <strong>${escapeHtml(infoDataPassada.formatada)}</strong>, já passou. Confira principalmente o ano.</div>`;
+        html += `<div class="validation-item" style="color:#92400e;"><i data-lucide="triangle-alert" aria-hidden="true"></i> <span>A nova data, <strong>${escapeHtml(infoDataPassada.formatada)}</strong>, já passou. Confira principalmente o ano.</span></div>`;
       }
-      if (resultado.avisos?.length) resultado.avisos.forEach(a => html += `<div class="validation-item">⚠️ ${a}</div>`);
-      if (resultado.conflitos?.length) resultado.conflitos.forEach(c => html += `<div class="validation-item" style="color: #dc3545;">🔴 ${c}</div>`);
+      if (resultado.avisos?.length) resultado.avisos.forEach(a => html += `<div class="validation-item"><i data-lucide="triangle-alert" aria-hidden="true"></i> ${a}</div>`);
+      if (resultado.conflitos?.length) resultado.conflitos.forEach(c => html += `<div class="validation-item" style="color: #dc3545;"><i data-lucide="circle-alert" aria-hidden="true"></i> ${c}</div>`);
       const impacto = resultado.impactoFinanceiro;
       financeiroRevisado = null;
       if (impacto && permissaoFinanceira?.permitido !== false) {
@@ -5625,6 +5633,7 @@ function formatarValorResumoAlteracao_(campo, valor, origem) {
     }
 
     function abrirModal() {
+      if (window.lucide) lucide.createIcons();
       document.getElementById('modalConfirmacao').classList.add('show');
     }
 
