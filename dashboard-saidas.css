@@ -79,3 +79,10 @@ details[open] > .banda-ano::before { content:'▾' }
   .banda-kpis strong { margin:2px 0 }
   .saidas-agenda .saida-linha { gap:5px 8px }
 }
+
+.banda-destaque { background:var(--banda-destaque,#edf5ff); color:var(--banda-titulo,#153e74); border-radius:14px; padding:16px; overflow-wrap:anywhere }
+.banda-destaque strong { display:block; font-size:clamp(23px,2.4vw,32px); letter-spacing:-.03em; margin:3px 0 }
+.saidas-agenda details.banda-bloco > summary { min-height:44px; line-height:1.5; padding:4px 0; overflow-wrap:anywhere }
+.saidas-agenda .banda-ano { padding:6px 0; font-variant-numeric:tabular-nums }
+.saidas-agenda .banda-selecionado { color:var(--banda-link,#155aa0); font-weight:700 }
+.saidas-agenda .banda-grade > div { min-width:0 }

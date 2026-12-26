@@ -52,3 +52,22 @@ test('ajuda fixa lançada por fechamento compõe as fixas sem virar parcela reco
   assert.equal(ano.saidas,recorte(dados,0).saidas);
   assert.equal(ano.resultado,recorte(dados,0).resultado);
 });
+
+test('resultado dos eventos exclui futuros e cancelados, sem descontar duas vezes os custos',()=>{
+  const {resultadoV2,apresentar}=window.SaidasAgenda;
+  const origem={analise:{auditoria:[
+    {mes:1,caixaLiquidoAtual:1000},{mes:2,caixaLiquidoAtual:500},
+    {mes:1,caixaLiquidoAtual:900,futuro:true},{mes:1,caixaLiquidoAtual:200,cancelado:true}
+  ]}};
+  const realizado=resultadoV2(origem,0);
+  assert.equal(realizado.liquido,1500);
+  assert.equal(resultadoV2(origem,1).liquido,1000);
+  const html=apresentar(dados,0,realizado);
+  assert.match(html,/110,01/);
+  assert.match(html,/1\.439,99/);
+  assert.match(html,/1\.389,99/);
+  assert.match(html,/239,99/);
+  assert.match(html,/Evolução mensal/);
+  assert.match(html,/Pagamentos por categoria/);
+  assert.match(apresentar(dados,1,null),/indisponível/);
+});

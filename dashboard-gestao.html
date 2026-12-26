@@ -544,8 +544,8 @@
   </style>
   <link rel="stylesheet" href="header-profile.css?v=20260728c"/>
   <script src="header-profile.js?v=20260728c" defer></script>
-  <link rel="stylesheet" href="dashboard-saidas.css?v=gestao2">
-  <script src="dashboard-saidas.js?v=gestao3" defer></script>
+  <link rel="stylesheet" href="dashboard-saidas.css?v=gestao4">
+  <script src="dashboard-saidas.js?v=gestao4" defer></script>
 </head>
 <body>
   <div class="header">
@@ -1614,7 +1614,7 @@
         )
       );
     }
-    function renderKpisExecucao(rowsAno, rowsAllAtivos) {
+    function renderKpisExecucao(rowsAno, rowsAllAtivos, disponivel = true) {
       if (!ehProprietario()) return;
       const linhas = Array.isArray(rowsAno) ? rowsAno : [];
       const linhasAll = Array.isArray(rowsAllAtivos) ? rowsAllAtivos : [];
@@ -1635,6 +1635,7 @@
       const recebidoTotal = recebidoRealizado + recebidoFuturo;
       const expo = recebidoTotal > 0 ? (recebidoFuturo / recebidoTotal) * 100 : 0;
       const liquidoRealizado = realizados.reduce((s, x) => s + num(x?.liquido), 0);
+      window.SaidasAgenda?.atualizarRealizado(ano, mes, disponivel ? {liquido:liquidoRealizado, quantidade:realizados.length} : null);
       const margemRealizada = recebidoRealizado > 0 ? (liquidoRealizado / recebidoRealizado) * 100 : null;
       const comissaoPendenteRealizados = realizados.reduce((s, x) => s + num(x?.comissaoPendenteGerada ?? x?.custosProvisaoDetalhe?.comissao), 0);
       const liquidoAjustadoComissao = liquidoRealizado - comissaoPendenteRealizados;
@@ -1760,6 +1761,7 @@
       } catch (_) {
         versaoAgenda = '';
       }
+      if (String(ano) !== String(getAnoSelecionado())) return;
       if (cacheRaw && Array.isArray(cacheRaw.rowsRealizados) && Array.isArray(cacheRaw.rowsAno) && Array.isArray(cacheRaw.rowsAllAtivos)) {
         const versaoOk = !!versaoAgenda && String(cacheRaw.syncVersion || '') === String(versaoAgenda);
         if (!force && versaoOk) {
@@ -1775,6 +1777,7 @@
           Auth.apiCall('listarEventosFinanceiros'),
           Auth.apiCall('listarEventos')
         ]);
+        if (String(ano) !== String(getAnoSelecionado())) return;
         const finRows = Array.isArray(respFin) ? respFin : (respFin?.eventos || []);
         const cadRows = Array.isArray(respCad?.eventos) ? respCad.eventos : (Array.isArray(respCad) ? respCad : []);
         const cadastroMap = {};
@@ -1808,7 +1811,7 @@
         const par = document.getElementById('partnerList');
         if (seg) seg.innerHTML = `<div class="empty" style="margin-top:0">Falha ao carregar segmentos.</div>`;
         if (par) par.innerHTML = `<div class="empty" style="margin-top:0">Falha ao carregar parceiros.</div>`;
-        if (ehProprietario()) renderKpisExecucao([], []);
+        if (ehProprietario()) renderKpisExecucao([], [], false);
         renderMediaCustosRealizados([]);
       }
     }
@@ -3069,7 +3072,7 @@
         pendencias.push('Folha pendente');
       }
       if (bvPendente) {
-        pendencias.push('BV pendente');
+        pendencias.push(totalRecebido > 0 ? 'BV pendente' : 'BV aguardando recebimento · Não pagar');
       }
       if (
         statusNf === 'PENDENTE' ||
@@ -3258,7 +3261,7 @@
           receb: lista.filter(x => x.pendencias.includes('Recebimento incompleto')).length,
           folha: lista.filter(x => x.pendencias.includes('Folha pendente')).length,
           comissao: lista.filter(x => x.pendencias.includes('Comissão pendente')).length,
-          bv: lista.filter(x => x.pendencias.includes('BV pendente')).length,
+          bv: lista.filter(x => x.pendencias.some(p => p === 'BV pendente' || p.startsWith('BV aguardando recebimento'))).length,
           nf: lista.filter(x => x.pendencias.includes('NF pendente')).length
         };
         const rows = lista.map(x => {
@@ -3632,7 +3635,7 @@
           <div class="actions">
             <button class="btn outline" onclick="location.href='editar-evento.html?id=${encodeURIComponent(r.idEvento)}'">Editar</button>
             <button class="btn warn" onclick="location.href='central-financeira.html?mode=fiscalizacao'">Fiscalizar</button>
-            <button class="btn primary" onclick="location.href='central-financeira.html?mode=obrigacao&acao=bv&idEvento=${encodeURIComponent(r.idEvento)}'">Ação Financeira</button>
+            <button class="btn primary" onclick="location.href='central-financeira.html?mode=fiscalizacao&idEvento=${encodeURIComponent(r.idEvento)}'">Ver situação financeira</button>
           </div>
         </div>
       `).join('');
