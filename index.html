@@ -1500,20 +1500,20 @@
           </div>
         </div>
 
-        <!-- Card: Painel Financeiro -->
-        <div class="nav-card anim-in anim-d5" id="cardPainelFinanceiro" onclick="abrir('painelFinanceiro')">
+        <!-- Card: Histórico Financeiro -->
+        <div class="nav-card anim-in anim-d5 hidden" id="cardHistoricoFinanceiro" onclick="abrir('historicoFinanceiro')">
           <div class="nav-card-top">
             <div class="nav-card-icon navy">
-              <i data-lucide="bar-chart-3"></i>
+              <i data-lucide="history"></i>
             </div>
             <div class="nav-card-arrow">
               <i data-lucide="arrow-right"></i>
             </div>
           </div>
           <div class="nav-card-body">
-            <div class="nav-card-title">Painel Financeiro</div>
+            <div class="nav-card-title">Histórico Financeiro</div>
             <div class="nav-card-desc">
-              Visão geral de pendências, status financeiros e alertas do sistema.
+              Movimentações, comprovantes, BV por parceiro e notas fiscais.
             </div>
           </div>
           <div class="nav-card-footer">
@@ -2313,7 +2313,6 @@
   function aplicarPermissoes(user) {
     var perfilNorm = normalizarPerfil(user.perfil);
     var perfilRestritoAgenda = (perfilNorm === 'musico' || perfilNorm === 'producao');
-    var perfilSocioAdmin = isPerfilSocioOuAdmin(user.perfil);
     contratosPerfilPermitidoIndex_ = !perfilRestritoAgenda;
     atualizarVisibilidadeContratosIndex_();
 
@@ -2321,7 +2320,6 @@
     ocultar('cardNovoEvento');
     ocultar('cardEditarEvento');
     ocultar('cardCentralFinanceira');
-    ocultar('cardPainelFinanceiro');
     ocultar('cardDashboardGestao');
     ocultar('cardDashboardGestaoV2');
     ocultar('cardGerarAgenda');
@@ -2335,10 +2333,7 @@
     ocultar('bnavEditarEvento');
     }
 
-    // Sócio/Admin não acessa mais Painel Financeiro.
-    if (perfilSocioAdmin) {
-      ocultar('cardPainelFinanceiro');
-    }
+    document.getElementById('cardHistoricoFinanceiro')?.classList.toggle('hidden', perfilNorm !== 'proprietario');
 
     // O Dashboard 2.0 Beta reúne projeções financeiras estratégicas e é
     // deliberadamente exclusivo do proprietário; a API repete essa validação.
@@ -2452,7 +2447,7 @@
       novoEvento: './cadastro-evento.html',
       editarEvento: './editar-evento.html',
       centralFinanceira: './central-financeira.html',
-      painelFinanceiro: './painel-financeiro.html',
+      historicoFinanceiro: './historico-financeiro.html',
       dashboardGestao: './dashboard-gestao.html',
       dashboardGestaoV2: './dashboard-v2.html',
       configuracoes: './configuracoes.html',
