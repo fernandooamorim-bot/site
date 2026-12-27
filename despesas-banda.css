@@ -18,7 +18,7 @@ body[data-mode="banda"] .main > * { min-width:0 }
 .db-lista article,.db-area details { border-top:1px solid #e1e9ef; padding:14px 0 }
 .db-area summary { cursor:pointer; font-weight:650 }
 .db-lista b { font-variant-numeric:tabular-nums; color:#086765 }
-.db-dialog { width:min(460px,94vw); max-height:90dvh; border:none; border-radius:18px; padding:22px; box-shadow:0 20px 80px #112a4533 }
+.db-dialog { margin:auto; overflow-y:auto; overscroll-behavior:contain; width:min(460px,94vw); max-height:90dvh; border:none; border-radius:18px; padding:22px; box-shadow:0 20px 80px #112a4533 }
 .db-dialog::backdrop { background:#10283f80; backdrop-filter:blur(3px) }
 .db-dialog [role=alert] { color:#a32b25; margin:14px 0 }
 .db-numeros { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(200px,100%),1fr)); gap:10px; margin:14px 0 }
@@ -36,7 +36,7 @@ body[data-mode="banda"] .main > * { min-width:0 }
 }
 @media(max-width:600px) {
   .db-acoes button { flex:1 1 100% }
-  .db-dialog { padding:16px }
+  .db-dialog { width:calc(100% - 20px); max-height:92dvh; padding:16px 16px calc(14px + env(safe-area-inset-bottom)) }
   .db-area .db-topo h3 { font-size:17px }
 }
 
@@ -46,7 +46,13 @@ body[data-mode="banda"] .main > * { min-width:0 }
 .db-comprovante .proof-item { padding:10px }
 .db-comprovante .proof-name { min-width:0 }
 .db-comprovante .proof-action { color:#075c52; padding:8px }
-.db-dialog .db-topo { margin-top:14px }
+.db-dialog .db-topo {
+  position: sticky;
+  bottom: 0;
+  background: white;
+  padding-top: 12px;
+  margin-top: 14px;
+}
 @media(max-width:480px) {
   .db-dialog .db-topo button { flex:1 1 auto }
   .db-comprovante .proof-choose { width:100%; justify-content:center }
