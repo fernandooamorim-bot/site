@@ -42,31 +42,34 @@ test('os filtros de recebimentos, comissão, e a tabela preservam o bloqueio do 
   assert.doesNotMatch(tabela,/Parcialmente gerada|>Alerta</);
 });
 
-test('o atalho de folha seleciona o evento e o formulário apenas para o proprietário autorizado',async()=>{
-  const html=fs.readFileSync(path.join(__dirname,'../central-financeira.html'),'utf8');
-  const inicio=html.indexOf('async function abrirAcaoFiscal_(');
-  const fim=html.indexOf('function abrirSaidasEventoFinanceiro_(',inicio);
-  const campo={value:''};
-  const chamadas=[];
-  let dono=false;
-  const tela=vm.createContext({
-    fiscalEventosCache:[{idEvento:'E',acoes:{podeRegistrarFolha:true}}],
-    mode:'fiscalizacao',eventoSelecionado:null,ehProprietario_:()=>dono,
+test('os atalhos abrem o evento correto e impedem a criação de uma segunda folha', async () => {
+  const html = fs.readFileSync(path.join(__dirname,'../central-financeira.html'),'utf8');
+  const inicio = html.indexOf('function abrirAcaoFiscal_(');
+  const fim = html.indexOf('function abrirDialogoFiscal_(',inicio);
+  const chamadas = [];
+  let dono = false;
+  const tela = vm.createContext({
+    fiscalEventosCache:[{idEvento:'E/1',acoes:{podeRegistrarFolha:true,podeReceber:true}}],
+    fiscalFolhasPorEvento:new Map(), mode:'fiscalizacao', ehProprietario_:()=>dono,
+    window:{location:{}},
     ativarModoCentral_:modo=>{tela.mode=modo;},
-    selecionarEventoPorIdNoModo_:async id=>{tela.eventoSelecionado=id;return true;},
-    document:{getElementById:id=>id==='tipoSaida'?campo:null},
-    trocarTipoSaida_:el=>chamadas.push(el.value)
+    selecionarEventoPorIdNoModo_:async id=>chamadas.push([tela.mode,id]),
+    document:{querySelector:()=>({click:()=>{tela.mode='obrigacao';}})}
   });
   vm.runInContext(html.slice(inicio,fim),tela);
-  await tela.abrirAcaoFiscal_('E','folha');
-  assert.equal(chamadas.length,0);
-  dono=true;
-  await tela.abrirAcaoFiscal_('E','folha');
-  assert.deepEqual(chamadas,['FOLHA_EVENTO']);
-  assert.equal(tela.mode,'obrigacao');
-  assert.equal(tela.eventoSelecionado,'E');
+  tela.abrirAcaoFiscal_('E/1','folha');
+  assert.equal(tela.window.location.href,undefined);
+  dono = true;
+  tela.abrirAcaoFiscal_('E/1','folha');
+  assert.equal(tela.window.location.href,'folha-custos.html?idEvento=E%2F1');
+  tela.window.location.href = '';
+  tela.fiscalFolhasPorEvento.set('E/1',[{id:'F1'}]);
+  tela.abrirAcaoFiscal_('E/1','folha');
+  assert.equal(tela.window.location.href,'');
+  await tela.abrirAcaoFiscal_('E/1','recebimento');
+  await tela.abrirSaidasEventoFinanceiro_('E/1');
+  assert.deepEqual(chamadas,[['recebimento','E/1'],['obrigacao','E/1']]);
 });
-
 
 test('comissões de rotina aparecem só na consulta própria e preservam divergências e avisos de BV', () => {
   const html = fs.readFileSync(path.join(__dirname,'../central-financeira.html'),'utf8');
@@ -86,7 +89,7 @@ test('comissões de rotina aparecem só na consulta própria e preservam diverg�
     {...base,idEvento:'A',nomeEvento:'Evento A',comissao:comissao('PENDENTE'),alertas:['COMISSAO_PENDENTE']},
     {...base,idEvento:'B',nomeEvento:'Evento B',comissao:comissao('PARCIAL')},
     {...base,idEvento:'C',nomeEvento:'Evento C',comissao:comissao('ERRO')},
-    {...base,idEvento:'D',nomeEvento:'Evento D',comissao:comissao('PENDENTE'),alertas:['FOLHA_NAO_REGISTRADA']},
+    {...base,idEvento:'D',nomeEvento:'Evento D',acoes:{podeRegistrarFolha:true},comissao:comissao('PENDENTE'),alertas:['FOLHA_NAO_REGISTRADA']},
     {...base,idEvento:'E',nomeEvento:'Evento E',comissao:comissao('PARCIAL'),totalRecebido:100,
       bv:{valor:100,pendente:true,situacao:'AGUARDANDO_RECEBIMENTO'},acoes:{podePagarBV:true}},
     {...base,idEvento:'F',nomeEvento:'Evento F',comissao:comissao('QUITADO')}
@@ -107,6 +110,16 @@ test('comissões de rotina aparecem só na consulta própria e preservam diverg�
   assert.doesNotMatch(todos,/Comissão · Pendente|Parcialmente gerada|Pessoa de teste|fiscal-id/);
   assert.match(todos,/Comissão · Divergência/);
   assert.match(todos,/Folha de custos não registrada/);
+  assert.match(todos,/Criar folha/);
+  assert.match(todos,/Mais ações/);
+  assert.doesNotMatch(todos,/>Editar<|>Saídas<|>Reconciliar</);
+  assert.match(todos,/Ver divergência/);
+  tela.folhas = [{id:'F1',idEvento:'D'}];
+  vm.runInContext('fiscalFolhasPorEvento = FiscalizacaoConsulta.agruparFolhas(folhas)',tela);
+  const pendente = filtrar('FOLHA_PENDENTE');
+  assert.match(pendente,/Conferir folha/);
+  assert.doesNotMatch(pendente,/Criar folha|Folha de custos não registrada/);
+  assert.doesNotMatch(filtrar('SEM_FOLHA'),/Evento D/);
   assert.match(todos,/BV aguardando entrada · Não pagar/);
   assert.doesNotMatch(todos,/Processar BV/);
   assert.match(filtrar('OK'),/Evento A[\s\S]*Evento B/);

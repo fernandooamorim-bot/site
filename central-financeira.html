@@ -27,7 +27,7 @@
   <script src="status-formatters.js"></script>
   <script src="bv-pagamento.js?v=4"></script>
   <script src="central-resumo.js?v=1"></script>
-  <script src="fiscalizacao-consulta.js?v=3"></script>
+  <script src="fiscalizacao-consulta.js?v=4"></script>
   <link rel="stylesheet" href="bv-pagamento.css?v=2">
 
   <!-- Lucide Icons -->
@@ -1482,10 +1482,11 @@
   <script src="header-profile.js?v=20260728c" defer></script>
 <link rel="stylesheet" href="despesas-banda.css?v=4">
 <script src="despesas-banda.js?v=5" defer></script>
-  <link rel="stylesheet" href="central-fiscalizacao.css?v=6">
+  <link rel="stylesheet" href="central-fiscalizacao.css?v=7">
   <link rel="stylesheet" href="central-resumo.css?v=1">
 </head>
 <body>
+  <dialog id="acoesFiscal" aria-labelledby="tituloAcoesFiscal"></dialog>
   <dialog id="baixaBVFiscal" aria-labelledby="tituloBVFiscal"></dialog>
   <!-- Global Header -->
   <div class="global-header">
@@ -1644,6 +1645,8 @@ const aprovacoesFolhaEmAndamento = new Set();
 let ajustesDetalhadosComissao = [];
 let previewComissaoAtual = null;
 let fiscalEventosCache = [];
+let fiscalFolhasPorEvento = new Map();
+let fiscalConsultaFolhas = 0;
 let fiscalEventosCacheLoaded = false;
 let revisaoFiscalizacao = 0;
 let fiscalEventosCacheTs = 0;
@@ -1699,6 +1702,8 @@ const ALERTAS_LABEL = {
   BV_AGUARDANDO_RECEBIMENTO: 'BV aguardando entrada · Não pagar',
   BV_ORDEM_INCONSISTENTE: 'Confira a ordem de BV antes de pagar',
   FOLHA_NAO_REGISTRADA: 'Folha de custos não registrada',
+  FOLHA_AGUARDANDO_APROVACAO: 'Folha aguardando aprovação',
+  REVISAO_FOLHA_PENDENTE: 'Revisão de folha aguardando aprovação',
   EVENTO_CANCELADO_COM_RECEBIMENTO: 'Evento cancelado com recebimento',
   COMISSAO_INCONSISTENTE: 'Inconsistência grave na comissão do vendedor',
   COMISSAO_PAGA_MAIOR_QUE_ESPERADO: 'Comissão paga maior que o valor esperado',
@@ -1815,7 +1820,11 @@ function obterAlertasFiscalizacao_(ev) {
   );
   const statusNorm = normalizarStatusEventoFiscal_(ev);
   const isCancelado = statusNorm.includes('CANCEL') || alertas.includes('EVENTO_CANCELADO_COM_RECEBIMENTO');
-  if (!isCancelado) return alertas;
+  if (!isCancelado) {
+    if (!fiscalFolhasPorEvento.has(ev.idEvento)) return alertas;
+    const codigo = ev.folha?.existe ? 'REVISAO_FOLHA_PENDENTE' : 'FOLHA_AGUARDANDO_APROVACAO';
+    return [...alertas.filter(a => a !== 'FOLHA_NAO_REGISTRADA'), codigo];
+  }
   return alertas.filter(a => ![
     'EVENTO_OCORREU_SEM_RECEBIMENTO',
     'EVENTO_OCORREU_RECEBIMENTO_PARCIAL',
@@ -2124,6 +2133,8 @@ function cacheListaBuscaEventoEstaFresco_() {
 
 function invalidarFiscalizacaoAposMovimento_() {
   revisaoFiscalizacao++;
+  fiscalConsultaFolhas++;
+  fiscalFolhasPorEvento.clear();
   fiscalEventosCacheLoaded = false;
   fiscalEventosCacheTs = 0;
   fiscalBadgeWarmPromise = null;
@@ -2993,6 +3004,27 @@ async function submitSaidaEvento() {
   });
 }
 
+async function consultarPendenciasFolha_(forceRefresh) {
+  if (!ehProprietario_()) return;
+  if (pendenciasFolhaAprovacaoPromise) {
+    if (!forceRefresh) return pendenciasFolhaAprovacaoPromise;
+    await pendenciasFolhaAprovacaoPromise.catch(() => {});
+    if (pendenciasFolhaAprovacaoPromise) return pendenciasFolhaAprovacaoPromise;
+  }
+  pendenciasFolhaAprovacaoPromise = (async () => {
+    const resp = await Auth.apiCall('listarPendenciasFolhaCustoAprovacao', { forceRefresh });
+    if (resp?.sucesso === false || !Array.isArray(resp?.pendentes)) throw new Error('Folhas indisponíveis');
+    pendenciasFolhaAprovacao = resp.pendentes;
+    pendenciasFolhaAprovacaoUltimaAtualizacao = Date.now();
+    return resp;
+  })();
+  try {
+    return await pendenciasFolhaAprovacaoPromise;
+  } finally {
+    pendenciasFolhaAprovacaoPromise = null;
+  }
+}
+
 async function carregarPendenciasFolhaCustosAprovacao_(opts) {
   if (!ehProprietario_()) return;
   const forceRefresh = !!(opts && opts.forceRefresh === true);
@@ -3009,29 +3041,13 @@ async function carregarPendenciasFolhaCustosAprovacao_(opts) {
       : '<span class="muted">Sem pendências de folha para aprovação (resultado recente).</span>';
     return;
   }
-  if (pendenciasFolhaAprovacaoPromise) {
-    try {
-      await pendenciasFolhaAprovacaoPromise;
-    } catch (_) {}
-    const boxAtual = document.getElementById('folhaPendenciasBox');
-    if (!boxAtual) return;
-    if (pendenciasFolhaAprovacaoUltimaAtualizacao > 0) {
-      boxAtual.innerHTML = pendenciasFolhaAprovacao.length
-        ? renderPendenciasFolhaCustosHtml_(pendenciasFolhaAprovacao)
-        : '<span class="muted">Sem pendências de folha para aprovação.</span>';
-    } else {
-      boxAtual.innerHTML = '<span class="muted">Não foi possível atualizar as pendências.</span>';
-    }
-    return;
-  }
   const possuiResultadoAnterior = pendenciasFolhaAprovacaoUltimaAtualizacao > 0;
   box.innerHTML = possuiResultadoAnterior
     ? `<div class="muted" style="font-size:12px;margin-bottom:8px">Atualizando pendências em segundo plano...</div>${renderPendenciasFolhaCustosHtml_(pendenciasFolhaAprovacao)}`
     : '<span class="muted">Carregando pendências...</span>';
-  pendenciasFolhaAprovacaoPromise = (async function () {
-    const resp = await Auth.apiCall('listarPendenciasFolhaCustoAprovacao', { forceRefresh: forceRefresh });
-    pendenciasFolhaAprovacao = Array.isArray(resp?.pendentes) ? resp.pendentes : [];
-    pendenciasFolhaAprovacaoUltimaAtualizacao = Date.now();
+  try {
+    const resp = await consultarPendenciasFolha_(forceRefresh);
+    if (document.getElementById('folhaPendenciasBox') !== box) return;
     if (!pendenciasFolhaAprovacao.length) {
       const infoCache = (resp && resp.fromCache) ? ' (cache)' : '';
       box.innerHTML = `<span class="muted">Sem pendências de folha para aprovação${infoCache}.</span>`;
@@ -3043,9 +3059,6 @@ async function carregarPendenciasFolhaCustosAprovacao_(opts) {
       ${infoAtualizacao ? `<div class="muted" style="font-size:12px;margin-bottom:8px">${escaparHtml_(infoAtualizacao)}</div>` : ''}
       ${renderPendenciasFolhaCustosHtml_(pendenciasFolhaAprovacao)}
     `;
-  })();
-  try {
-    return await pendenciasFolhaAprovacaoPromise;
   } catch (err) {
     console.error('Erro ao carregar pendências de folha:', err);
     const temCacheLocal = Array.isArray(pendenciasFolhaAprovacao) && pendenciasFolhaAprovacao.length > 0;
@@ -3066,8 +3079,6 @@ async function carregarPendenciasFolhaCustosAprovacao_(opts) {
         <button type="button" class="btn secondary" style="margin-left:8px" onclick="carregarPendenciasFolhaCustosAprovacao_({ forceRefresh: true })">Tentar novamente</button>
       </div>
     `;
-  } finally {
-    pendenciasFolhaAprovacaoPromise = null;
   }
 }
 
@@ -3124,14 +3135,14 @@ function listaDetalheFolha_(valor) {
   }
 }
 
-function renderDetalhesPendenciaFolha_(pendencia) {
+function renderDetalhesPendenciaFolha_(pendencia, aberto = false) {
   const musicos = listaDetalheFolha_(pendencia?.musicos);
   const terceiros = listaDetalheFolha_(pendencia?.terceirizados);
   if (!musicos.length && !terceiros.length) return '';
   const moeda = valor => `R$ ${formatarMoedaBrInput_(valor || 0)}`;
   const linhasMusicos = musicos.map((item) => `<li>${escaparHtml_(String(item?.nome || 'Sem nome'))} — ${moeda(item?.total || (Number(item?.valorBase || 0) + Number(item?.adicionalAutomatico || 0) + Number(item?.ajusteLiquido || item?.adicionalExtra || 0) + Number(item?.adicionalPassagem || 0)))}</li>`).join('');
   const linhasTerceiros = terceiros.map((item) => `<li>${escaparHtml_(String(item?.nome || 'Sem descrição'))} — ${moeda(item?.valor)}</li>`).join('');
-  return `<details style="margin-top:7px;font-size:12px"><summary style="cursor:pointer;color:#475467">Ver composição para aprovação</summary>${linhasMusicos ? `<div style="margin-top:5px"><strong>Músicos</strong><ul style="margin:3px 0 0;padding-left:18px">${linhasMusicos}</ul></div>` : ''}${linhasTerceiros ? `<div style="margin-top:5px"><strong>Terceirizados</strong><ul style="margin:3px 0 0;padding-left:18px">${linhasTerceiros}</ul></div>` : ''}</details>`;
+  return `<details ${aberto ? "open" : ""} style="margin-top:7px;font-size:12px"><summary style="cursor:pointer;color:#475467">Ver composição para aprovação</summary>${linhasMusicos ? `<div style="margin-top:5px"><strong>Músicos</strong><ul style="margin:3px 0 0;padding-left:18px">${linhasMusicos}</ul></div>` : ''}${linhasTerceiros ? `<div style="margin-top:5px"><strong>Terceirizados</strong><ul style="margin:3px 0 0;padding-left:18px">${linhasTerceiros}</ul></div>` : ''}</details>`;
 }
 
 function abrirFolhaPendenteParaAnalise_(idEvento, idFolha) {
@@ -3142,12 +3153,13 @@ function abrirFolhaPendenteParaAnalise_(idEvento, idFolha) {
   window.location.href = destino;
 }
 
-async function aprovarPendenciaFolhaCusto_(idFolha) {
+async function aprovarPendenciaFolhaCusto_(idFolha, conferida) {
   if (!ehProprietario_()) return alert('Ação restrita ao proprietário.');
   const id = String(idFolha || '').trim();
   if (!id) return;
   if (aprovacoesFolhaEmAndamento.has(id)) return;
   const pendencia = pendenciasFolhaAprovacao.find(p => String(p.id || '').trim() === id);
+  if (conferida && pendencia !== conferida) return alert('A folha mudou. Atualize a Fiscalização e confira novamente.');
   const msg = pendencia
     ? `Aprovar folha do evento ${pendencia.idEvento} no valor de R$ ${Number(pendencia.valorTotal || 0).toFixed(2)}?`
     : 'Confirmar aprovação da folha de custos?';
@@ -3172,7 +3184,10 @@ async function aprovarPendenciaFolhaCusto_(idFolha) {
       box.innerHTML = '<span class="muted">Atualizando pendências...</span>';
     }
     carregarPendenciasFolhaCustosAprovacao_({ forceRefresh: true }).catch(() => {});
-    if (pendencia && pendencia.idEvento) {
+    invalidarFiscalizacaoAposMovimento_();
+    if (conferida && mode === 'fiscalizacao') {
+      await carregarFiscalizacao_(true, {forceRefresh:true, forceAuditoria:true});
+    } else if (pendencia && pendencia.idEvento) {
       await selecionarEventoPorIdNoModo_(pendencia.idEvento);
     }
   } catch (err) {
@@ -3287,6 +3302,7 @@ function renderFiscalizacao() {
         <option value="QUITADO_BV_PENDENTE">Quitado + BV pendente</option>
         <option value="QUITADO_NF_PENDENTE">Quitado + NF pendente</option>
         <option value="SEM_FOLHA">Sem folha</option>
+        ${ehProprietario_() ? '<option value="FOLHA_PENDENTE">Folha aguardando aprovação</option>' : ''}
         <option value="LEGADO">Somente legado</option>
       </select>
       <div class="fiscal-ordenacao">
@@ -3304,6 +3320,7 @@ function renderFiscalizacao() {
         <button type="button" class="btn primary" onclick="executarAuditoriaFiscalizacao_(false, { force: true })"><i data-lucide="clipboard-check" aria-hidden="true"></i>Auditar</button>
       </div>
     </div>
+    <div id="avisoFolhasFiscal" role="status" class="muted"></div>
     <div id="listaFiscalizacao" class="fiscal-lista">
       ${montarCarregamentoLocal_('Carregando eventos financeiros', 'Organizando recebimentos, saídas e alertas por evento.')}
     </div>
@@ -3368,6 +3385,24 @@ function formatarDataHoraCurtaFiscal_(dateObj) {
   return `${dd}/${mm} ${hh}:${mi}`;
 }
 
+async function carregarFolhasFiscalizacao_(forceRefresh) {
+  if (!ehProprietario_()) return;
+  const consulta = ++fiscalConsultaFolhas;
+  const aviso = document.getElementById('avisoFolhasFiscal');
+  try {
+    const resp = await consultarPendenciasFolha_(forceRefresh);
+    if (consulta !== fiscalConsultaFolhas || mode !== 'fiscalizacao') return;
+    fiscalFolhasPorEvento = window.FiscalizacaoConsulta.agruparFolhas(resp.pendentes);
+    if (aviso) aviso.textContent = '';
+    atualizarBadgeFiscalizacao_(fiscalEventosCache);
+    aplicarFiltrosFiscalizacao_(false);
+  } catch (err) {
+    if (consulta === fiscalConsultaFolhas && aviso) {
+      aviso.textContent = 'Não foi possível conferir as folhas em aprovação. Use Atualizar para tentar novamente.';
+    }
+  }
+}
+
 function carregarFiscalizacaoInicial_() {
   carregarFiscalizacao_(true, { forceRefresh: false, auditoriaEmBackground: true });
 }
@@ -3395,6 +3430,7 @@ async function carregarFiscalizacao_(executarAuditoria, opts) {
     }
     atualizarStatusSincronizacaoFiscal_('Sincronizando eventos financeiros...', 'muted');
     fiscalEventosCache = await obterEventosFinanceiros_({ forceRefresh });
+    carregarFolhasFiscalizacao_(forceRefresh);
     atualizarBadgeFiscalizacao_(fiscalEventosCache);
     if (usarOverlay) hideLoading();
     if (forceRefresh) {
@@ -3564,6 +3600,7 @@ function aplicarFiltrosFiscalizacao_(resetarPaginacao) {
       if (tipo === 'BV_AGUARDANDO') return BVPagamento.situacao(ev) === 'AGUARDANDO_RECEBIMENTO';
       if (tipo === 'QUITADO_BV_PENDENTE') return alertas.includes('EVENTO_QUITADO_COM_BV_PENDENTE');
       if (tipo === 'QUITADO_NF_PENDENTE') return alertas.includes('EVENTO_QUITADO_COM_NF_PENDENTE');
+      if (tipo === 'FOLHA_PENDENTE') return alertas.includes('FOLHA_AGUARDANDO_APROVACAO') || alertas.includes('REVISAO_FOLHA_PENDENTE');
       if (tipo === 'SEM_FOLHA') return alertas.includes('FOLHA_NAO_REGISTRADA');
       if (tipo === 'LEGADO') return !!ev.metadados?.legado;
       return window.FiscalizacaoConsulta?.filtrar(tipo, ev, alertas,
@@ -3677,18 +3714,12 @@ function renderListaFiscalizacao_(lista) {
           ${divergenciasAuditoria.length > 3 ? `<span class="fiscal-tag"><i data-lucide="circle-alert" aria-hidden="true"></i>+${divergenciasAuditoria.length - 3} divergências</span>` : ''}
           ${ev?.metadados?.legado ? '<span class="fiscal-tag"><i data-lucide="archive" aria-hidden="true"></i>Legado</span>' : ''}
         </div>
-        <div class="fiscal-actions">
-          <button class="btn secondary" onclick="abrirEdicaoEventoFinanceiro_('${escaparAttr_(idEvento)}')"><i data-lucide="pencil" aria-hidden="true"></i>Editar</button>
-          <button class="btn secondary" onclick="abrirSaidasEventoFinanceiro_('${escaparAttr_(idEvento)}')"><i data-lucide="arrow-up-right" aria-hidden="true"></i>Saídas</button>
-          ${podeGerenciarCompleto && ev.acoes?.podeReceber
-            ? `<button class="btn secondary" onclick="abrirAcaoFiscal_('${escaparAttr_(idEvento)}','recebimento')"><i data-lucide="wallet" aria-hidden="true"></i>Receber</button>` : ''}
-          ${podeGerenciarCompleto && ev.acoes?.podeRegistrarFolha
-            ? `<button class="btn secondary" onclick="abrirAcaoFiscal_('${escaparAttr_(idEvento)}','folha')"><i data-lucide="receipt-text" aria-hidden="true"></i>Registrar folha</button>` : ''}
-          ${podeGerenciarCompleto ? `<button class="btn primary" onclick="reconciliarEventoFinanceiro_('${escaparAttr_(idEvento)}')"><i data-lucide="list-checks" aria-hidden="true"></i>Reconciliar</button>` : ''}
-          ${(podeGerenciarCompleto && podePagarBV)
-            ? `<button class="btn primary fiscal-bv-acao" onclick="processarBVEventoFinanceiro_('${escaparAttr_(idEvento)}', ${bvValor})"><i data-lucide="hand-coins" aria-hidden="true"></i>Processar BV</button>`
-            : ''}
-        </div>
+        ${window.FiscalizacaoConsulta?.acoes({
+          id: escaparAttr_(idEvento), dono: podeGerenciarCompleto, podePagarBV, bvValor,
+          receber: ev.acoes?.podeReceber && (alerta || erro), folha: fiscalFolhasPorEvento.has(idEvento),
+          criarFolha: alertas.includes('FOLHA_NAO_REGISTRADA') && ev.acoes?.podeRegistrarFolha,
+          erro
+        }) || ''}
       </div>
     `;
   };
@@ -3744,20 +3775,16 @@ function abrirEdicaoEventoFinanceiro_(idEvento) {
   window.location.href = 'editar-evento.html?id=' + encodeURIComponent(idEvento);
 }
 
-async function abrirAcaoFiscal_(idEvento, acao) {
+function abrirAcaoFiscal_(idEvento, acao) {
   const evento = fiscalEventosCache.find(ev => ev.idEvento === idEvento);
-  if (!evento || !ehProprietario_() || mode !== 'fiscalizacao') return;
-  const receber = acao === 'recebimento';
-  if (receber ? !evento.acoes?.podeReceber : !evento.acoes?.podeRegistrarFolha) return;
-  ativarModoCentral_(receber ? 'recebimento' : 'obrigacao');
-  const selecionado = await selecionarEventoPorIdNoModo_(idEvento);
-  if (!selecionado) return;
-  if (!receber && mode === 'obrigacao' && eventoSelecionado === idEvento) {
-    const tipo = document.getElementById('tipoSaida');
-    if (!tipo) return;
-    tipo.value = 'FOLHA_EVENTO';
-    trocarTipoSaida_(tipo);
-    document.getElementById('valorSaida')?.focus();
+  if (!evento || mode !== 'fiscalizacao') return;
+  if (!ehProprietario_()) return;
+  if (acao === 'recebimento' && evento.acoes?.podeReceber) {
+    ativarModoCentral_('recebimento');
+    return selecionarEventoPorIdNoModo_(idEvento);
+  }
+  if (acao === 'folha' && evento.acoes?.podeRegistrarFolha && !fiscalFolhasPorEvento.has(idEvento)) {
+    window.location.href = 'folha-custos.html?idEvento=' + encodeURIComponent(idEvento);
   }
 }
 
@@ -3765,7 +3792,70 @@ function abrirSaidasEventoFinanceiro_(idEvento) {
   if (!idEvento) return;
   const botaoSaidas = document.querySelector('.intent button[data-mode="obrigacao"]');
   if (botaoSaidas) botaoSaidas.click();
-  if (mode === 'obrigacao') selecionarEventoPorIdNoModo_(idEvento);
+  if (mode === 'obrigacao') return selecionarEventoPorIdNoModo_(idEvento);
+}
+
+function abrirDialogoFiscal_(idEvento, acao) {
+  const ev = fiscalEventosCache.find(item => item.idEvento === idEvento);
+  if (!ev || mode !== 'fiscalizacao') return;
+  const dialogo = document.getElementById('acoesFiscal');
+  const estado = estadoFiscalizacao_(ev);
+  const folhas = fiscalFolhasPorEvento.get(idEvento) || [];
+  const dono = ehProprietario_();
+  const titulo = {mais:'Mais ações', folha:'Conferir folha', divergencia:'Divergências'}[acao];
+  if (!titulo || (acao === 'folha' && (!dono || !folhas.length))) return;
+  dialogo.innerHTML = `
+    <h2 id="tituloAcoesFiscal">${titulo}</h2>
+    <p>${escaparHtml_(formatarDataFiscalizacao_(ev.dataEvento))} · ${escaparHtml_(ev.nomeEvento || idEvento)}</p>
+    <div class="fiscal-opcoes"></div>
+    <button type="button" class="btn secondary fiscal-fechar">Fechar</button>`;
+  const area = dialogo.querySelector('.fiscal-opcoes');
+  const botao = (destino, rotulo, icone, principal = false) => {
+    const el = document.createElement('button');
+    el.type = 'button';
+    el.className = principal ? 'btn primary' : 'btn secondary';
+    el.innerHTML = `<i data-lucide="${icone}" aria-hidden="true"></i>${rotulo}`;
+    el.onclick = () => {
+      dialogo.close();
+      destino();
+    };
+    area.append(el);
+  };
+  if (acao === 'mais') {
+    botao(() => abrirEdicaoEventoFinanceiro_(idEvento), 'Editar evento', 'pencil');
+    botao(() => abrirSaidasEventoFinanceiro_(idEvento), 'Saídas', 'arrow-up-right');
+    if (dono && ev.acoes?.podeReceber && !estado.alerta && !estado.erro) {
+      botao(() => abrirAcaoFiscal_(idEvento, 'recebimento'), 'Receber', 'wallet');
+    }
+  } else if (acao === 'divergencia') {
+    const codigos = [...new Set([...estado.divergencias, ...estado.divergenciasAuditoria,
+      ...estado.alertas.filter(a => a.startsWith('COMISSAO_'))])];
+    if (ev.comissao?.status === 'ERRO' && !codigos.some(c => c.includes('COMISSAO'))) {
+      codigos.push('COMISSAO_INCONSISTENTE');
+    }
+    area.innerHTML = codigos.map(c => `<p>${escaparHtml_(ALERTAS_LABEL[c] || labelDivergencia_(c))}</p>`).join('');
+  } else {
+    const folha = folhas[0];
+    const revisao = folha.tipoSolicitacao === 'REVISAO_FOLHA_ATIVA';
+    area.innerHTML = folhas.map(p => `
+      <section class="fiscal-folha">
+        <strong>${p.tipoSolicitacao === 'REVISAO_FOLHA_ATIVA' ? 'Revisão da folha' : 'Folha de custos'} · R$ ${formatarMoedaBrInput_(p.valorTotal)}</strong>
+        <p>${escaparHtml_(p.resumoCompacto || '')}</p>
+        ${renderDetalhesPendenciaFolha_(p, true)}
+      </section>`).join('');
+    if (revisao) area.insertAdjacentHTML('beforeend','<p>Ao aprovar, a folha anterior será substituída e preservada no histórico.</p>');
+    if (folhas.length > 1) area.insertAdjacentHTML('beforeend','<p>Há mais de uma folha para este evento. Confira cada proposta antes de aprovar.</p>');
+    for (const p of folhas) {
+      botao(() => abrirFolhaPendenteParaAnalise_(idEvento, p.id), folhas.length === 1 ? 'Analisar folha completa' : 'Analisar folha ' + escaparHtml_(p.id), 'clipboard-check');
+    }
+    if (folhas.length === 1) {
+      botao(() => aprovarPendenciaFolhaCusto_(folha.id, folha), 'Aprovar folha', 'check', true);
+    }
+  }
+  if (dono && acao !== 'folha') botao(() => reconciliarEventoFinanceiro_(idEvento), 'Reconciliar', 'list-checks');
+  dialogo.querySelector('.fiscal-fechar').onclick = () => dialogo.close();
+  window.lucide?.createIcons();
+  dialogo.showModal();
 }
 
 async function reconciliarEventoFinanceiro_(idEvento) {

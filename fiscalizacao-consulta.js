@@ -86,6 +86,39 @@ window.FiscalizacaoConsulta = (() => {
       <tbody>${linhas}</tbody></table></div>`;
   }
 
+  function agruparFolhas(pendentes) {
+    const grupos = new Map();
+    for (const folha of pendentes) {
+      const id = String(folha.idEvento || '').trim();
+      if (!id || !folha.id) continue;
+      if (!grupos.has(id)) grupos.set(id, []);
+      grupos.get(id).push(folha);
+    }
+    return grupos;
+  }
+
+  function acoes({id, dono, podePagarBV, bvValor, receber, folha, criarFolha, erro}) {
+    const botao = (rotulo, icone, chamada, classe = 'secondary') =>
+      `<button type="button" class="btn ${classe}" onclick="${chamada}">
+        <i data-lucide="${icone}" aria-hidden="true"></i>${rotulo}
+      </button>`;
+    const botoes = [];
+    if (erro) botoes.push(botao('Ver divergência', 'circle-alert', `abrirDialogoFiscal_('${id}','divergencia')`));
+    if (dono && podePagarBV) {
+      botoes.push(botao('Processar BV', 'hand-coins', `processarBVEventoFinanceiro_('${id}', ${bvValor})`, 'primary fiscal-bv-acao'));
+    }
+    if (dono && folha) {
+      botoes.push(botao('Conferir folha', 'clipboard-check', `abrirDialogoFiscal_('${id}','folha')`, 'primary'));
+    } else if (dono && criarFolha) {
+      botoes.push(botao('Criar folha', 'receipt-text', `abrirAcaoFiscal_('${id}','folha')`, 'primary'));
+    }
+    if (dono && receber) {
+      botoes.push(botao('Receber', 'wallet', `abrirAcaoFiscal_('${id}','recebimento')`, 'primary'));
+    }
+    botoes.push(botao('Mais ações', 'ellipsis', `abrirDialogoFiscal_('${id}','mais')`, 'secondary fiscal-mais'));
+    return `<div class="fiscal-actions">${botoes.join('')}</div>`;
+  }
+
   function habilitarArraste(area) {
     let inicio = null;
     area.addEventListener('pointerdown', e => {
@@ -112,5 +145,5 @@ window.FiscalizacaoConsulta = (() => {
     }
   }
 
-  return {filtrar, normalizar, tabela, comissao, identificadores, habilitarArraste};
+  return {filtrar, normalizar, tabela, comissao, identificadores, habilitarArraste, agruparFolhas, acoes};
 })();
