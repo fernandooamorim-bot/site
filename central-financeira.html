@@ -27,7 +27,7 @@
   <script src="status-formatters.js"></script>
   <script src="bv-pagamento.js?v=4"></script>
   <script src="central-resumo.js?v=1"></script>
-  <script src="fiscalizacao-consulta.js?v=4"></script>
+  <script src="fiscalizacao-consulta.js?v=5"></script>
   <link rel="stylesheet" href="bv-pagamento.css?v=2">
 
   <!-- Lucide Icons -->
@@ -1646,6 +1646,7 @@ let ajustesDetalhadosComissao = [];
 let previewComissaoAtual = null;
 let fiscalEventosCache = [];
 let fiscalFolhasPorEvento = new Map();
+let fiscalFolhasConferidas = false;
 let fiscalConsultaFolhas = 0;
 let fiscalEventosCacheLoaded = false;
 let revisaoFiscalizacao = 0;
@@ -2135,6 +2136,7 @@ function invalidarFiscalizacaoAposMovimento_() {
   revisaoFiscalizacao++;
   fiscalConsultaFolhas++;
   fiscalFolhasPorEvento.clear();
+  fiscalFolhasConferidas = false;
   fiscalEventosCacheLoaded = false;
   fiscalEventosCacheTs = 0;
   fiscalBadgeWarmPromise = null;
@@ -3161,7 +3163,7 @@ async function aprovarPendenciaFolhaCusto_(idFolha, conferida) {
   const pendencia = pendenciasFolhaAprovacao.find(p => String(p.id || '').trim() === id);
   if (conferida && pendencia !== conferida) return alert('A folha mudou. Atualize a Fiscalização e confira novamente.');
   const msg = pendencia
-    ? `Aprovar folha do evento ${pendencia.idEvento} no valor de R$ ${Number(pendencia.valorTotal || 0).toFixed(2)}?`
+    ? `Aprovar folha do evento ${pendencia.idEvento} no valor de R$ ${formatarMoedaBrInput_(pendencia.valorTotal)}?`
     : 'Confirmar aprovação da folha de custos?';
   if (!confirm(msg)) return;
 
@@ -3388,11 +3390,13 @@ function formatarDataHoraCurtaFiscal_(dateObj) {
 async function carregarFolhasFiscalizacao_(forceRefresh) {
   if (!ehProprietario_()) return;
   const consulta = ++fiscalConsultaFolhas;
+  fiscalFolhasConferidas = false;
   const aviso = document.getElementById('avisoFolhasFiscal');
   try {
     const resp = await consultarPendenciasFolha_(forceRefresh);
     if (consulta !== fiscalConsultaFolhas || mode !== 'fiscalizacao') return;
     fiscalFolhasPorEvento = window.FiscalizacaoConsulta.agruparFolhas(resp.pendentes);
+    fiscalFolhasConferidas = true;
     if (aviso) aviso.textContent = '';
     atualizarBadgeFiscalizacao_(fiscalEventosCache);
     aplicarFiltrosFiscalizacao_(false);
@@ -3716,7 +3720,9 @@ function renderListaFiscalizacao_(lista) {
         </div>
         ${window.FiscalizacaoConsulta?.acoes({
           id: escaparAttr_(idEvento), dono: podeGerenciarCompleto, podePagarBV, bvValor,
-          receber: ev.acoes?.podeReceber && (alerta || erro), folha: fiscalFolhasPorEvento.has(idEvento),
+          receber: ev.acoes?.podeReceber && (alerta || erro),
+          folha: alertas.includes('FOLHA_AGUARDANDO_APROVACAO') || alertas.includes('REVISAO_FOLHA_PENDENTE'),
+          folhasConferidas: fiscalFolhasConferidas,
           criarFolha: alertas.includes('FOLHA_NAO_REGISTRADA') && ev.acoes?.podeRegistrarFolha,
           erro
         }) || ''}
@@ -3836,19 +3842,22 @@ function abrirDialogoFiscal_(idEvento, acao) {
     area.innerHTML = codigos.map(c => `<p>${escaparHtml_(ALERTAS_LABEL[c] || labelDivergencia_(c))}</p>`).join('');
   } else {
     const folha = folhas[0];
-    const revisao = folha.tipoSolicitacao === 'REVISAO_FOLHA_ATIVA';
+    const revisao = folhas.some(p => p.tipoSolicitacao === 'REVISAO_FOLHA_ATIVA');
     area.innerHTML = folhas.map(p => `
       <section class="fiscal-folha">
         <strong>${p.tipoSolicitacao === 'REVISAO_FOLHA_ATIVA' ? 'Revisão da folha' : 'Folha de custos'} · R$ ${formatarMoedaBrInput_(p.valorTotal)}</strong>
         <p>${escaparHtml_(p.resumoCompacto || '')}</p>
         ${renderDetalhesPendenciaFolha_(p, true)}
       </section>`).join('');
+    if (!fiscalFolhasConferidas) {
+      area.insertAdjacentHTML('beforeend','<p>Atualize a Fiscalização para conferir a versão mais recente antes de aprovar.</p>');
+    }
     if (revisao) area.insertAdjacentHTML('beforeend','<p>Ao aprovar, a folha anterior será substituída e preservada no histórico.</p>');
     if (folhas.length > 1) area.insertAdjacentHTML('beforeend','<p>Há mais de uma folha para este evento. Confira cada proposta antes de aprovar.</p>');
     for (const p of folhas) {
       botao(() => abrirFolhaPendenteParaAnalise_(idEvento, p.id), folhas.length === 1 ? 'Analisar folha completa' : 'Analisar folha ' + escaparHtml_(p.id), 'clipboard-check');
     }
-    if (folhas.length === 1) {
+    if (folhas.length === 1 && fiscalFolhasConferidas) {
       botao(() => aprovarPendenciaFolhaCusto_(folha.id, folha), 'Aprovar folha', 'check', true);
     }
   }

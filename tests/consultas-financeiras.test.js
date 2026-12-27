@@ -97,6 +97,7 @@ test('comissões de rotina aparecem só na consulta própria e preservam diverg�
   vm.runInContext(`
     perfilAtualNorm = 'proprietario';
     fiscalEventosCache = eventos;
+    fiscalFolhasConferidas = true;
     fiscalDivergenciasAuditoriaMap.set('F',['STATUS_COMISSAO_DIVERGENTE']);
   `,tela);
   tela.atualizarBadgeFiscalizacao_(tela.eventos);
