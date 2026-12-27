@@ -115,8 +115,55 @@ window.FiscalizacaoConsulta = (() => {
     if (dono && receber) {
       botoes.push(botao('Receber', 'wallet', `abrirAcaoFiscal_('${id}','recebimento')`, 'primary'));
     }
-    botoes.push(botao('Mais ações', 'ellipsis', `abrirDialogoFiscal_('${id}','mais')`, 'secondary fiscal-mais'));
+    botoes.push(`<button type="button" class="btn secondary fiscal-mais" aria-haspopup="dialog"
+      aria-expanded="false" aria-controls="acoesFiscal" onclick="abrirDialogoFiscal_('${id}','mais',this)">
+      <i data-lucide="ellipsis" aria-hidden="true"></i>Mais ações
+    </button>`);
     return `<div class="fiscal-actions">${botoes.join('')}</div>`;
+  }
+
+  function abrirMenu(dialogo, origem) {
+    const controle = new AbortController();
+    const opcoes = {signal: controle.signal, capture: true};
+    const fechar = () => {
+      controle.abort();
+      origem.setAttribute('aria-expanded','false');
+      if (dialogo.open) dialogo.close();
+    };
+    const fora = e => {
+      if (!dialogo.contains(e.target) && !origem.contains(e.target)) fechar();
+    };
+    origem.setAttribute('aria-expanded','true');
+    dialogo.addEventListener('close', () => {
+      if (!dialogo.open) fechar();
+    }, opcoes);
+    dialogo.style.visibility = 'hidden';
+    dialogo.show();
+    const botao = origem.getBoundingClientRect();
+    const margem = 12;
+    const intervalo = 8;
+    const acima = botao.top - margem - intervalo;
+    const abaixo = window.innerHeight - botao.bottom - margem - intervalo;
+    const subir = acima >= dialogo.offsetHeight || acima >= abaixo;
+    dialogo.style.maxHeight = Math.max(0, subir ? acima : abaixo) + 'px';
+    const esquerda = Math.max(margem, Math.min(botao.right - dialogo.offsetWidth,
+      document.documentElement.clientWidth - dialogo.offsetWidth - margem));
+    dialogo.style.left = esquerda + 'px';
+    dialogo.style.top = (subir ? botao.top - dialogo.offsetHeight - intervalo : botao.bottom + intervalo) + 'px';
+    dialogo.style.visibility = '';
+    dialogo.querySelector('button').focus({preventScroll:true});
+    document.addEventListener('pointerdown', fora, opcoes);
+    document.addEventListener('focusin', fora, opcoes);
+    document.addEventListener('keydown', e => {
+      if (e.key !== 'Escape') return;
+      e.preventDefault();
+      fechar();
+      origem.focus({preventScroll:true});
+    }, opcoes);
+    window.addEventListener('resize', fechar, opcoes);
+    window.addEventListener('scroll', e => {
+      if (e.target !== dialogo) fechar();
+    }, opcoes);
   }
 
   function habilitarArraste(area) {
@@ -145,5 +192,5 @@ window.FiscalizacaoConsulta = (() => {
     }
   }
 
-  return {filtrar, normalizar, tabela, comissao, identificadores, habilitarArraste, agruparFolhas, acoes};
+  return {filtrar, normalizar, tabela, comissao, identificadores, habilitarArraste, agruparFolhas, acoes, abrirMenu};
 })();

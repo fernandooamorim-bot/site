@@ -27,7 +27,7 @@
   <script src="status-formatters.js"></script>
   <script src="bv-pagamento.js?v=4"></script>
   <script src="central-resumo.js?v=1"></script>
-  <script src="fiscalizacao-consulta.js?v=5"></script>
+  <script src="fiscalizacao-consulta.js?v=6"></script>
   <link rel="stylesheet" href="bv-pagamento.css?v=2">
 
   <!-- Lucide Icons -->
@@ -1480,9 +1480,9 @@
   </style>
   <link rel="stylesheet" href="header-profile.css?v=20260728c"/>
   <script src="header-profile.js?v=20260728c" defer></script>
-<link rel="stylesheet" href="despesas-banda.css?v=4">
+<link rel="stylesheet" href="despesas-banda.css?v=5">
 <script src="despesas-banda.js?v=5" defer></script>
-  <link rel="stylesheet" href="central-fiscalizacao.css?v=7">
+  <link rel="stylesheet" href="central-fiscalizacao.css?v=8">
   <link rel="stylesheet" href="central-resumo.css?v=1">
 </head>
 <body>
@@ -3655,6 +3655,8 @@ function aplicarFiltrosFiscalizacao_(resetarPaginacao) {
 }
 
 function renderListaFiscalizacao_(lista) {
+  const menu = document.getElementById('acoesFiscal');
+  if (menu?.open && menu.dataset.acao === 'mais') menu.close();
   const box = document.getElementById('listaFiscalizacao');
   if (!box) return;
   if (!Array.isArray(lista) || lista.length === 0) {
@@ -3801,7 +3803,7 @@ function abrirSaidasEventoFinanceiro_(idEvento) {
   if (mode === 'obrigacao') return selecionarEventoPorIdNoModo_(idEvento);
 }
 
-function abrirDialogoFiscal_(idEvento, acao) {
+function abrirDialogoFiscal_(idEvento, acao, origem) {
   const ev = fiscalEventosCache.find(item => item.idEvento === idEvento);
   if (!ev || mode !== 'fiscalizacao') return;
   const dialogo = document.getElementById('acoesFiscal');
@@ -3810,11 +3812,22 @@ function abrirDialogoFiscal_(idEvento, acao) {
   const dono = ehProprietario_();
   const titulo = {mais:'Mais ações', folha:'Conferir folha', divergencia:'Divergências'}[acao];
   if (!titulo || (acao === 'folha' && (!dono || !folhas.length))) return;
+  if (dialogo.open) {
+    const fecharMenu = acao === 'mais' && origem?.getAttribute('aria-expanded') === 'true';
+    dialogo.close();
+    if (fecharMenu) return;
+  }
+  dialogo.style.removeProperty('top');
+  dialogo.style.removeProperty('left');
+  dialogo.style.removeProperty('max-height');
+  dialogo.dataset.acao = acao;
   dialogo.innerHTML = `
     <h2 id="tituloAcoesFiscal">${titulo}</h2>
     <p>${escaparHtml_(formatarDataFiscalizacao_(ev.dataEvento))} · ${escaparHtml_(ev.nomeEvento || idEvento)}</p>
     <div class="fiscal-opcoes"></div>
-    <button type="button" class="btn secondary fiscal-fechar">Fechar</button>`;
+    <div class="fiscal-rodape">
+      <button type="button" class="btn secondary fiscal-fechar">Fechar</button>
+    </div>`;
   const area = dialogo.querySelector('.fiscal-opcoes');
   const botao = (destino, rotulo, icone, principal = false) => {
     const el = document.createElement('button');
@@ -3825,7 +3838,8 @@ function abrirDialogoFiscal_(idEvento, acao) {
       dialogo.close();
       destino();
     };
-    area.append(el);
+    const destinoBotao = principal ? dialogo.querySelector('.fiscal-rodape') : area;
+    destinoBotao.append(el);
   };
   if (acao === 'mais') {
     botao(() => abrirEdicaoEventoFinanceiro_(idEvento), 'Editar evento', 'pencil');
@@ -3864,7 +3878,11 @@ function abrirDialogoFiscal_(idEvento, acao) {
   if (dono && acao !== 'folha') botao(() => reconciliarEventoFinanceiro_(idEvento), 'Reconciliar', 'list-checks');
   dialogo.querySelector('.fiscal-fechar').onclick = () => dialogo.close();
   window.lucide?.createIcons();
-  dialogo.showModal();
+  if (acao === 'mais' && origem && window.matchMedia('(min-width: 641px)').matches) {
+    FiscalizacaoConsulta.abrirMenu(dialogo, origem);
+  } else {
+    dialogo.showModal();
+  }
 }
 
 async function reconciliarEventoFinanceiro_(idEvento) {
