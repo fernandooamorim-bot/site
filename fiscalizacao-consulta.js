@@ -97,7 +97,7 @@ window.FiscalizacaoConsulta = (() => {
     return grupos;
   }
 
-  function acoes({id, dono, podePagarBV, bvValor, receber, folha, criarFolha, erro}) {
+  function acoes({id, dono, podePagarBV, bvValor, receber, folha, criarFolha, folhasConferidas, erro}) {
     const botao = (rotulo, icone, chamada, classe = 'secondary') =>
       `<button type="button" class="btn ${classe}" onclick="${chamada}">
         <i data-lucide="${icone}" aria-hidden="true"></i>${rotulo}
@@ -110,7 +110,7 @@ window.FiscalizacaoConsulta = (() => {
     if (dono && folha) {
       botoes.push(botao('Conferir folha', 'clipboard-check', `abrirDialogoFiscal_('${id}','folha')`, 'primary'));
     } else if (dono && criarFolha) {
-      botoes.push(botao('Criar folha', 'receipt-text', `abrirAcaoFiscal_('${id}','folha')`, 'primary'));
+      botoes.push(botao(folhasConferidas ? 'Criar folha' : 'Abrir folha', 'receipt-text', `abrirAcaoFiscal_('${id}','folha')`, 'primary'));
     }
     if (dono && receber) {
       botoes.push(botao('Receber', 'wallet', `abrirAcaoFiscal_('${id}','recebimento')`, 'primary'));
