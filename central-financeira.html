@@ -1482,7 +1482,7 @@
   <script src="header-profile.js?v=20260728c" defer></script>
 <link rel="stylesheet" href="despesas-banda.css?v=5">
 <script src="despesas-banda.js?v=5" defer></script>
-  <link rel="stylesheet" href="central-fiscalizacao.css?v=8">
+  <link rel="stylesheet" href="central-fiscalizacao.css?v=9">
   <link rel="stylesheet" href="central-resumo.css?v=1">
 </head>
 <body>
@@ -1515,6 +1515,17 @@
 <h1 class="cf-titulo"><i data-lucide="wallet" aria-hidden="true"></i>Central Financeira</h1>
 
 <div class="intent">
+  <button type="button" id="seletorModulo" class="active" aria-haspopup="dialog" aria-controls="listaModulos" disabled>
+    <span class="icone-modulo" aria-hidden="true"></span>
+    <span>Escolher módulo</span>
+    <i class="mode-icon" data-lucide="chevron-down" aria-hidden="true"></i>
+  </button>
+  <dialog id="listaModulos" aria-labelledby="tituloModulos">
+    <div class="cabecalho-modulos">
+      <h2 id="tituloModulos">Módulos financeiros</h2>
+      <button type="button" aria-label="Fechar módulos"><i data-lucide="x" aria-hidden="true"></i></button>
+    </div>
+  </dialog>
   <button data-mode="recebimento">
     <i class="mode-icon" data-lucide="circle-dollar-sign"></i>
     <span>Recebimento</span>
@@ -1578,7 +1589,8 @@ window.addEventListener('load', async () => {
       return;
     }
 
-      aplicarPermissoesTelaFinanceira();
+    aplicarPermissoesTelaFinanceira();
+    iniciarMenuModulos_();
 
     showLoading('Carregando Central Financeira...', 'Preparando dados iniciais');
     await iniciarCentralFinanceira();
@@ -1722,7 +1734,35 @@ const DIVERGENCIAS_LABEL = {
   FOLHA_CUSTO_ESPELHO_DIVERGENTE: 'Valor da folha divergente no espelho'
 };
 
-const buttons = document.querySelectorAll('.intent button');
+const buttons = document.querySelectorAll('.intent button[data-mode]');
+const seletorModulo = document.getElementById('seletorModulo');
+const listaModulos = document.getElementById('listaModulos');
+function iniciarMenuModulos_() {
+  const telaMovel = window.matchMedia('(max-width: 640px)');
+
+  function ajustarMenuModulos_() {
+    const barra = seletorModulo.parentElement;
+    const fiscal = barra.querySelector('[data-mode="fiscalizacao"]');
+    if (listaModulos.open) listaModulos.close();
+    buttons.forEach(btn => {
+      if (btn === fiscal) return;
+      if (telaMovel.matches) listaModulos.append(btn);
+      else barra.insertBefore(btn, fiscal);
+    });
+  }
+
+  telaMovel.addEventListener('change', ajustarMenuModulos_);
+  ajustarMenuModulos_();
+  seletorModulo.onclick = () => {
+    listaModulos.showModal();
+    listaModulos.querySelector('.active')?.focus();
+  };
+  listaModulos.querySelector('.cabecalho-modulos button').onclick = () => listaModulos.close();
+  listaModulos.onclick = e => {
+    if (e.target === listaModulos && e.clientY < listaModulos.getBoundingClientRect().top) listaModulos.close();
+  };
+}
+
 const form = document.getElementById('form');
 const resumo = document.getElementById('resumo');
 const MODE_LABELS = {
@@ -1736,6 +1776,7 @@ const MODE_LABELS = {
 };
 
 function setIntentButtonsEnabled_(enabled) {
+  if (seletorModulo) seletorModulo.disabled = !enabled;
   buttons.forEach(btn => {
     btn.disabled = !enabled;
     btn.style.opacity = enabled ? '1' : '0.55';
@@ -1954,6 +1995,10 @@ function podeAprovarFolhaCustos_() {
 
 buttons.forEach(b=>{
   b.onclick = ()=>{
+    if (listaModulos.open) {
+      listaModulos.close();
+      if (mode === b.dataset.mode) return;
+    }
     if (!appReady) {
       alert('Aguarde o carregamento completo da Central Financeira.');
       return;
@@ -2047,7 +2092,16 @@ function ativarModoCentral_(novoModo) {
   document.querySelector('.main')?.classList.remove('fiscal-em-tabela');
   buttons.forEach(x=>x.classList.remove('active'));
   const btn = document.querySelector(`.intent button[data-mode="${novoModo}"]`);
-  if (btn) btn.classList.add('active');
+  if (btn) {
+    btn.classList.add('active');
+    seletorModulo.querySelector('span:last-of-type').textContent =
+      novoModo === 'fiscalizacao' ? 'Módulos' : MODE_LABELS[novoModo];
+    const icone = btn.querySelector('.mode-icon');
+    const destino = seletorModulo.querySelector('.icone-modulo');
+    destino.replaceChildren();
+    if (icone && novoModo !== 'fiscalizacao') destino.append(icone.cloneNode(true));
+    seletorModulo.classList.toggle('active', novoModo !== 'fiscalizacao');
+  }
   buttons.forEach(item => item.setAttribute('aria-pressed', String(item === btn)));
   atualizarIndicadorModoAtivo_();
 
