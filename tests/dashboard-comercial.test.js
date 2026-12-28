@@ -21,7 +21,7 @@ test('três gráficos anuais, seleção mensal e cartões de comissão por vínc
       totais: {total: 11300, comissoes: 800, adicionais: 10500},
       meses: [{mes: 1, total: 10000, comissoes: 0, itens: [{dia: 1, descricao: 'Bônus', valor: 10000}]},
         {mes: 2, total: 1300, comissoes: 800, itens: [{dia: 7, descricao: '<img src=x>', valor: 500}]}],
-      liquidoFechamentos: 750
+      mesesEncerrados: 2, mediaMensal: 5650, liquidoFechamentos: 750
     },
     comparativo: [{ano: 2025}, {ano: 2026}, {ano: 2027}],
     resumo: {financeiro: {contrato: 12000, recebido: 11300, pendente: 700}, eventos: {total: 12}},
@@ -41,6 +41,7 @@ test('três gráficos anuais, seleção mensal e cartões de comissão por vínc
   assert.match(el('resumoPagamentos').innerHTML, /11.300,00/);
   assert.match(el('liquidoFechamentos').textContent, /750,00/);
   assert.match(el('resumoPagamentos').innerHTML, /Total de ganhos em 2026/);
+  assert.doesNotMatch(el('resumoPagamentos').innerHTML, /Média|media-ganhos/);
   assert.match(el('pagamentosMensais').innerHTML, /Comissões pagas dos eventos.*800,00/);
   assert.match(el('pagamentosMensais').innerHTML, /fevereiro.*1.300,00/);
   assert.doesNotMatch(el('pagamentosMensais').innerHTML, /janeiro|<img/);
@@ -48,6 +49,15 @@ test('três gráficos anuais, seleção mensal e cartões de comissão por vínc
   assert.equal(el('detalhesPagamentos').open, true);
   ctx.window.DashboardComercial.render(dados, 0);
   assert.match(el('pagamentosMensais').innerHTML, /janeiro.*10.000,00/);
+  for (const mesesEncerrados of [0, 11]) {
+    ctx.window.DashboardComercial.render({...dados, pagamentos: {...dados.pagamentos, mesesEncerrados}}, 0);
+    assert.doesNotMatch(el('resumoPagamentos').innerHTML, /Média|media-ganhos/);
+    assert.match(el('resumoPagamentos').innerHTML, /11.300,00/);
+  }
+  const encerrado = {...dados.pagamentos, mesesEncerrados: 12, mediaMensal: 941.67};
+  ctx.window.DashboardComercial.render({...dados, pagamentos: encerrado}, 2);
+  assert.match(el('resumoPagamentos').innerHTML, /Média mensal do ano.*941,67.*12 meses/);
+  assert.match(el('pagamentosMensais').innerHTML, /fevereiro.*1.300,00/);
   ctx.window.DashboardComercial.render({...dados, vendedorVinculado: false}, 0);
   assert.equal(el('cardAuditoriaComercial').hidden, true);
   assert.equal(el('cardPagamentosVendedor').hidden, true);

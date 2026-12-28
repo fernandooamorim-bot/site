@@ -74,14 +74,20 @@
       for (const id of ['resumoPagamentos', 'avisoPagamentos', 'pagamentosMensais', 'liquidoFechamentos']) text(id, '');
       return;
     }
-    const {totais, meses, liquidoFechamentos, conferir} = pagamentos;
+    const {totais, meses, mesesEncerrados, mediaMensal, liquidoFechamentos, conferir} = pagamentos;
+    const mediaAnual = mesesEncerrados === 12
+      ? `<div class="media-ganhos">Média mensal do ano · ${money(mediaMensal)} · 12 meses</div>`
+      : '';
     const resumo = [
       ['Total de ganhos em ' + data.ano, totais.total],
       ['Comissões pagas dos eventos', totais.comissoes],
       ['Bônus, ajudas e outros adicionais', totais.adicionais]
     ];
-    el('resumoPagamentos').innerHTML = resumo.map(([label, value]) =>
-      `<div class="meta-item"><div class="k">${label}</div><div class="v">${money(value)}</div></div>`
+    el('resumoPagamentos').innerHTML = resumo.map(([label, value], i) =>
+      `<div class="meta-item">
+        <div class="k">${label}</div><div class="v">${money(value)}</div>
+        ${i === 0 ? mediaAnual : ''}
+      </div>`
     ).join('');
     text('liquidoFechamentos', 'Líquido dos fechamentos de ' + data.ano + ' · ' + money(liquidoFechamentos));
     text('avisoPagamentos', conferir ? 'Há lançamentos que precisam de conferência. Consulte o proprietário.' : '');
