@@ -98,6 +98,42 @@ test('a edição compara o nome próprio, mostra o título anterior e reconhece 
   assert.equal(alteracao.valorNovo, 'Novo título');
 });
 
+test('o preenchimento após a busca mantém a comissão fixa e percentual bloqueada', () => {
+  const campos = {};
+  for (const id of ['comissaoValor', 'comissaoTipo', 'valorTotal', 'idVendedor', 'valorBV', 'idBV', 'temNF', 'campoValorComissao']) {
+    campos[id] = {dataset: {}, style: {}, classList: {add() {}, remove() {}, toggle(_, ativo) { campos[id].bloqueado = ativo; }}};
+  }
+  const contexto = vm.createContext({
+    perfilUsuario: 'Proprietário', permissaoFinanceira: {permitido: false},
+    eventoOriginal: {}, EventoFinanceiro: {atualizar() {}},
+    document: {getElementById: id => campos[id], createElement: () => ({})}
+  });
+  vm.runInContext(html.slice(html.indexOf('function bloquearEdicaoFinanceira('),
+    html.indexOf('async function aplicarPermissaoFinanceiraEdicao()')), contexto);
+  for (const tipo of ['Percentual', 'Fixo']) {
+    contexto.eventoOriginal.comissaoTipo = tipo;
+    contexto.bloquearEdicaoFinanceira('Movimentação financeira');
+    campos.comissaoTipo.value = tipo;
+    campos.comissaoValor.value = '10,00';
+    contexto.aplicarPermissoesComissaoEdicao();
+    assert.equal(campos.campoValorComissao.style.display, 'block');
+    assert.equal(campos.comissaoValor.value, '10,00');
+    assert.equal(campos.comissaoValor.bloqueado, true);
+    for (const id of Object.keys(campos).filter(id => id !== 'campoValorComissao')) {
+      assert.equal(campos[id].disabled, true, id);
+    }
+    contexto.permissaoFinanceira = {permitido: true};
+    contexto.resetarEstadoEdicaoFinanceiraUI();
+    contexto.aplicarPermissoesComissaoEdicao();
+    assert.equal(campos.comissaoValor.disabled, false);
+    contexto.perfilUsuario = 'Administrador';
+    contexto.aplicarPermissoesComissaoEdicao();
+    assert.equal(campos.comissaoValor.disabled, true);
+    contexto.perfilUsuario = 'Proprietário';
+    contexto.permissaoFinanceira = {permitido: false};
+  }
+});
+
 test('evento antigo permite definir título sem exigir preenchimento em outra edição', () => {
   const campo = {classList: {toggle(_, oculto) { campo.oculto = oculto; }}};
   const input = {};

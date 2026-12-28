@@ -2874,14 +2874,15 @@ function alterarTipoComissaoEdicao() {
     inputValor.placeholder = 'Ex: 1.500,00';
   }
 
-  const bloqueiaCustom = !usuarioPodeComissaoCustomEdicao_() && exigeValor;
-  inputValor.disabled = bloqueiaCustom;
-  inputValor.classList.toggle('campo-bloqueado', bloqueiaCustom);
+  // Pela busca, os campos são preenchidos depois da verificação financeira.
+  // Atualizar a comissão não pode liberar um campo bloqueado por movimentação.
+  const bloqueado = permissaoFinanceira?.permitido === false || (!usuarioPodeComissaoCustomEdicao_() && exigeValor);
+  inputValor.disabled = bloqueado;
+  inputValor.classList.toggle('campo-bloqueado', bloqueado);
 }
 
 function aplicarPermissoesComissaoEdicao() {
   const select = document.getElementById('comissaoTipo');
-  const inputValor = document.getElementById('comissaoValor');
   if (!select) return;
 
   const podeCustom = usuarioPodeComissaoCustomEdicao_();
@@ -2898,12 +2899,6 @@ function aplicarPermissoesComissaoEdicao() {
       option.disabled = custom;
     }
   });
-
-  if (inputValor) {
-    const tipoAtual = String(select.value || '');
-    inputValor.disabled = !podeCustom && (tipoAtual === 'Percentual' || tipoAtual === 'Fixo');
-    inputValor.classList.toggle('campo-bloqueado', inputValor.disabled);
-  }
 
   alterarTipoComissaoEdicao();
 }
