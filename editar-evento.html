@@ -2874,14 +2874,15 @@ function alterarTipoComissaoEdicao() {
     inputValor.placeholder = 'Ex: 1.500,00';
   }
 
-  const bloqueiaCustom = !usuarioPodeComissaoCustomEdicao_() && exigeValor;
-  inputValor.disabled = bloqueiaCustom;
-  inputValor.classList.toggle('campo-bloqueado', bloqueiaCustom);
+  // Pela busca, os campos são preenchidos depois da verificação financeira.
+  // Atualizar a comissão não pode liberar um campo bloqueado por movimentação.
+  const bloqueado = permissaoFinanceira?.permitido === false || (!usuarioPodeComissaoCustomEdicao_() && exigeValor);
+  inputValor.disabled = bloqueado;
+  inputValor.classList.toggle('campo-bloqueado', bloqueado);
 }
 
 function aplicarPermissoesComissaoEdicao() {
   const select = document.getElementById('comissaoTipo');
-  const inputValor = document.getElementById('comissaoValor');
   if (!select) return;
 
   const podeCustom = usuarioPodeComissaoCustomEdicao_();
@@ -2898,12 +2899,6 @@ function aplicarPermissoesComissaoEdicao() {
       option.disabled = custom;
     }
   });
-
-  if (inputValor) {
-    const tipoAtual = String(select.value || '');
-    inputValor.disabled = !podeCustom && (tipoAtual === 'Percentual' || tipoAtual === 'Fixo');
-    inputValor.classList.toggle('campo-bloqueado', inputValor.disabled);
-  }
 
   alterarTipoComissaoEdicao();
 }
@@ -4063,9 +4058,9 @@ function configurarVisibilidadeCamposPorTipoEdicao_(tipoOriginal) {
   const exibeObservacoes = isEvento || isCompromisso;
 
   if (campoTipoEvento) campoTipoEvento.classList.toggle('hidden', !exibeTipoEvento);
-  // Não força migração durante a edição: o campo aparece apenas em
-  // registros que já usam NOME_EVENTO ou na conversão de reserva.
-  const exibeNomeEvento = !!String(eventoOriginal?.nomeEventoProprio || '').trim() || modoConversaoReserva;
+  // A edição de um evento antigo pode definir o primeiro título sem alterar o contratante.
+  const nomeObrigatorio = !!String(eventoOriginal?.nomeEventoProprio || '').trim() || modoConversaoReserva;
+  const exibeNomeEvento = isEvento || nomeObrigatorio;
   if (campoNomeEvento) campoNomeEvento.classList.toggle('hidden', !exibeNomeEvento);
   if (campoProjeto) campoProjeto.classList.toggle('hidden', !exibeProjeto);
   if (campoMotivo) campoMotivo.classList.toggle('hidden', !exibeMotivo);
@@ -4085,7 +4080,7 @@ function configurarVisibilidadeCamposPorTipoEdicao_(tipoOriginal) {
   if (inputObservacoes) inputObservacoes.disabled = !exibeObservacoes;
 
   if (inputTipoEvento) inputTipoEvento.required = isEvento || isCompromisso;
-  if (inputNomeEvento) inputNomeEvento.required = exibeNomeEvento;
+  if (inputNomeEvento) inputNomeEvento.required = nomeObrigatorio;
   if (inputProjeto) inputProjeto.required = false;
   if (inputMotivo) inputMotivo.required = !isEvento && !isReuniao && !isReserva && !isCompromisso;
   if (motivoReservaPreset) motivoReservaPreset.required = isReserva;
@@ -4182,7 +4177,9 @@ function configurarVisibilidadeCamposPorTipoEdicao_(tipoOriginal) {
     const cfgNome = configuracoesNome[tipo] || ['Nome do Registro', 'Informe um nome'];
     const labelNome = document.querySelector('#campoNomeEventoEdicao label span:first-child');
     if (labelNome) labelNome.textContent = cfgNome[0];
-    inputNomeEvento.placeholder = cfgNome[1];
+    inputNomeEvento.placeholder = nomeObrigatorio
+      ? cfgNome[1]
+      : (String(eventoOriginal?.nomeEvento || '').trim() || 'Nome do contratante');
   }
   if (inputLocal) {
     inputLocal.placeholder = isCompromisso
@@ -5312,12 +5309,15 @@ function formatarValorResumoAlteracao_(campo, valor, origem) {
   const valorNovo = String(dados[campo] ?? '');
 
   if (valorAntigo !== valorNovo) {
+    const tituloAnterior = campo === 'nomeEvento' && !valorAntigo
+      ? eventoOriginal.nomeEvento
+      : valorAntigo;
     alteracoes.push({
       idCampo: campo,
       campo: campos[campo],
-      valorAntigo: valorAntigo || '(vazio)',
+      valorAntigo: tituloAnterior || '(vazio)',
       valorNovo: valorNovo || '(vazio)',
-      valorAntigoRaw: valorAntigo,
+      valorAntigoRaw: tituloAnterior,
       valorNovoRaw: valorNovo,
       impacto: impactos[campo] || null
     });
