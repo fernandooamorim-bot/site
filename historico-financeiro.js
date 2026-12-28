@@ -86,7 +86,7 @@ window.HistoricoFinanceiro = (() => {
   const anoInicial = String(new Date().getFullYear());
 
   function renderizar() {
-    if (!dados) return;
+    if (!dados || visao === 'pessoa') return;
     const itens = filtrar(dados.itens, dados.base, el('mes').value, el('categoria').value, el('busca').value);
     const grupos = visao === 'bv' ? agruparBV(itens) : [];
     const lista = visao === 'bv' ? grupos : itens;
@@ -139,9 +139,16 @@ window.HistoricoFinanceiro = (() => {
 
   function mudarVisao(nova) {
     visao = nova;
+    document.querySelectorAll('[data-visao]').forEach(b => b.setAttribute('aria-pressed',String(b.dataset.visao === visao)));
+    el('movimentos').hidden = visao === 'pessoa';
+    el('pessoas').hidden = visao !== 'pessoa';
+    el('estado').hidden = visao === 'pessoa';
+    if (visao === 'pessoa') {
+      window.HistoricoPessoa.abrir();
+      return;
+    }
     el('categoria').value = visao === 'movimentos' ? '' : visao;
     el('categoria').disabled = visao !== 'movimentos';
-    document.querySelectorAll('[data-visao]').forEach(b => b.setAttribute('aria-pressed',String(b.dataset.visao === visao)));
     atualizarFiltros();
   }
 
@@ -171,5 +178,5 @@ window.HistoricoFinanceiro = (() => {
   }
 
   window.addEventListener('DOMContentLoaded',iniciar);
-  return {filtrar, agruparBV, movimento, resumo};
+  return {filtrar, agruparBV, movimento, resumo, texto, moeda, data};
 })();

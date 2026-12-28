@@ -5,7 +5,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 const window = {addEventListener(){}};
 const contexto = vm.createContext({window});
-for (const f of ['historico-financeiro','saidas-mensais','bv-pagamento','fiscalizacao-consulta','central-resumo']) {
+for (const f of ['historico-financeiro','historico-pessoa','saidas-mensais','bv-pagamento','fiscalizacao-consulta','central-resumo']) {
   vm.runInContext(fs.readFileSync(path.join(__dirname,'..',f+'.js'),'utf8'),contexto);
 }
 
@@ -155,4 +155,16 @@ test('o resumo separa a comissão já gerada e pendente da parcela futura', () =
   assert.match(quitada, /A pagar<\/dt><dd[^>]*>R\$\s0,00/);
   assert.doesNotMatch(quitada, /A gerar/);
   assert.doesNotMatch(render(null), /A pagar|A gerar/);
+});
+
+test('a consulta por pessoa inclui o último dia do mês e escapa descrições do relatório', () => {
+  const h = window.HistoricoPessoa;
+  assert.equal(h.intervalo('mes','2028','02').fim,'2028-02-29');
+  assert.equal(h.intervalo('ano','2026').inicio,'2026-01-01');
+  assert.equal(h.intervalo('intervalo','','','2026-12-22','2027-01-02').fim,'2027-01-02');
+  const html = h.grupoHtml({titulo:'Apurado na folha',total:500,
+    itens:[{data:'2026-12-22',valor:500,descricao:'<teste>',detalhes:['<ajuste>'],id:'F1'}]});
+  assert.match(html,/&lt;teste&gt;/);
+  assert.match(html,/&lt;ajuste&gt;/);
+  assert.doesNotMatch(html,/pagamento confirmado/);
 });
