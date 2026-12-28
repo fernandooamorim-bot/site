@@ -3,7 +3,7 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const vm = require('node:vm');
 
-function ambienteDashboardComercial() {
+function ambienteDashboardComercial(hoje = new Date(2026, 2, 1), dataEventoA = '15/01/2026') {
   const eventos = [[]];
   const movimentos = [[]];
   movimentos[0][11] = 'OBSERVACOES';
@@ -14,6 +14,11 @@ function ambienteDashboardComercial() {
   const abas = {EVENTOS: eventos, MOVIMENTACOES_FINANCEIRAS: movimentos, USUARIOS: usuarios,
     FECHAMENTOS_COMISSAO: fechamentos};
   const ctx = vm.createContext({
+    Date: class extends Date {
+      constructor(...args) {
+        super(...(args.length ? args : [hoje.getTime()]));
+      }
+    },
     SpreadsheetApp: {getActiveSpreadsheet: () => ({getSheetByName: nome => ({
       getLastRow: () => abas[nome].length,
       getLastColumn: () => abas[nome][0].length,
@@ -53,7 +58,7 @@ function ambienteDashboardComercial() {
     linha[15] = status;
     movimentos.push(linha);
   }
-  evento('A', '15/01/2026', 2);
+  evento('A', dataEventoA, 2);
   evento('B', '2026-02-01', 8);
   evento('C', '20/03/2026', 2, 'CANCELADO');
   evento('D', '18/04/2026', 2, 'CANCELADO');
@@ -137,8 +142,11 @@ test('conta sem vínculo mantém vendas e não herda comissões da sessão anter
 test('ganhos por ano do evento e adicionais por baixa, sem deduzir parcelas de empréstimos', () => {
   const p = ambienteDashboardComercial()('v@example.test').pagamentos;
   assert.equal(p.totais.total, 11350);
+  assert.equal(p.mesesEncerrados, 2);
+  assert.equal(p.mediaMensal, 5675);
   assert.equal(p.totais.comissoes, 350);
   assert.equal(p.meses[0].comissoes, 350);
+  assert.equal(p.meses[1].comissoes, 0);
   assert.equal(p.totais.adicionais, 11000);
   assert.equal(p.meses[0].itens.length, 1);
   assert.equal(p.meses[0].itens[0].descricao, 'Ajuda de custo');
@@ -150,7 +158,35 @@ test('ganhos por ano do evento e adicionais por baixa, sem deduzir parcelas de e
   assert.equal(p.conferir, false);
   const anoAnterior = ambienteDashboardComercial()('v@example.test', 2025).pagamentos;
   assert.equal(anoAnterior.totais.total, 1000.01);
+  assert.equal(anoAnterior.mesesEncerrados, 12);
+  assert.equal(anoAnterior.mediaMensal, 83.33);
+  const semGanhos = ambienteDashboardComercial()('v@example.test', 2027).pagamentos;
+  assert.equal(semGanhos.mesesEncerrados, 0);
+  assert.equal(semGanhos.mediaMensal, null);
   assert.equal(anoAnterior.meses[4].total, 1000.01);
   assert.equal(anoAnterior.liquidoFechamentos, 100);
   assert.equal(p.meses.reduce((s, m) => s + Math.round(m.total * 100), 0), 1135000);
+});
+
+test('a média inclui meses zerados e todo o valor pago, inclusive de eventos futuros', () => {
+  const consultar = ambienteDashboardComercial(new Date(2026, 3, 1), '15/08/2026');
+  const p = consultar('v@example.test').pagamentos;
+  assert.equal(p.meses[2].total, 0);
+  assert.equal(p.meses[7].comissoes, 350);
+  assert.equal(p.mesesEncerrados, 3);
+  assert.equal(p.mediaMensal, 3783.33);
+  const semGanhos = consultar('v@example.test', 2024).pagamentos;
+  assert.equal(semGanhos.mesesEncerrados, 12);
+  assert.equal(semGanhos.mediaMensal, 0);
+});
+
+test('a virada do ano encerra o décimo segundo mês e reinicia o divisor em janeiro', () => {
+  const consultar = ambienteDashboardComercial(new Date(2026, 0, 1));
+  const janeiro = consultar('v@example.test').pagamentos;
+  assert.equal(janeiro.totais.total, 11350);
+  assert.equal(janeiro.mesesEncerrados, 0);
+  assert.equal(janeiro.mediaMensal, null);
+  const anterior = consultar('v@example.test', 2025).pagamentos;
+  assert.equal(anterior.mesesEncerrados, 12);
+  assert.equal(anterior.mediaMensal, 83.33);
 });
