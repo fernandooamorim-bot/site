@@ -900,7 +900,7 @@ function salvarEdicaoEvento(idEvento, dadosFormulario, email) {
     if ((tinhaNomeEventoProprio || estaConvertendoReserva) && !String(dados.nomeEvento || '').trim()) {
       throw new Error('Informe o nome ou assunto do registro.');
     }
-    if (dados.nomeEvento && (tinhaNomeEventoProprio || estaConvertendoReserva)) {
+    if (dados.nomeEvento && (tinhaNomeEventoProprio || ehEventoFinal)) {
       garantirColunaNomeEvento_(sheet);
       while (linha.length <= COL.NOME_EVENTO) linha.push('');
       linha[COL.NOME_EVENTO] = dados.nomeEvento;

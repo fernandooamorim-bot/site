@@ -20,6 +20,52 @@ function ambienteConversao(evento, movimentos = []) {
   return contexto;
 }
 
+test('edição de evento antigo grava o primeiro título sem alterar contratante ou financeiro bloqueado', () => {
+  const c = ambienteConversao({});
+  const col = vm.runInContext('COL', c);
+  const linha = Array(45).fill('');
+  linha[col.ID_EVENTO] = 'E1';
+  linha[col.TIPO_REGISTRO] = 'Evento';
+  linha[col.DATA_EVENTO] = '15/01/2026';
+  linha[col.TIPO_EVENTO] = 'Casamento';
+  linha[col.HORA_INICIO] = '19:00';
+  linha[col.DURACAO] = 120;
+  linha[col.ID_CONTRATANTE] = 'C1';
+  linha[col.NOME_CONTRATANTE] = 'Contratante';
+  linha[col.VALOR_TOTAL] = 12000;
+  linha[col.VALOR_RECEBIDO] = 12000;
+  linha[col.VALOR_COMISSAO_PAGO] = 1200;
+  linha[col.STATUS_COMISSAO] = 'QUITADO';
+  const sheet = {
+    getMaxColumns: () => 45,
+    getDataRange: () => ({getValues: () => [[], linha.slice()]}),
+    getRange: (row) => row === 1 ? {getValue: () => 'NOME_EVENTO'} :
+      {setValues: ([salva]) => { linha.splice(0, linha.length, ...salva); }}
+  };
+  c.SpreadsheetApp.getActive = () => ({getSheetByName: () => sheet});
+  c.requireUserByEmail = () => ({PERFIL: 'Proprietário'});
+  c.linhaEhCompromissoPessoal_ = () => false;
+  c.validarTipoCompromissoPessoalParaUsuario_ = () => false;
+  c.verificarPermissaoEdicaoFinanceira = () => ({permitido: false});
+  c.buscarNomePorId = () => 'Contratante';
+  c.registrarLog = () => {};
+  const dados = {tipoEvento: 'Casamento', duracao: 120, idContratante: 'C1', nomeContratante: 'Contratante'};
+  const ler = () => c.buscarEventoParaEdicao('E1', 'teste@example.test').evento;
+  const salvar = nomeEvento => c.salvarEdicaoEvento('E1', {...dados, nomeEvento}, 'teste@example.test');
+  assert.equal(ler().nomeEvento, 'Contratante');
+  assert.equal(salvar('').sucesso, true);
+  assert.equal(ler().nomeEventoProprio, '');
+  const resultado = salvar('Ana e Bruno');
+  assert.equal(resultado.sucesso, true, resultado.mensagem);
+  assert.equal(resultado.alteracoes.map(a => a.campo).join(), 'nomeEvento');
+  assert.equal(ler().nomeEvento, 'Casamento - Ana e Bruno');
+  assert.equal(ler().nomeContratanteAtual, 'Contratante');
+  assert.equal(linha[col.VALOR_RECEBIDO], 12000);
+  assert.equal(linha[col.VALOR_COMISSAO_PAGO], 1200);
+  assert.equal(salvar('').sucesso, false);
+  assert.equal(ler().nomeEventoProprio, 'Ana e Bruno');
+});
+
 test('reserva sem vendedor anterior pode simular uma conversão com comissão padrão',()=>{
   const c=ambienteConversao({tipo:'Reserva',valorTotal:0,idVendedor:'',comissaoTipo:'',comissaoValor:0});
   const r=c.validarAlteracoesEvento('TST',{converterReserva:'true',idVendedor:'V',valorTotal:'1200',valorBV:'0',comissaoTipo:'Padrão',temNF:'SIM'});

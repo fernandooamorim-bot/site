@@ -12,6 +12,7 @@ function pagamentosVendedorDashboard_(ss, movimentos, vendedor, ano, anos, comis
   }));
   const vistos = new Set();
   let conferir = false;
+  let avulsos = 0;
   for (const linha of movimentos.slice(1)) {
     if (texto(linha[9]) !== vendedor || texto(linha[1]) !== 'DESPESA_BANDA' ||
         statusFinanceiroNormalizado_(linha[15]) !== 'PROCESSADO') continue;
@@ -27,7 +28,10 @@ function pagamentosVendedorDashboard_(ss, movimentos, vendedor, ano, anos, comis
     if (data.getFullYear() !== ano) continue;
     const mes = meses[data.getMonth()];
     const descricao = texto(linha[m('OBSERVACOES')]).replace(/^[^•]+•\s*/, '').slice(0, 120) || 'Pagamento adicional';
-    mes.itens.push({dia: data.getDate(), descricao, valor: valor / 100});
+    // A baixa vinculada já está incluída no valor final do fechamento.
+    const avulso = !texto(linha[14]);
+    if (avulso) avulsos += valor;
+    mes.itens.push({dia: data.getDate(), descricao, valor: valor / 100, avulso});
     mes.adicionais += valor;
   }
 
@@ -63,5 +67,6 @@ function pagamentosVendedorDashboard_(ss, movimentos, vendedor, ano, anos, comis
     anos.add(data.getFullYear());
     if (data.getFullYear() === ano) liquido += final;
   }
-  return {totais, meses, mesesEncerrados, mediaMensal, liquidoFechamentos: liquido / 100, conferir};
+  return {totais, meses, mesesEncerrados, mediaMensal, liquidoFechamentos: liquido / 100,
+    avulsos: avulsos / 100, totalLiquido: (liquido + avulsos) / 100, conferir};
 }
