@@ -373,7 +373,7 @@ function validarUsuario(email) {
         valido: true,
         id: data[i][0],
         nome: data[i][2],
-        perfil: data[i][3]
+        perfil: perfilCanonico_(data[i][3])
       };
     }
   }
@@ -395,16 +395,14 @@ function verificarPermissao(request, acao) {
   }
   if (!usuario || !usuario.perfil) return false;
 
-  const permissoesSocio = ['cadastrar_evento', 'ver_financeiro', 'ver_dashboard'];
+  const permissoesAdministrador = ['cadastrar_evento', 'ver_financeiro', 'ver_dashboard'];
   const permissoes = {
     'Proprietário': ['*'], // Todas as permissões
-    'Sócio': permissoesSocio,
-    'Administrador': permissoesSocio,
-    'Admin': permissoesSocio,
+    'Administrador': permissoesAdministrador,
     'Músico': ['ver_agenda']
   };
 
-  const perfilPermissoes = permissoes[usuario.perfil] || [];
+  const perfilPermissoes = permissoes[perfilCanonico_(usuario.perfil)] || [];
 
   return perfilPermissoes.includes('*') || perfilPermissoes.includes(acao);
 }

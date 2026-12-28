@@ -1009,9 +1009,9 @@ function boolNotificacao_(valor, fallback) {
 }
 
 function normalizarPerfilNotificacao_(perfil) {
-  const p = String(perfil || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').trim().toLowerCase();
+  const p = normalizarPerfilAcl_(perfil);
   if (p === 'proprietario') return 'Proprietário';
-  if (p === 'socio' || p === 'administrador' || p === 'admin') return 'Administrador';
+  if (p === 'administrador') return 'Administrador';
   if (p === 'producao') return 'Produção';
   if (p === 'musico') return 'Músico';
   return '';
