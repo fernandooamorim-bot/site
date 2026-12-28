@@ -550,8 +550,8 @@
   <script src="header-profile.js?v=20260728c" defer></script>
   <link rel="stylesheet" href="dashboard-saidas.css?v=gestao5">
   <script src="dashboard-saidas.js?v=gestao5" defer></script>
-  <script src="dashboard-comercial.js?v=2" defer></script>
-  <link rel="stylesheet" href="dashboard-comercial.css?v=2">
+  <script src="dashboard-comercial.js?v=3" defer></script>
+  <link rel="stylesheet" href="dashboard-comercial.css?v=3">
   <script src="saidas-mensais.js?v=1" defer></script>
 </head>
 <body>
@@ -878,13 +878,17 @@
       </div>
 
       <section class="card hidden" id="cardPagamentosVendedor" style="grid-column:1/-1">
-        <h2><i data-lucide="wallet"></i>Meus pagamentos</h2>
-        <div class="sub">Por data de pagamento, incluindo comissões de eventos de outros anos.</div>
+        <h2><i data-lucide="wallet"></i>Meus ganhos</h2>
+        <div class="sub">Comissões pagas por mês do evento. Bônus, ajudas de custo e outros adicionais por mês do pagamento.</div>
         <div class="meta-grid" id="resumoPagamentos" aria-live="polite"></div>
         <p class="sub" id="avisoPagamentos"></p>
         <details id="detalhesPagamentos">
-          <summary>Ver pagamentos por mês</summary>
+          <summary>Ver ganhos por mês</summary>
           <div id="pagamentosMensais"></div>
+        </details>
+        <details id="conferenciaFechamentos">
+          <summary id="liquidoFechamentos"></summary>
+          <p class="sub">Valor dos fechamentos confirmados no ano, com os créditos e descontos já aplicados. As parcelas de empréstimos reduzem o pagamento do fechamento, mas não os ganhos.</p>
         </details>
       </section>
 

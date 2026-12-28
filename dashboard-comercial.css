@@ -24,6 +24,9 @@
 #resumoPagamentos .meta-item:first-child .v { color: #08754c; }
 #avisoPagamentos:not(:empty) { margin-top: 10px; line-height: 1.45; }
 #detalhesPagamentos { margin-top: 12px; }
+#conferenciaFechamentos { border-top: 1px solid var(--line); margin-top: 14px; padding-top: 12px; }
+#conferenciaFechamentos summary { color: var(--muted); font-size: 13px; cursor: pointer; }
+#conferenciaFechamentos p { margin-top: 8px; line-height: 1.5; }
 #detalhesPagamentos > summary { font-size: 13px; font-weight: 700; color: var(--navy-2); cursor: pointer; }
 .pagamento-mes { border-top: 1px solid var(--line); margin-top: 8px; }
 .pagamento-mes summary, .pagamento-item {
@@ -38,6 +41,7 @@
 .pagamento-mes[open] summary span::before { transform: rotate(90deg); }
 .pagamento-item { grid-template-columns: 46px minmax(0,1fr) auto; background: #f8faff; }
 .pagamento-item time { color: var(--muted); }
+.pagamento-item span:first-child { grid-column: 1 / 3; font-weight: 600; }
 .pagamento-item span { overflow-wrap: anywhere; }
 @media (max-width: 960px) {
   .painel-comercial .aud-tip::after { display: none; }
@@ -64,7 +68,8 @@
   #resumoPagamentos .meta-item { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
   #resumoPagamentos .v { font-size: 15px; white-space: nowrap; }
   .pagamento-item { grid-template-columns: 1fr auto; gap: 4px; }
-  .pagamento-item span { grid-area: 2 / 1 / 3 / 3; }
+  .pagamento-item time + span { grid-area: 2 / 1 / 3 / 3; }
+  .pagamento-item span:first-child { grid-column: 1; }
   .painel-comercial .future-window-grid { grid-template-columns: 1fr; }
   .painel-comercial .future-window-head { flex-wrap: wrap; }
   .painel-comercial .kpi { padding: 10px; }

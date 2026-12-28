@@ -71,38 +71,36 @@
     const pagamentos = data.vendedorVinculado && data.pagamentos;
     el('cardPagamentosVendedor').classList.toggle('hidden', !pagamentos);
     if (!pagamentos) {
-      for (const id of ['resumoPagamentos', 'avisoPagamentos', 'pagamentosMensais']) text(id, '');
+      for (const id of ['resumoPagamentos', 'avisoPagamentos', 'pagamentosMensais', 'liquidoFechamentos']) text(id, '');
       return;
     }
-    const {totais, meses, semDataConfirmada, conferir} = pagamentos;
+    const {totais, meses, liquidoFechamentos, conferir} = pagamentos;
     const resumo = [
-      ['Total recebido em ' + data.ano, totais.total],
-      ['Comissões líquidas', totais.comissoes],
-      ['Bônus, ajudas e outros créditos', totais.adicionais]
+      ['Total de ganhos em ' + data.ano, totais.total],
+      ['Comissões pagas dos eventos', totais.comissoes],
+      ['Bônus, ajudas e outros adicionais', totais.adicionais]
     ];
     el('resumoPagamentos').innerHTML = resumo.map(([label, value]) =>
       `<div class="meta-item"><div class="k">${label}</div><div class="v">${money(value)}</div></div>`
     ).join('');
-    const avisos = [];
-    if (semDataConfirmada) {
-      avisos.push(money(semDataConfirmada) + ' em comissões com registro em ' + data.ano +
-        ' estão fora do total porque a data de pagamento não foi confirmada.');
-    }
-    if (conferir) avisos.push('Há lançamentos que precisam de conferência. Consulte o proprietário.');
-    text('avisoPagamentos', avisos.join(' '));
+    text('liquidoFechamentos', 'Líquido dos fechamentos de ' + data.ano + ' · ' + money(liquidoFechamentos));
+    text('avisoPagamentos', conferir ? 'Há lançamentos que precisam de conferência. Consulte o proprietário.' : '');
     const box = el('pagamentosMensais');
     const filtro = meses.filter(m => !month || m.mes === month);
     box.innerHTML = filtro.map(m => `
       <details class="pagamento-mes" ${month ? 'open' : ''}>
         <summary><span>${monthName(m.mes)}</span><strong>${money(m.total)}</strong></summary>
-        ${m.itens.length ? m.itens.map(item => `
+        <div class="pagamento-item">
+          <span>Comissões pagas dos eventos</span><strong>${money(m.comissoes)}</strong>
+        </div>
+        ${m.itens.map(item => `
           <div class="pagamento-item">
             <time>${String(item.dia).padStart(2,'0')}/${String(m.mes).padStart(2,'0')}</time>
             <span></span><strong>${money(item.valor)}</strong>
-          </div>`).join('') : '<p class="sub">Sem pagamentos confirmados neste mês.</p>'}
+          </div>`).join('')}
       </details>`).join('');
     // Descrições vêm da planilha e entram como texto, inclusive quando contêm HTML.
-    const labels = box.querySelectorAll('.pagamento-item span');
+    const labels = box.querySelectorAll('.pagamento-item time + span');
     filtro.flatMap(m => m.itens).forEach((item, i) => { labels[i].textContent = item.descricao; });
     if (month) el('detalhesPagamentos').open = true;
   }

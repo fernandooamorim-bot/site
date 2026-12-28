@@ -19,10 +19,9 @@ test('três gráficos anuais, seleção mensal e cartões de comissão por vínc
     ano: 2026, vendedorVinculado: true,
     pagamentos: {
       totais: {total: 11300, comissoes: 800, adicionais: 10500},
-      meses: [{mes: 1, total: 10000, itens: [{dia: 1, descricao: 'Bônus', valor: 10000}]},
-        {mes: 2, total: 1300, itens: [{dia: 7, descricao: '<img src=x>', valor: 500},
-          {dia: 8, descricao: 'Comissão', valor: 800}]}],
-      semDataConfirmada: 750
+      meses: [{mes: 1, total: 10000, comissoes: 0, itens: [{dia: 1, descricao: 'Bônus', valor: 10000}]},
+        {mes: 2, total: 1300, comissoes: 800, itens: [{dia: 7, descricao: '<img src=x>', valor: 500}]}],
+      liquidoFechamentos: 750
     },
     comparativo: [{ano: 2025}, {ano: 2026}, {ano: 2027}],
     resumo: {financeiro: {contrato: 12000, recebido: 11300, pendente: 700}, eventos: {total: 12}},
@@ -40,7 +39,9 @@ test('três gráficos anuais, seleção mensal e cartões de comissão por vínc
   assert.equal(el('cardAuditoriaComercial').hidden, false);
   assert.equal(el('cardPagamentosVendedor').hidden, false);
   assert.match(el('resumoPagamentos').innerHTML, /11.300,00/);
-  assert.match(el('avisoPagamentos').textContent, /750,00/);
+  assert.match(el('liquidoFechamentos').textContent, /750,00/);
+  assert.match(el('resumoPagamentos').innerHTML, /Total de ganhos em 2026/);
+  assert.match(el('pagamentosMensais').innerHTML, /Comissões pagas dos eventos.*800,00/);
   assert.match(el('pagamentosMensais').innerHTML, /fevereiro.*1.300,00/);
   assert.doesNotMatch(el('pagamentosMensais').innerHTML, /janeiro|<img/);
   assert.equal(el('pagamentosMensais').labels[0].textContent, '<img src=x>');
