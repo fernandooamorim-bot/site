@@ -81,8 +81,8 @@ function lerBanda_(movimentos) {
 }
 
 // A comissão nasce no recebimento, mas a saída ocorre no fechamento.
-function datasPagamentoComissoesBanda_(ss, comprovantes) {
-  const linhas = linhasBanda_(ss.getSheetByName('FECHAMENTOS_COMISSAO'));
+function datasPagamentoComissoesBanda_(ss, comprovantes, fechamentos) {
+  const linhas = fechamentos || linhasBanda_(ss.getSheetByName('FECHAMENTOS_COMISSAO'));
   const indice = dashboardV2Indice_(linhas[0]);
   const datas = new Map();
   for (const linha of linhas.slice(1)) {
