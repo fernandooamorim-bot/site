@@ -6,19 +6,24 @@ const vm = require('node:vm');
 function ambienteDashboardComercial() {
   const eventos = [[]];
   const movimentos = [[]];
+  movimentos[0][11] = 'OBSERVACOES';
   const usuarios = [['EMAIL', 'PERFIL', 'STATUS', 'ID_VENDEDOR'],
     ['v@example.test', 'Administrador', 'Ativo', 2],
     ['b@example.test', 'Administrador', 'Ativo', '']];
-  const abas = {EVENTOS: eventos, MOVIMENTACOES_FINANCEIRAS: movimentos, USUARIOS: usuarios};
+  const fechamentos = [['ID_FECHAMENTO', 'ID_VENDEDOR', 'STATUS', 'DATA_GERACAO', 'VALOR_FINAL', 'AJUSTE_CREDITO']];
+  const abas = {EVENTOS: eventos, MOVIMENTACOES_FINANCEIRAS: movimentos, USUARIOS: usuarios,
+    FECHAMENTOS_COMISSAO: fechamentos};
   const ctx = vm.createContext({
     SpreadsheetApp: {getActiveSpreadsheet: () => ({getSheetByName: nome => ({
       getLastRow: () => abas[nome].length,
+      getLastColumn: () => abas[nome][0].length,
       getRange: () => ({getValues: () => abas[nome]}),
       getDataRange: () => ({getValues: () => abas[nome]})
     })})}
   });
   for (const file of ['api-auth', 'colunas-constantes', 'gestao-eventos-utils',
-    'gestao-eventos-financeiro', 'dashboard-comercial']) {
+    'gestao-eventos-financeiro', 'dashboard-gestao-v2', 'despesas-banda',
+    'dashboard-pagamentos-vendedor', 'dashboard-comercial']) {
     vm.runInContext(fs.readFileSync(file + '.js', 'utf8'), ctx);
   }
   const col = vm.runInContext('COL', ctx);
@@ -38,8 +43,11 @@ function ambienteDashboardComercial() {
   }
   function mov(id, tipo, valor, vendedor, status = 'PROCESSADO') {
     const linha = [];
+    linha[0] = 'movimento-' + movimentos.length;
     linha[1] = tipo;
     linha[3] = id;
+    linha[5] = '15/01/2025';
+    linha[14] = 'F2';
     linha[6] = valor;
     linha[9] = vendedor;
     linha[15] = status;
@@ -64,9 +72,35 @@ function ambienteDashboardComercial() {
   mov('C', 'COMISSAO_GERADA', 25, 2, 'PENDENTE');
   mov('D', 'RECEBIMENTO_CLIENTE', 200);
   mov('D', 'ESTORNO_RECEBIMENTO', 200);
-  return email => {
+  function pagamento(id, tipo, valor, data, referencia, vendedor = 2, status = 'PROCESSADO') {
+    const linha = [];
+    linha[0] = id;
+    linha[1] = tipo;
+    linha[3] = 'E';
+    linha[5] = data;
+    linha[6] = valor;
+    linha[9] = vendedor;
+    linha[11] = 'Comercial • Ajuda de custo';
+    linha[14] = referencia;
+    linha[15] = status;
+    movimentos.push(linha);
+  }
+  fechamentos.push(['F1', 2, 'CONFIRMADO', '02/01/2026', 1470.01, 500],
+    ['F2', 2, 'CONFIRMADO', '31/12/2025', 100, 0],
+    ['F3', 8, 'CONFIRMADO', '15/05/2026', 640, 0],
+    ['F4', 2, 'CANCELADO', '20/12/2026', 1000, 0]);
+  pagamento('M1', 'COMISSAO_GERADA', 1000.01, '31/12/2025', 'F1');
+  pagamento('M2', 'DESPESA_BANDA', 500, '02/01/2026', 'F1');
+  pagamento('M3', 'DESPESA_BANDA', 10000, '20/12/2026', '');
+  pagamento('M4', 'DESPESA_BANDA', 500, '20/02/2026', '');
+  pagamento('M5', 'DESPESA_BANDA', 500, '01/03/2026', '', 2, 'PENDENTE');
+  pagamento('M6', 'DESPESA_BANDA', 500, '01/04/2026', '', 2, 'CANCELADO');
+  pagamento('M7', 'COMISSAO_GERADA', 250, '01/01/2026', 'LEGADO_SALDO_INICIAL');
+  pagamento('M8', 'DESPESA_BANDA', 200, '12/12/2026', '', 8);
+  pagamento('M9', 'AJUSTE_COMISSAO_ESTORNO', -30, '02/01/2026', 'F1');
+  return (email, ano = 2026) => {
     ctx.getUsuarioAtual = () => ctx.buscarUsuarioPorEmail(email);
-    return ctx.obterDashboardGestao({ano: 2026, idVendedor: 8, perfil: 'Proprietário'});
+    return ctx.obterDashboardGestao({ano, idVendedor: 8, perfil: 'Proprietário'});
   };
 }
 
@@ -93,5 +127,24 @@ test('conta sem vínculo mantém vendas e não herda comissões da sessão anter
   assert.equal(d.vendedorVinculado, false);
   assert.equal(d.comissoes.length, 0);
   assert.equal(d.visaoMensal.totais.comissaoPagaEvento, undefined);
+  assert.equal(d.pagamentos, undefined);
   assert.equal(d.resumo.financeiro.recebido, 2150);
+});
+
+test('pagamentos por data de baixa, com créditos e descontos do fechamento contados uma vez', () => {
+  const p = ambienteDashboardComercial()('v@example.test').pagamentos;
+  assert.equal(p.totais.total, 11970.01);
+  assert.equal(p.totais.comissoes, 970.01);
+  assert.equal(p.totais.adicionais, 11000);
+  assert.equal(p.meses[0].itens.length, 2);
+  assert.equal(p.meses[0].itens[1].descricao, 'Ajuda de custo');
+  assert.equal(p.meses[0].total, 1470.01);
+  assert.equal(p.meses[1].total, 500);
+  assert.equal(p.meses[11].total, 10000);
+  assert.equal(p.semDataConfirmada, 250);
+  assert.equal(p.conferir, false);
+  const anoAnterior = ambienteDashboardComercial()('v@example.test', 2025).pagamentos;
+  assert.equal(anoAnterior.totais.total, 100);
+  assert.equal(anoAnterior.meses[11].total, 100);
+  assert.equal(p.meses.reduce((s, m) => s + Math.round(m.total * 100), 0), 1197001);
 });

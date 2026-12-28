@@ -30,6 +30,7 @@ function obterPainelComercial_(usuario, ano) {
   const livro = agruparMovimentacoesFinanceirasPorEvento_(movimentos);
   const vendedor = vendedorPainelComercial_(usuario, movimentos);
   const anos = new Set();
+  const pagamentos = vendedor ? pagamentosVendedorDashboard_(ss, movimentos, vendedor.id, ano, anos) : null;
   const comparativo = [ano - 1, ano, ano + 1].map(a => ({ano: a, eventos: 0, contrato: 0}));
   const meses = Array.from({length: 12}, (_, i) => ({mes: i + 1, eventos: 0, valor: 0,
     recebido: 0, recebidoCancelados: 0, pendente: 0, gerado: 0, pago: 0, aPagar: 0}));
@@ -99,5 +100,6 @@ function obterPainelComercial_(usuario, ano) {
   }
   return {sucesso: true, ano, anosDisponiveis: Array.from(anos).sort((a, b) => a - b),
     resumo: {financeiro, eventos: {total: soma('eventos')}}, visaoMensal, comparativo,
-    parceiros, comissoes, vendedorVinculado: !!vendedor, proximos30dias: proximos};
+    parceiros, comissoes, vendedorVinculado: !!vendedor, proximos30dias: proximos,
+    ...(pagamentos ? {pagamentos} : {})};
 }
