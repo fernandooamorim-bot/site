@@ -155,6 +155,11 @@ test('ganhos por ano do evento e adicionais por baixa, sem deduzir parcelas de e
   assert.equal(p.meses[11].total, 10000);
   assert.equal(p.meses[11].itens[0].descricao, 'Bônus anual');
   assert.equal(p.liquidoFechamentos, 1470.01);
+  assert.equal(p.avulsos, 10500);
+  assert.equal(p.totalLiquido, 11970.01);
+  assert.equal(p.meses[0].itens[0].avulso, false);
+  assert.equal(p.meses[1].itens[0].avulso, true);
+  assert.equal(p.meses[11].itens[0].avulso, true);
   assert.equal(p.conferir, false);
   const anoAnterior = ambienteDashboardComercial()('v@example.test', 2025).pagamentos;
   assert.equal(anoAnterior.totais.total, 1000.01);
@@ -163,8 +168,11 @@ test('ganhos por ano do evento e adicionais por baixa, sem deduzir parcelas de e
   const semGanhos = ambienteDashboardComercial()('v@example.test', 2027).pagamentos;
   assert.equal(semGanhos.mesesEncerrados, 0);
   assert.equal(semGanhos.mediaMensal, null);
+  assert.equal(semGanhos.totalLiquido, 0);
   assert.equal(anoAnterior.meses[4].total, 1000.01);
   assert.equal(anoAnterior.liquidoFechamentos, 100);
+  assert.equal(anoAnterior.avulsos, 0);
+  assert.equal(anoAnterior.totalLiquido, 100);
   assert.equal(p.meses.reduce((s, m) => s + Math.round(m.total * 100), 0), 1135000);
 });
 
