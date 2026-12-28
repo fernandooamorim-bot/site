@@ -32,7 +32,19 @@ select:disabled { color:#65748a; background:#f4f6fa; opacity:1 }
 #resumo span { color:#506279; font-size:13px; font-weight:500 }
 #resumo strong { display:block; font-size:clamp(17px,2vw,22px); letter-spacing:-.03em; margin-top:5px }
 #nota { line-height:1.55 }
-.abas { grid-template-columns:repeat(3,1fr); gap:4px; border:1px solid #dde5f0; background:#fff; padding:5px; border-radius:14px; margin-top:18px }
+.abas { grid-template-columns:repeat(4,minmax(0,1fr)); gap:4px; border:1px solid #dde5f0; background:#fff; padding:5px; border-radius:14px; margin:18px 0 14px }
+#pessoas .filtros { grid-template-columns:repeat(4,minmax(0,1fr)) }
+#pessoas .busca { grid-column:1 / -2 }
+#pessoaAtualizar { align-self:end; background:#eaf1f9; border:0 }
+#pessoaEstado, #pessoaPdfEstado { margin-block:14px }
+.pessoa-cabecalho, .pessoa-total { display:flex; align-items:center; justify-content:space-between; gap:12px; flex-wrap:wrap; margin-block:16px }
+.pessoa-cabecalho h2 { margin:0; font-size:20px }
+#pessoaPdf { background:#1c395d; color:white; border:0 }
+#pessoaPdf:disabled { opacity:.65; cursor:wait }
+.pessoa-total { background:#eaf3fc; padding:16px 18px; border-radius:12px; font-weight:600 }
+.pessoa-total strong { font-size:20px }
+#pessoaResultado > p { margin-block:10px }
+#pessoaResultado .grupo > p { margin-block:8px }
 .abas button { border:0; font-size:13px }
 .abas [aria-pressed=true] { background:#1c395d; color:#fff }
 .movimento, .grupo, .vazio { padding:16px 18px; background:white; border:1px solid #dce5ef; border-radius:12px; margin-bottom:10px }
@@ -59,7 +71,9 @@ dd { margin:0; font-weight:550 }
 .grupo .movimento { border:0; border-top:1px solid #dce5ef; margin:8px 0 0; padding:14px 0 0; border-radius:0 }
 #mais { width:100%; color:#23558b }
 @media(max-width:820px) {
-  .filtros, #resumo { grid-template-columns:repeat(2,minmax(0,1fr)) }
+  .filtros, #resumo, #pessoas .filtros, .abas { grid-template-columns:repeat(2,minmax(0,1fr)) }
+  #pessoas .busca { grid-column:1 / -1 }
+  #pessoaAtualizar { grid-column:1 / -1 }
   .busca { grid-column:1 / -1 }
   #atualizar { grid-column:1 / -1 }
 }
@@ -68,7 +82,9 @@ dd { margin:0; font-weight:550 }
   main { padding-top:18px }
   .filtros, .movimento, .grupo { padding:12px }
   .filtros, #resumo { gap:8px }
-  .filtros label:first-child, .filtros label:nth-child(4) { grid-column:1 / -1 }
+  #movimentos .filtros label:first-child, #movimentos .filtros label:nth-child(4),
+  #pessoas .filtros label:nth-child(-n+2) { grid-column:1 / -1 }
+  #pessoaPdf { width:100% }
   label input, label select { font-size:16px }
   #resumo > div { padding:11px }
   #resumo span { font-size:12px }
