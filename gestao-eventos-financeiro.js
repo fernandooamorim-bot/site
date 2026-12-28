@@ -3743,10 +3743,12 @@ function listarEventosFinanceiros() {
 }
 
 function obterDashboardGestao(params) {
-  exigirAcao('eventos:visualizarFinanceiro');
+  const usuario = exigirAcao('eventos:visualizarFinanceiro');
 
   const anoAtual = new Date().getFullYear();
   const ano = Number((params && params.ano) || anoAtual);
+  // A resposta personalizada nunca passa pelo cache compartilhado do proprietário.
+  if (usuario && painelComercialAdministrador_(usuario)) return obterPainelComercial_(usuario, ano);
   const incluirCancelados = String((params && params.incluirCancelados) || '').toUpperCase() === 'TRUE';
   const forceRefresh = String((params && params.forceRefresh) || '').toUpperCase() === 'TRUE';
   const cache = CacheService.getScriptCache();

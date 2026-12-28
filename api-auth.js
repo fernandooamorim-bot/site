@@ -1889,6 +1889,7 @@ function buscarUsuarioPorEmail(email) {
   const iPerfil = headers.indexOf('PERFIL');
   const iStatus = headers.indexOf('STATUS');
   const iPaginaInicial = headers.indexOf('PAGINA_INICIAL');
+  const iVendedor = headers.indexOf('ID_VENDEDOR');
   const iVersaoSessao = headers.indexOf('VERSAO_SESSAO');
 
   if (iEmail === -1 || iPerfil === -1 || iStatus === -1) {
@@ -1904,6 +1905,7 @@ function buscarUsuarioPorEmail(email) {
         EMAIL: data[i][iEmail],
         NOME: data[i][iNome],
         PERFIL: perfilCanonico_(data[i][iPerfil]),
+        ID_VENDEDOR: iVendedor < 0 ? '' : String(data[i][iVendedor] || '').trim(),
         STATUS: data[i][iStatus],
         PAGINA_INICIAL: iPaginaInicial >= 0 ? data[i][iPaginaInicial] : '',
         VERSAO_SESSAO: iVersaoSessao >= 0 ? normalizarVersaoSessao_(data[i][iVersaoSessao]) : 1,
