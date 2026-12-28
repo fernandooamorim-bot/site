@@ -19,7 +19,7 @@
   <title>Dashboard Executivo • FA Produções</title>
 
   <script src="https://accounts.google.com/gsi/client" async defer></script>
-  <script src="auth.js"></script>
+  <script src="auth.js?v=perfil-administrador-1"></script>
   <script src="dashboard-formacao-agenda.js?v=20260916a" defer></script>
   <script src="https://unpkg.com/lucide@latest/dist/umd/lucide.min.js" defer></script>
   <link rel="preconnect" href="https://fonts.googleapis.com"/>
@@ -825,7 +825,7 @@
         <div id="visaoBanda" aria-live="polite"></div>
       </details>
 
-      <div class="section-label">Planejamento futuro</div>
+      <div class="section-label" id="planejamentoFuturoLabel">Planejamento futuro</div>
       <div class="card" id="cardFormacaoAgendaFutura" style="grid-column:1/-1">
         <h2><i data-lucide="calendar-plus"></i><span class="title-tip">Formação da Agenda <span class="info-dot tiny aud-tip" data-tip="Mostra o quanto da agenda em foco já está contratado, compara o ritmo de entrada com o mesmo estágio do ano anterior e indica as janelas comerciais por mês.">i</span></span></h2>
         <div class="sub">Acompanhe a contratação da agenda em foco e onde concentrar a ação comercial.</div>
@@ -1024,19 +1024,19 @@
       }
     }
     function perfilNormalizado() {
-      return String(usuarioAtual?.PERFIL || localStorage.getItem('auth_perfil') || '')
+      return Auth.perfilCanonico(usuarioAtual?.perfil || usuarioAtual?.PERFIL)
         .normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim();
     }
-    function modoComercialSocioAdmin() {
+    function modoComercialAdministrador() {
       const p = perfilNormalizado();
-      return p === 'socio' || p === 'administrador' || p === 'admin';
+      return p === 'administrador';
     }
     function ehProprietario() {
       return perfilNormalizado() === 'proprietario';
     }
     function podeVerFormacaoAgendaFutura_() {
       const perfil = perfilNormalizado();
-      return perfil === 'proprietario' || perfil === 'administrador' || perfil === 'admin';
+      return perfil === 'proprietario' || perfil === 'administrador';
     }
 
     function fmt(v){return Number(v || 0).toLocaleString('pt-BR',{style:'currency',currency:'BRL'});}
@@ -1895,7 +1895,7 @@
       if (selMes && !selMes.dataset.bound) {
         selMes.onchange = () => {
           renderDashboard();
-          if (!modoComercialSocioAdmin()) {
+          if (!modoComercialAdministrador()) {
             setDashboardSectionLoading(true, getAnoSelecionado(), ['insightsBlock']);
             Promise.allSettled([
               carregarInsightsComerciais(false)
@@ -1917,9 +1917,8 @@
       }
     }
 
-    function checarPermissao(user) {
-      const perfil = String(user?.perfil || localStorage.getItem('auth_perfil') || '')
-        .normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim();
+    function checarPermissao() {
+      const perfil = perfilNormalizado();
       if (perfil === 'musico') {
         alert('Sem permissão para o Dashboard Executivo.');
         location.href = 'index.html?menu=1';
@@ -1928,7 +1927,7 @@
       return true;
     }
     function aplicarLayoutPorPerfil() {
-      const comercial = modoComercialSocioAdmin();
+      const comercial = modoComercialAdministrador();
       const proprietario = ehProprietario();
       const show = (id, visivel) => {
         const el = document.getElementById(id);
@@ -1943,7 +1942,9 @@
       show('gestaoBanda', proprietario);
       show('navHistoricoFinanceiro', proprietario);
       show('cardTicketMedio', proprietario);
-      show('cardFormacaoAgendaFutura', podeVerFormacaoAgendaFutura_());
+      const verFormacao = podeVerFormacaoAgendaFutura_();
+      show('cardFormacaoAgendaFutura', verFormacao);
+      show('planejamentoFuturoLabel', verFormacao);
       show('execucaoSectionLabel', proprietario);
       show('kpisExecucaoRow', proprietario);
     }
@@ -2259,7 +2260,7 @@
         if (el) el.setAttribute('data-tip', text);
       };
 
-      if (modoComercialSocioAdmin()) {
+      if (modoComercialAdministrador()) {
         const comissaoGeradaBaseEvento = modoMensal ? num(bucketComissaoMes?.valor) : num(visaoMensal?.totais?.comissaoGeradaEvento);
         const comissaoPagaBaseEvento = modoMensal ? num(bucketComissaoPagaMes?.valor) : num(visaoMensal?.totais?.comissaoPagaEvento);
         const comissaoPendenteBaseEvento = modoMensal
@@ -3699,7 +3700,7 @@
         const auth = await Auth.apiCall('verificarUsuario');
         if (!auth || !auth.ok) throw new Error('NOT_AUTH');
         usuarioAtual = auth.user || null;
-        if (!checarPermissao(usuarioAtual || {})) return;
+        if (!checarPermissao()) return;
         aplicarLayoutPorPerfil();
         preencherUser();
         montarAnos();

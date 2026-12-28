@@ -19,7 +19,7 @@
   <link rel="apple-touch-icon" sizes="180x180" href="img/apple-touch-icon.png"/>
   <title>Agenda Semanal • FA Produções</title>
 
-  <script src="auth.js"></script>
+  <script src="auth.js?v=perfil-administrador-1"></script>
   <script src="https://unpkg.com/lucide@latest/dist/umd/lucide.min.js" defer></script>
   <link rel="preconnect" href="https://fonts.googleapis.com"/>
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin/>
@@ -626,7 +626,7 @@
     });
 
     function normalizarPerfilGerador_(perfil) {
-      return String(perfil || '')
+      return Auth.perfilCanonico(perfil)
         .normalize('NFD')
         .replace(/[\u0300-\u036f]/g, '')
         .trim()
@@ -635,7 +635,7 @@
 
     function ehPerfilGestorGerador_(perfil) {
       const p = normalizarPerfilGerador_(perfil);
-      return p === 'proprietario' || p === 'socio' || p === 'administrador' || p === 'admin';
+      return p === 'proprietario' || p === 'administrador';
     }
 
     function preencherHeaderUsuarioLocal_() {

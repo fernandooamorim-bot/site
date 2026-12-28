@@ -23,7 +23,7 @@
   <script src="https://accounts.google.com/gsi/client" async defer></script>
 
   <!-- Auth padrão do sistema -->
-  <script src="auth.js"></script>
+  <script src="auth.js?v=perfil-administrador-1"></script>
   <script src="status-formatters.js"></script>
   <script src="bv-pagamento.js?v=4"></script>
   <script src="central-resumo.js?v=1"></script>
@@ -1965,7 +1965,7 @@ function aplicarPermissoesTelaFinanceira() {
 }
 
 function normalizarPerfil_(perfil) {
-  return String(perfil || '')
+  return Auth.perfilCanonico(perfil)
     .normalize('NFD')
     .replace(/[\u0300-\u036f]/g, '')
     .replace(/\s+/g, ' ')
@@ -1978,7 +1978,7 @@ function ehProprietario_() {
 }
 
 function ehSocio_() {
-  return perfilAtualNorm === 'socio' || perfilAtualNorm === 'administrador' || perfilAtualNorm === 'admin';
+  return perfilAtualNorm === 'administrador';
 }
 
 function podeAprovarFolhaCustos_() {
