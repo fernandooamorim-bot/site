@@ -17,6 +17,28 @@
   grid-template-columns: 82px minmax(175px, 1fr) repeat(8, 96px) 100px;
 }
 .comissoes-comerciais .head > div:nth-child(n+3) { text-align: right; }
+#resumoPagamentos { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+#resumoPagamentos .meta-item { padding: 12px; }
+#resumoPagamentos .meta-item:first-child { background: #edf8f3; border-color: #bee9d7; }
+#resumoPagamentos .v { font-size: 18px; }
+#resumoPagamentos .meta-item:first-child .v { color: #08754c; }
+#avisoPagamentos:not(:empty) { margin-top: 10px; line-height: 1.45; }
+#detalhesPagamentos { margin-top: 12px; }
+#detalhesPagamentos > summary { font-size: 13px; font-weight: 700; color: var(--navy-2); cursor: pointer; }
+.pagamento-mes { border-top: 1px solid var(--line); margin-top: 8px; }
+.pagamento-mes summary, .pagamento-item {
+  display: grid;
+  align-items: center;
+  gap: 10px;
+  font-size: 13px;
+  padding: 10px 4px;
+}
+.pagamento-mes summary { grid-template-columns: 1fr auto; text-transform: capitalize; cursor: pointer; }
+.pagamento-mes summary span::before { content: '›'; display: inline-block; margin-right: 10px; }
+.pagamento-mes[open] summary span::before { transform: rotate(90deg); }
+.pagamento-item { grid-template-columns: 46px minmax(0,1fr) auto; background: #f8faff; }
+.pagamento-item time { color: var(--muted); }
+.pagamento-item span { overflow-wrap: anywhere; }
 @media (max-width: 960px) {
   .painel-comercial .aud-tip::after { display: none; }
   #graficosComerciais, .painel-comercial #insightsBlock { grid-template-columns: 1fr; }
@@ -38,6 +60,11 @@
   }
 }
 @media (max-width: 620px) {
+  #resumoPagamentos { grid-template-columns: 1fr; }
+  #resumoPagamentos .meta-item { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+  #resumoPagamentos .v { font-size: 15px; white-space: nowrap; }
+  .pagamento-item { grid-template-columns: 1fr auto; gap: 4px; }
+  .pagamento-item span { grid-area: 2 / 1 / 3 / 3; }
   .painel-comercial .future-window-grid { grid-template-columns: 1fr; }
   .painel-comercial .future-window-head { flex-wrap: wrap; }
   .painel-comercial .kpi { padding: 10px; }

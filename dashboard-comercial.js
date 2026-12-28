@@ -36,7 +36,7 @@
     const pending = month ? Math.max(0, generated - paid) : totais.comissaoPendenteEvento;
     const cards = [
       ['BV', 'Comissão gerada', generated, 'kBVPend', 'Total lançado', 'Comissões geradas para seus eventos.'],
-      ['NF', 'Comissão paga', paid, 'kNFPend', 'Já recebida', 'Comissões já pagas ao vendedor.'],
+      ['NF', 'Comissão paga', paid, 'kNFPend', 'Por mês do evento', 'Comissões pagas dos eventos do período, antes dos ajustes do fechamento.'],
       ['Riscos', 'Comissão a pagar', pending, 'kSubRiscos', 'Aguardando fechamento', 'Comissão gerada que ainda não foi paga.']
     ];
     for (const [id, title, amount, subtitle, detail, tip] of cards) {
@@ -67,7 +67,48 @@
     }).join('');
   }
 
+  function renderPagamentos(data, month) {
+    const pagamentos = data.vendedorVinculado && data.pagamentos;
+    el('cardPagamentosVendedor').classList.toggle('hidden', !pagamentos);
+    if (!pagamentos) {
+      for (const id of ['resumoPagamentos', 'avisoPagamentos', 'pagamentosMensais']) text(id, '');
+      return;
+    }
+    const {totais, meses, semDataConfirmada, conferir} = pagamentos;
+    const resumo = [
+      ['Total recebido em ' + data.ano, totais.total],
+      ['Comissões líquidas', totais.comissoes],
+      ['Bônus, ajudas e outros créditos', totais.adicionais]
+    ];
+    el('resumoPagamentos').innerHTML = resumo.map(([label, value]) =>
+      `<div class="meta-item"><div class="k">${label}</div><div class="v">${money(value)}</div></div>`
+    ).join('');
+    const avisos = [];
+    if (semDataConfirmada) {
+      avisos.push(money(semDataConfirmada) + ' em comissões com registro em ' + data.ano +
+        ' estão fora do total porque a data de pagamento não foi confirmada.');
+    }
+    if (conferir) avisos.push('Há lançamentos que precisam de conferência. Consulte o proprietário.');
+    text('avisoPagamentos', avisos.join(' '));
+    const box = el('pagamentosMensais');
+    const filtro = meses.filter(m => !month || m.mes === month);
+    box.innerHTML = filtro.map(m => `
+      <details class="pagamento-mes" ${month ? 'open' : ''}>
+        <summary><span>${monthName(m.mes)}</span><strong>${money(m.total)}</strong></summary>
+        ${m.itens.length ? m.itens.map(item => `
+          <div class="pagamento-item">
+            <time>${String(item.dia).padStart(2,'0')}/${String(m.mes).padStart(2,'0')}</time>
+            <span></span><strong>${money(item.valor)}</strong>
+          </div>`).join('') : '<p class="sub">Sem pagamentos confirmados neste mês.</p>'}
+      </details>`).join('');
+    // Descrições vêm da planilha e entram como texto, inclusive quando contêm HTML.
+    const labels = box.querySelectorAll('.pagamento-item span');
+    filtro.flatMap(m => m.itens).forEach((item, i) => { labels[i].textContent = item.descricao; });
+    if (month) el('detalhesPagamentos').open = true;
+  }
+
   function render(data, month) {
+    renderPagamentos(data, month);
     renderResumo(data, month);
     renderGraficos(data, month);
     el('comparativoComercial').innerHTML = data.comparativo.map(item =>
