@@ -1,6 +1,7 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const vm = require('node:vm');
+const crypto = require('node:crypto');
 const fs = require('node:fs');
 const path = require('node:path');
 
@@ -26,19 +27,26 @@ function ambienteHistorico(perfil = 'Proprietário') {
   };
   const ctx = vm.createContext({
     Date,
-    Utilities:{formatDate:d=>d.toISOString().slice(0,10)},
+    Utilities:{
+      formatDate:d=>d.toISOString().slice(0,10),
+      DigestAlgorithm:{SHA_256:'sha256'}, Charset:{UTF_8:'UTF-8'},
+      computeDigest:(alg,txt)=>crypto.createHash(alg).update(txt).digest(),
+      base64Encode:bytes=>Buffer.from(bytes).toString('base64'),
+      newBlob:html=>({getAs:()=>({getBytes:()=>Buffer.from(html)})})
+    },
     SpreadsheetApp:{getActive:()=>({getSheetByName:n=>{
       leituras.push(n);
       const linhas = abas[n];
       return {getLastRow:()=>linhas.length,getLastColumn:()=>linhas[0].length,getRange:()=>({getValues:()=>linhas})};
     }})}
   });
-  for(const f of ['api-auth','gestao-eventos-utils','dashboard-gestao-v2','despesas-banda','historico-financeiro']){
+  for(const f of ['api-auth','gestao-eventos-utils','dashboard-gestao-v2','despesas-banda','historico-financeiro','integracao-folha-custos','relatorio-pdf-profissional','historico-pessoa']){
     vm.runInContext(fs.readFileSync(path.join(__dirname,'..',f+'.js'),'utf8'),ctx);
   }
   ctx.getUsuarioAtual=()=>({PERFIL:perfil});
   ctx.obterNomeEventoExibicao_=e=>e[2];
-  return {consultar:(ano,base)=>ctx.consultarHistoricoFinanceiro_({ano,base}),leituras};
+  ctx.agendaEhHomologacao_=()=>true;
+  return {consultar:(ano,base)=>ctx.consultarHistoricoFinanceiro_({ano,base}),leituras,ctx,abas};
 }
 
 test('o histórico recusa outros perfis antes de acessar as planilhas',()=>{
@@ -66,4 +74,63 @@ test('o recorte financeiro usa o fechamento e preserva a baixa da banda, sem dup
   assert.equal(consultar(2026,'evento').itens.length,2);
   assert.equal(consultar(2027,'evento').itens.length,4);
   assert.throws(()=>consultar(2026,'outro'),/referência/);
+});
+
+const periodoPessoa = {inicio:'2026-12-20', fim:'2027-01-02', base:'movimento'};
+
+test('consulta individual e PDF exigem proprietário antes de ler o livro', () => {
+  const {ctx,leituras} = ambienteHistorico('Administrador');
+  for (const pdf of ['0','1']) {
+    assert.throws(()=>ctx.consultarHistoricoPessoa_({...periodoPessoa,pdf}), /FORBIDDEN_ACTION/);
+  }
+  assert.equal(leituras.length,0);
+});
+
+test('pagamentos, créditos e descontos atravessam o ano sem repetir o fechamento', () => {
+  const {ctx,abas,leituras} = ambienteHistorico();
+  const [cabecalho,f1] = abas.FECHAMENTOS_COMISSAO;
+  cabecalho.push('ID_VENDEDOR','VALOR_FINAL','AJUSTE_CREDITO','AJUSTE_DEBITO','SNAPSHOT_FECHAMENTO');
+  f1.push('V',700,500,100,JSON.stringify({ajustesDetalhados:[{tipo:'DEBITO',descricao:'Empréstimo · parcela 2',valor:100}]}));
+  abas.FECHAMENTOS_COMISSAO.push(f1);
+  const livro = abas.MOVIMENTACOES_FINANCEIRAS;
+  livro.push(livro[7],['M10','DESPESA_BANDA','SAÍDA','','02/01/2027',0.01,'PROCESSADO','Vendedor','V']);
+  livro.push(['M11','DESPESA_BANDA','SAÍDA','','02/01/2027',400,'PROCESSADO','Vendedor','V2']);
+  livro.push(['M12','COMISSAO_GERADA','SAÍDA','E1','22/12/2026',200,'PENDENTE','Vendedor','V']);
+  const consulta = ctx.consultarHistoricoPessoa_(periodoPessoa);
+  assert.equal(leituras.length,3);
+  const pessoa = consulta.pessoas.find(p=>p.id==='V');
+  assert.equal(pessoa.ganhos,800.01);
+  assert.equal(consulta.pessoas.find(p=>p.id==='V2').ganhos,400);
+  const liquido = pessoa.grupos.find(g=>g.titulo==='Líquido dos fechamentos');
+  assert.equal(liquido.total,700);
+  assert.match(liquido.itens[0].detalhes.join(' '),/Empréstimo · parcela 2/);
+  const pedido = {...periodoPessoa,pdf:'1',chave:pessoa.chave,revisao:pessoa.revisao};
+  const html = Buffer.from(ctx.consultarHistoricoPessoa_(pedido).pdf,'base64').toString();
+  assert.match(html,/800,01/);
+  assert.doesNotMatch(html,/400,00|V2|https:\/\//);
+  livro[7][5] = 501;
+  assert.equal(ctx.consultarHistoricoPessoa_(pedido).atualizar,true);
+  const porEvento = ctx.consultarHistoricoPessoa_({inicio:'2027-01-01',fim:'2027-01-31',base:'evento'});
+  assert.equal(porEvento.pessoas[0].ganhos,300);
+  assert.equal(porEvento.pessoas[0].grupos.length,1);
+});
+
+test('somente folhas aplicadas entram como custo apurado, sem criar pagamento individual', () => {
+  const {ctx,abas,leituras} = ambienteHistorico();
+  ctx.agendaEhHomologacao_=()=>false;
+  ctx.statusFinanceiroNormalizado_=s=>s;
+  const folha = {id:'L1',idEvento:'E2',data:'24/12/2026',nomeEvento:'Evento <2>',statusAprovacao:'APROVADO',
+    musicos:[{id:'M1',nome:'Integrante',valorBase:500,adicionalPassagem:50}]};
+  ctx.folhaCustosProxy=()=>({data:[folha,folha,{...folha,id:'L2'},{...folha,id:'L3',statusAprovacao:'CANCELADO'}]});
+  const livro = abas.MOVIMENTACOES_FINANCEIRAS;
+  livro[0].push('REFERENCIA');
+  for (const id of ['L1','L3']) livro.push(['M'+id,'FOLHA_EVENTO','SAÍDA','E2','01/01/2027',900,'PROCESSADO','','','','','FOLHA_PROP:'+id]);
+  const consulta = ctx.consultarHistoricoPessoa_(periodoPessoa);
+  assert.equal(leituras.length,3);
+  const pessoa = consulta.pessoas.find(p=>p.id==='M1');
+  assert.equal(pessoa.grupos[0].total,550);
+  assert.equal(pessoa.grupos[0].titulo,'Apurado na folha');
+  assert.equal(pessoa.ganhos,undefined);
+  const pdf = ctx.consultarHistoricoPessoa_({...periodoPessoa,pdf:'1',chave:pessoa.chave,revisao:pessoa.revisao});
+  assert.match(Buffer.from(pdf.pdf,'base64').toString(),/Evento &lt;2&gt;/);
 });

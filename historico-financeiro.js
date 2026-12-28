@@ -14,7 +14,7 @@ function consultarHistoricoFinanceiro_(params) {
   return montarHistoricoFinanceiro_(eventos, livro, datas, comprovantes, ano, base);
 }
 
-function montarHistoricoFinanceiro_(eventos, livro, datas, comprovantes, ano, base) {
+function montarHistoricoFinanceiro_(eventos, livro, datas, comprovantes, ano, base, periodo) {
   const m = dashboardV2Indice_(livro[0]);
   const e = dashboardV2Indice_(eventos[0]);
   if (['TIPO_MOVIMENTACAO', 'ID_MOVIMENTACAO', 'ID_EVENTO', 'DATA_MOVIMENTACAO', 'VALOR', 'STATUS']
@@ -60,7 +60,7 @@ function montarHistoricoFinanceiro_(eventos, livro, datas, comprovantes, ano, ba
       continue;
     }
     anos.add(referencia.slice(0, 4));
-    if (!referencia.startsWith(ano)) continue;
+    if (periodo ? referencia < periodo.inicio || referencia > periodo.fim : !referencia.startsWith(ano)) continue;
     const nome = String(linha[m('CONTRAPARTE')] || '').trim();
     const idPessoa = String(linha[m('ID_CONTRAPARTE')] || '').trim();
     // O cerimonialista do cadastro não comprova quem recebeu a baixa histórica.
@@ -72,7 +72,7 @@ function montarHistoricoFinanceiro_(eventos, livro, datas, comprovantes, ano, ba
       {allowZero:true, allowNegative:true});
     if (valor === null) { semValor++; continue; }
     const detalhe = categoria === 'banda' ? String(linha[m('OBSERVACOES')] || '').slice(0, 220) : '';
-    itens.push({
+    const item = {
       id: String(linha[m('ID_MOVIMENTACAO')] || ''), idEvento, dataEvento, data,
       evento: evento?.nome || String(linha[m('NOME_EVENTO')] || ''), statusEvento: evento?.status || '',
       categoria, valor: dashboardV2Dinheiro_(valor), pessoa, detalhe,
@@ -80,7 +80,13 @@ function montarHistoricoFinanceiro_(eventos, livro, datas, comprovantes, ano, ba
       fechamento: categoria === 'comissao' ? fechamento : '',
       dataOriginal: categoria === 'comissao' && !dataFechamento,
       comprovante: /^https:\/\/[^\s<>"']+$/.test(link) ? link : ''
-    });
+    };
+    if (periodo) {
+      item.idPessoa = idPessoa;
+      item.fechamento = fechamento;
+      if (categoria === 'banda') item.detalhe = detalhe.replace(/^[^•]+•\s*/, '');
+    }
+    itens.push(item);
   }
   itens.sort((a,b) => b.data.localeCompare(a.data) || b.id.localeCompare(a.id, 'pt-BR', {numeric:true}));
   return {sucesso:true, ano, base, anos:[...anos].sort().reverse(), itens, semData, semValor};

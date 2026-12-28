@@ -405,7 +405,7 @@ function listarPendenciasFolhaCustoAprovacao(params, email) {
  * Lê MOVIMENTACOES_FINANCEIRAS uma única vez para a listagem de pendências.
  * Mantém os mesmos critérios das verificações individuais anteriores.
  */
-function construirIndiceFolhasFinanceiro_() {
+function construirIndiceFolhasFinanceiro_(livro) {
   const indice = {
     valorProcessadoPorEvento: Object.create(null),
     referenciasProcessadas: Object.create(null),
@@ -415,11 +415,7 @@ function construirIndiceFolhasFinanceiro_() {
   };
 
   try {
-    const ss = SpreadsheetApp.getActive();
-    const shMov = ss.getSheetByName('MOVIMENTACOES_FINANCEIRAS');
-    if (!shMov) return indice;
-
-    const data = shMov.getDataRange().getValues();
+    const data = livro || linhasBanda_(SpreadsheetApp.getActive().getSheetByName('MOVIMENTACOES_FINANCEIRAS'));
     if (!data || data.length < 2) return indice;
 
     const head = data[0].map(function (h) { return String(h || '').trim(); });
@@ -490,9 +486,9 @@ function construirIndiceFolhasFinanceiro_() {
  * entram pelo vínculo financeiro exato. Isso exclui propostas novas sem
  * lançamento e versões substituídas/canceladas.
  */
-function listarFolhasCustoAprovadasParaPagamento(params, email) {
+function listarFolhasCustoAprovadasParaPagamento(params, email, livro) {
   const resp = folhaCustosProxy({ externalAction: 'getFolhasCusto', payload: {} }, email);
-  const indice = construirIndiceFolhasFinanceiro_();
+  const indice = construirIndiceFolhasFinanceiro_(livro);
   const folhas = normalizarListaFolhasCusto_(resp && resp.data);
   const aprovadas = normalizarFolhasElegiveisParaRelatorio_(folhas, indice).map(function (folha) {
     const meta = extrairMetaAgendaFolha_(folha);

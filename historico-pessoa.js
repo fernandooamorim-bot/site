@@ -1,0 +1,189 @@
+// A consulta e a emissão usam o mesmo recorte do livro. O PDF é entregue em memória.
+function consultarHistoricoPessoa_(params, email) {
+  exigirPerfilProprietario_();
+  const inicio = validarDataBanda_(String(params.inicio || ''));
+  const fim = validarDataBanda_(String(params.fim || ''));
+  const base = String(params.base || '');
+  if (inicio > fim || !['movimento', 'evento'].includes(base)) throw new Error('Período inválido.');
+  const periodo = {inicio, fim, base};
+  const ss = SpreadsheetApp.getActive();
+  const eventos = linhasBanda_(ss.getSheetByName('EVENTOS'));
+  const livro = linhasBanda_(ss.getSheetByName('MOVIMENTACOES_FINANCEIRAS'));
+  const fechamentos = linhasBanda_(ss.getSheetByName('FECHAMENTOS_COMISSAO'));
+  const comprovantes = new Map();
+  const datas = datasPagamentoComissoesBanda_(ss, comprovantes, fechamentos);
+  const historico = montarHistoricoFinanceiro_(eventos, livro, datas, comprovantes, inicio.slice(0, 4), base, periodo);
+  let folhas = [];
+  let folhasDisponiveis = false;
+  if (!agendaEhHomologacao_()) {
+    try {
+      folhas = listarFolhasCustoAprovadasParaPagamento({}, email, livro).folhas;
+      folhasDisponiveis = true;
+    } catch (_) {
+      // A indisponibilidade do utilitário externo não impede a consulta dos pagamentos.
+    }
+  }
+  const pessoas = montarHistoricoPessoas_(periodo, historico.itens, fechamentos, datas, comprovantes, folhas);
+  const avisos = [];
+  if (!folhasDisponiveis) avisos.push('Detalhes da Folha de Custos indisponíveis nesta consulta.');
+  if (historico.semData || historico.semValor) avisos.push('Há lançamentos sem data ou valor válido fora da consulta.');
+  if (params.pdf === '1') {
+    const pessoa = pessoas.find(p => p.chave === params.chave);
+    if (!pessoa || pessoa.revisao !== params.revisao) return {sucesso:false, atualizar:true};
+    return {sucesso:true, pdf: gerarPdfHistoricoPessoa_(pessoa, periodo)};
+  }
+  return {sucesso:true, pessoas, avisos};
+}
+
+function montarHistoricoPessoas_(periodo, itens, fechamentos, datas, comprovantes, folhas) {
+  const pessoas = new Map();
+  const vistos = new Set();
+  const porEvento = periodo.base === 'evento';
+  const centavos = valor => Math.round(valor * 100);
+  const emPeriodo = data => data && data >= periodo.inicio && data <= periodo.fim;
+
+  function adicionar(perfil, id, nome, grupo, item) {
+    const pessoa = String(nome || '').trim();
+    const identificador = String(id || '').trim();
+    if (!pessoa && !identificador) return;
+    const chave = perfil + ':' + dashboardV2ChavePessoa_(identificador, pessoa);
+    if (!pessoas.has(chave)) {
+      pessoas.set(chave, {chave, nome:pessoa || identificador, perfil, id:identificador, grupos:[]});
+    }
+    const grupos = pessoas.get(chave).grupos;
+    let secao = grupos.find(g => g.titulo === grupo);
+    if (!secao) {
+      secao = {titulo:grupo, itens:[], total:0};
+      grupos.push(secao);
+    }
+    secao.itens.push(item);
+    secao.total += centavos(item.valor);
+  }
+
+  for (const item of itens) {
+    const {categoria, idPessoa, pessoa, id, valor, fechamento, evento, dataEvento, comprovante} = item;
+    if (!['comissao', 'banda', 'bv'].includes(categoria) || !id || vistos.has(id) || valor <= 0) continue;
+    if (!idPessoa && !pessoa) continue;
+    vistos.add(id);
+    const perfil = categoria === 'bv' ? 'Parceiro' : (idPessoa || categoria === 'comissao' ? 'Vendedor' : 'Beneficiário');
+    const grupo = {comissao:'Comissões pagas', banda:'Despesas da banda', bv:'BV pago'}[categoria];
+    const descricao = categoria === 'banda' ? item.detalhe || 'Pagamento adicional' : evento || item.idEvento;
+    const detalhes = [];
+    if (fechamento) detalhes.push('Fechamento ' + fechamento);
+    if (item.dataOriginal) detalhes.push('Data original do lançamento, sem data de fechamento');
+    if (item.statusEvento === 'CANCELADO') detalhes.push('Evento cancelado');
+    adicionar(perfil, idPessoa, pessoa, grupo, {
+      data:porEvento ? dataEvento : item.data, valor, descricao, detalhes, id, comprovante
+    });
+  }
+
+  if (!porEvento) {
+    const f = dashboardV2Indice_(fechamentos[0]);
+    const ids = new Set();
+    for (const linha of fechamentos.slice(1)) {
+      const id = String(linha[f('ID_FECHAMENTO')] || '').trim();
+      const vendedor = String(linha[f('ID_VENDEDOR')] || '').trim();
+      const data = datas.get(id);
+      const valor = normalizarNumeroEntrada_(linha[f('VALOR_FINAL')], {allowNegative:true});
+      if (!vendedor || !data || !emPeriodo(dataBanda_(data)) || ids.has(id) || valor === null ||
+          linha[f('STATUS')] !== 'CONFIRMADO') continue;
+      ids.add(id);
+      const link = comprovantes.get(id) || '';
+      adicionar('Vendedor', vendedor, linha[f('NOME_VENDEDOR')], 'Líquido dos fechamentos', {
+        data:dataBanda_(data), valor, id, descricao:'Fechamento ' + id,
+        detalhes:detalhesFechamentoPessoa_(linha, f),
+        comprovante:/^https:\/\/[^\s<>"']+$/.test(link) ? link : ''
+      });
+    }
+  }
+
+  // A folha comprova o custo aprovado por evento. A baixa é coletiva.
+  const folhasVistas = new Set();
+  for (const folha of folhas) {
+    const data = normalizarDataChaveAnaliseFolha_(folha.data);
+    if (!emPeriodo(data) || folhasVistas.has(folha.id)) continue;
+    folhasVistas.add(folha.id);
+    for (const integrante of normalizarItensAnaliseFolha_(folha.musicos)) {
+      const valor = valorIntegranteAnaliseFolha_(integrante);
+      if (!Number.isFinite(valor) || valor <= 0) continue;
+      adicionar('Integrante', integrante.id, integrante.nome, 'Apurado na folha', {
+        data, valor:centavos(valor) / 100, id:folha.id, descricao:folha.nomeEvento || folha.idEvento,
+        detalhes:integrante.funcao ? [String(integrante.funcao)] : [], comprovante:''
+      });
+    }
+  }
+
+  return Array.from(pessoas.values()).map(pessoa => {
+    let ganhos = 0;
+    for (const grupo of pessoa.grupos) {
+      if (['Comissões pagas', 'Despesas da banda'].includes(grupo.titulo)) ganhos += grupo.total;
+      grupo.total /= 100;
+      grupo.itens.sort((a,b) => b.data.localeCompare(a.data) || a.id.localeCompare(b.id));
+    }
+    if (pessoa.perfil === 'Vendedor' && pessoa.grupos.some(g => g.titulo !== 'Líquido dos fechamentos')) {
+      pessoa.ganhos = ganhos / 100;
+    }
+    pessoa.revisao = Utilities.base64Encode(Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256,
+      JSON.stringify([periodo, pessoa]), Utilities.Charset.UTF_8));
+    return pessoa;
+  }).sort((a,b) => a.nome.localeCompare(b.nome, 'pt-BR') || a.chave.localeCompare(b.chave));
+}
+
+function detalhesFechamentoPessoa_(linha, f) {
+  const detalhes = [];
+  for (const [campo, rotulo] of [['TOTAL_COMISSAO','Comissões'], ['AJUSTE_CREDITO','Créditos'], ['AJUSTE_DEBITO','Descontos']]) {
+    const valor = normalizarNumeroEntrada_(linha[f(campo)], {allowNegative:true});
+    if (valor) detalhes.push(rotulo + ' · ' + formatarMoedaRelatorio_(valor));
+  }
+  let snapshot;
+  try { snapshot = JSON.parse(String(linha[f('SNAPSHOT_FECHAMENTO')] || '{}')); } catch (_) { return detalhes; }
+  if (!Array.isArray(snapshot?.ajustesDetalhados)) return detalhes;
+  for (const ajuste of snapshot.ajustesDetalhados) {
+    if (ajuste?.tipo !== 'DEBITO' || !ajuste.descricao || !Number.isFinite(Number(ajuste.valor))) continue;
+    detalhes.push(String(ajuste.descricao) + ' · ' + formatarMoedaRelatorio_(ajuste.valor));
+  }
+  return detalhes;
+}
+
+function gerarPdfHistoricoPessoa_(pessoa, periodo) {
+  const texto = escaparAtributoRelatorio_;
+  const moeda = formatarMoedaRelatorio_;
+  const data = iso => iso.split('-').reverse().join('/');
+  const referencia = periodo.base === 'evento' ? 'Data do evento' : 'Data do pagamento';
+  const secoes = pessoa.grupos.map(grupo => {
+    const nota = grupo.titulo === 'Apurado na folha'
+      ? 'Valores por data do evento. A folha não confirma o pagamento individual.'
+      : grupo.titulo === 'Líquido dos fechamentos'
+        ? 'Conferência após créditos e descontos. Este valor não é somado aos ganhos.' : '';
+    const linhas = grupo.itens.map(item => `<tr>
+      <td>${data(item.data)}</td>
+      <td>${texto(item.descricao)}<div>${item.detalhes.map(texto).join(' · ')}</div></td>
+      <td class="valor">${moeda(item.valor)}</td>
+    </tr>`).join('');
+    return `<h2>${texto(grupo.titulo)} · ${moeda(grupo.total)}</h2>
+      <p>${nota}</p><table>${linhas}</table>`;
+  }).join('');
+  const html = `<!doctype html><html lang="pt-BR"><head><meta charset="utf-8">
+    <style>
+      @page { size:A4; margin:18mm }
+      body { font:11pt Arial,sans-serif; color:#1b3453; overflow-wrap:break-word }
+      h1 { font-size:20pt; margin:10pt 0 5pt }
+      h2 { font-size:13pt; margin:20pt 0 6pt; page-break-after:avoid }
+      p, td div { font-size:9pt; color:#52667f; margin:4pt 0 }
+      table { width:100%; border-collapse:collapse; font-size:10pt }
+      tr { page-break-inside:avoid }
+      td { border-top:1px solid #dce5ef; padding:8pt 4pt; vertical-align:top }
+      td:first-child, .valor { white-space:nowrap }
+      .valor { text-align:right; font-weight:bold }
+      .total { background:#eaf3fc; padding:12pt; font-size:14pt; margin-top:18pt }
+    </style></head><body>
+    <strong>FA Produções · Relatório individual</strong>
+    <h1>${texto(pessoa.nome)}</h1>
+    <p>${texto(pessoa.perfil)} · ${data(periodo.inicio)} a ${data(periodo.fim)} · ${referencia}</p>
+    ${!pessoa.id ? '<p>Identificação pelo nome informado nos lançamentos.</p>' : ''}
+    ${pessoa.ganhos != null ? `<div class="total">Total de ganhos · <b>${moeda(pessoa.ganhos)}</b></div>` : ''}
+    ${secoes}
+    </body></html>`;
+  const pdf = Utilities.newBlob(html, 'text/html', 'relatorio.html').getAs('application/pdf');
+  return Utilities.base64Encode(pdf.getBytes());
+}
