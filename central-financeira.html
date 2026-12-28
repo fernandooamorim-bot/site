@@ -26,7 +26,7 @@
   <script src="auth.js?v=perfil-administrador-1"></script>
   <script src="status-formatters.js"></script>
   <script src="bv-pagamento.js?v=4"></script>
-  <script src="central-resumo.js?v=1"></script>
+  <script src="central-resumo.js?v=2"></script>
   <script src="fiscalizacao-consulta.js?v=6"></script>
   <link rel="stylesheet" href="bv-pagamento.css?v=2">
 
@@ -1483,7 +1483,7 @@
 <link rel="stylesheet" href="despesas-banda.css?v=5">
 <script src="despesas-banda.js?v=5" defer></script>
   <link rel="stylesheet" href="central-fiscalizacao.css?v=10">
-  <link rel="stylesheet" href="central-resumo.css?v=1">
+  <link rel="stylesheet" href="central-resumo.css?v=2">
 </head>
 <body>
   <dialog id="acoesFiscal" aria-labelledby="tituloAcoesFiscal"></dialog>
@@ -4411,7 +4411,10 @@ async function selectEvento(ev){
   const valorNF = Number(fin.valorNF || 0);
   const statusNF = String(fin.statusNF || 'N/A');
   const folhaValor = Number(fin.folhaCustoValor || 0);
-  const valorComissaoPagaTotal = Number(fin.valorComissaoPagaMov || fin.valorComissaoPagaEspelho || 0);
+  const detalharComissao = mode === 'recebimento' && ehProprietario_() && fin.valorComissaoGerada != null;
+  const valorComissaoPagaTotal = Number(detalharComissao
+    ? (fin.valorComissaoPagaMov ?? fin.valorComissaoPagaEspelho ?? 0)
+    : (fin.valorComissaoPagaMov || fin.valorComissaoPagaEspelho || 0));
   const valorComissaoEsperadaTotal = Number(fin.valorComissaoCalculado || 0);
   const statusComissaoResumo = valorComissaoEsperadaTotal <= 0
     ? 'NA'
@@ -4446,7 +4449,11 @@ async function selectEvento(ev){
     {nome:'NF', valor:fin.temNF ? moeda(valorNF) : '', estado:nfBadgeHtml},
     {nome:'Folha de custo', valor:moeda(folhaValor), estado:folhaBadgeHtml},
     {nome:'Comissão', valor:moeda(valorComissaoPagaTotal) + ' paga', estado:comissaoBadgeHtml,
-      detalhe:`<span class="rf-subline">Prevista · ${moeda(valorComissaoEsperadaTotal)}</span>`}
+      detalhe:`<span class="rf-subline">Prevista · ${moeda(valorComissaoEsperadaTotal)}</span>`,
+      comissao: detalharComissao && valorComissaoEsperadaTotal > 0 ? {
+        prevista: valorComissaoEsperadaTotal, paga: valorComissaoPagaTotal,
+        gerada: Number(fin.valorComissaoGerada), cancelado: eventoSelecionadoCancelado
+      } : null}
   ]);
   const avisos = [
     ...alertas.map(a => labelAlerta_(a)), ...divergencias.map(d => labelDivergencia_(d))

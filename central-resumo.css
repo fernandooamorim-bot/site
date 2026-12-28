@@ -128,6 +128,22 @@
 .rf-preview-line strong.cf-invalido { color: #a7192a }
 .rf-subline { color: #53677f; font-weight: 500; font-size: 12px; margin-top: 3px }
 .rf-saida-row > span:first-child { flex: 1 1 135px }
+.rf-saida-row.rf-comissao > span:first-child { flex: 1 1 auto; font-weight: 600 }
+.rf-comissao-valores {
+  flex: 1 0 100%;
+  display: grid;
+  grid-template-columns: minmax(0,1fr) auto;
+  gap: 4px 10px;
+  margin: 0;
+  color: #53677f;
+  font-size: 12px;
+}
+.rf-comissao-valores dd {
+  margin: 0;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+.rf-comissao-pendente { color: #183858; font-weight: 700; font-size: 13px }
 .rf-status-badge {
   font-size: 11px;
   font-weight: 650;

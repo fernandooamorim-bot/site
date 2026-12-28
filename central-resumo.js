@@ -29,12 +29,30 @@ window.CentralResumo = (() => {
     </div>${acima}`;
   }
 
+  function comissaoRecebimento({prevista, paga, gerada, cancelado}, estado) {
+    const centavos = valor => Math.round(valor * 100);
+    const aPagar = Math.max(0, centavos(gerada) - centavos(paga));
+    const aGerar = Math.max(0, centavos(prevista) - centavos(gerada));
+    return `<div class="rf-saida-row rf-comissao">
+      <span>Comissão</span>${estado}
+      <dl class="rf-comissao-valores">
+        <dt>Prevista</dt><dd>${moeda(prevista)}</dd>
+        <dt>Paga</dt><dd>${moeda(paga)}</dd>
+        <dt class="rf-comissao-pendente">A pagar</dt><dd class="rf-comissao-pendente">${moeda(aPagar / 100)}</dd>
+        ${!cancelado && aGerar > 0 ? `<dt>A gerar</dt><dd>${moeda(aGerar / 100)}</dd>` : ''}
+      </dl>
+    </div>`;
+  }
+
   function saidas(linhas) {
     return `<section class="rf-card">
       <div class="rf-title">${icone('arrow-up-right')}Saídas do evento</div>
-      ${linhas.map(({nome,valor,estado,detalhe})=>`<div class="rf-saida-row">
-        <span>${nome}${valor ? ' · ' + valor : ''}${detalhe || ''}</span>${estado}
-      </div>`).join('')}
+      ${linhas.map(({nome,valor,estado,detalhe,comissao}) => {
+        if (comissao) return comissaoRecebimento(comissao, estado);
+        return `<div class="rf-saida-row">
+          <span>${nome}${valor ? ' · ' + valor : ''}${detalhe || ''}</span>${estado}
+        </div>`;
+      }).join('')}
     </section>`;
   }
 

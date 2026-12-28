@@ -5,7 +5,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 const window = {addEventListener(){}};
 const contexto = vm.createContext({window});
-for (const f of ['historico-financeiro','saidas-mensais','bv-pagamento','fiscalizacao-consulta']) {
+for (const f of ['historico-financeiro','saidas-mensais','bv-pagamento','fiscalizacao-consulta','central-resumo']) {
   vm.runInContext(fs.readFileSync(path.join(__dirname,'..',f+'.js'),'utf8'),contexto);
 }
 
@@ -140,4 +140,19 @@ test('identifica colisões de título e data pelo contratante ou pelo ID', () =>
   assert.equal(f.identificadores([ev,{...outro,dataEvento:'2027-01-02'}],String).size,0);
   assert.equal(f.identificadores([ev,outro],String).get('E2'),'Segundo');
   assert.equal(f.identificadores([ev,{...outro,nomeContratante:'Primeiro'}],String).get('E2'),'E2');
+});
+
+test('o resumo separa a comissão já gerada e pendente da parcela futura', () => {
+  const resumo = window.CentralResumo;
+  const render = comissao => resumo.saidas([{nome:'Comissão', estado:'PARCIAL', comissao}]);
+  const dados = {prevista:1250, paga:0, gerada:1071.43};
+  const parcial = render(dados);
+  assert.match(parcial, /A pagar<\/dt><dd[^>]*>R\$\s1\.071,43/);
+  assert.match(parcial, /A gerar<\/dt><dd>R\$\s178,57/);
+  assert.match(render({...dados, paga:500}), /A pagar<\/dt><dd[^>]*>R\$\s571,43/);
+  assert.doesNotMatch(render({...dados, cancelado:true}), /A gerar/);
+  const quitada = render({...dados, paga:1250, gerada:1250});
+  assert.match(quitada, /A pagar<\/dt><dd[^>]*>R\$\s0,00/);
+  assert.doesNotMatch(quitada, /A gerar/);
+  assert.doesNotMatch(render(null), /A pagar|A gerar/);
 });
