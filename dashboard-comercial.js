@@ -67,14 +67,46 @@
     }).join('');
   }
 
+  function itemPagamento(item, mes) {
+    const data = String(item.dia).padStart(2, '0') + '/' + String(mes).padStart(2, '0');
+    return `<div class="pagamento-item">
+      <time>${data}</time><span></span><strong>${money(item.valor)}</strong>
+    </div>`;
+  }
+
+  function preencherDescricoes(box, itens) {
+    // As descrições da planilha entram como texto, inclusive quando contêm HTML.
+    const labels = box.querySelectorAll('.pagamento-item time + span');
+    itens.forEach((item, i) => { labels[i].textContent = item.descricao; });
+  }
+
+  function renderLiquido(ano, pagamentos) {
+    const {liquidoFechamentos, avulsos, totalLiquido, meses} = pagamentos;
+    // A tela pode receber a resposta anterior durante a atualização do servidor.
+    if (totalLiquido == null) {
+      text('liquidoFechamentos', 'Líquido dos fechamentos de ' + ano + ' · ' + money(liquidoFechamentos));
+      text('composicaoLiquida', '');
+      return;
+    }
+    text('liquidoFechamentos', 'Pagamentos líquidos registrados em ' + ano + ' · ' + money(totalLiquido));
+    const itens = meses.flatMap(m => m.itens.filter(item => item.avulso).map(item => ({...item, mes: m.mes})));
+    const box = el('composicaoLiquida');
+    box.innerHTML = `
+      <div class="liquido-linha"><span>Fechamentos confirmados</span><strong>${money(liquidoFechamentos)}</strong></div>
+      <div class="liquido-linha"><span>Pagamentos avulsos</span><strong>${money(avulsos)}</strong></div>
+      ${itens.map(item => itemPagamento(item, item.mes)).join('')}
+      <div class="liquido-linha liquido-total"><span>Total líquido registrado</span><strong>${money(totalLiquido)}</strong></div>`;
+    preencherDescricoes(box, itens);
+  }
+
   function renderPagamentos(data, month) {
     const pagamentos = data.vendedorVinculado && data.pagamentos;
     el('cardPagamentosVendedor').classList.toggle('hidden', !pagamentos);
     if (!pagamentos) {
-      for (const id of ['resumoPagamentos', 'avisoPagamentos', 'pagamentosMensais', 'liquidoFechamentos']) text(id, '');
+      for (const id of ['resumoPagamentos', 'avisoPagamentos', 'pagamentosMensais', 'liquidoFechamentos', 'composicaoLiquida']) text(id, '');
       return;
     }
-    const {totais, meses, mesesEncerrados, mediaMensal, liquidoFechamentos, conferir} = pagamentos;
+    const {totais, meses, mesesEncerrados, mediaMensal, conferir} = pagamentos;
     const mediaAnual = mesesEncerrados === 12
       ? `<div class="media-ganhos">Média mensal do ano · ${money(mediaMensal)} · 12 meses</div>`
       : '';
@@ -89,7 +121,7 @@
         ${i === 0 ? mediaAnual : ''}
       </div>`
     ).join('');
-    text('liquidoFechamentos', 'Líquido dos fechamentos de ' + data.ano + ' · ' + money(liquidoFechamentos));
+    renderLiquido(data.ano, pagamentos);
     text('avisoPagamentos', conferir ? 'Há lançamentos que precisam de conferência. Consulte o proprietário.' : '');
     const box = el('pagamentosMensais');
     const filtro = meses.filter(m => !month || m.mes === month);
@@ -99,15 +131,9 @@
         <div class="pagamento-item">
           <span>Comissões pagas dos eventos</span><strong>${money(m.comissoes)}</strong>
         </div>
-        ${m.itens.map(item => `
-          <div class="pagamento-item">
-            <time>${String(item.dia).padStart(2,'0')}/${String(m.mes).padStart(2,'0')}</time>
-            <span></span><strong>${money(item.valor)}</strong>
-          </div>`).join('')}
+        ${m.itens.map(item => itemPagamento(item, m.mes)).join('')}
       </details>`).join('');
-    // Descrições vêm da planilha e entram como texto, inclusive quando contêm HTML.
-    const labels = box.querySelectorAll('.pagamento-item time + span');
-    filtro.flatMap(m => m.itens).forEach((item, i) => { labels[i].textContent = item.descricao; });
+    preencherDescricoes(box, filtro.flatMap(m => m.itens));
     if (month) el('detalhesPagamentos').open = true;
   }
 

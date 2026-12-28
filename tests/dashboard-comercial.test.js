@@ -19,9 +19,9 @@ test('três gráficos anuais, seleção mensal e cartões de comissão por vínc
     ano: 2026, vendedorVinculado: true,
     pagamentos: {
       totais: {total: 11300, comissoes: 800, adicionais: 10500},
-      meses: [{mes: 1, total: 10000, comissoes: 0, itens: [{dia: 1, descricao: 'Bônus', valor: 10000}]},
-        {mes: 2, total: 1300, comissoes: 800, itens: [{dia: 7, descricao: '<img src=x>', valor: 500}]}],
-      mesesEncerrados: 2, mediaMensal: 5650, liquidoFechamentos: 750
+      meses: [{mes: 1, total: 10000, comissoes: 0, itens: [{dia: 1, descricao: 'Bônus', valor: 10000, avulso: false}]},
+        {mes: 2, total: 1300, comissoes: 800, itens: [{dia: 7, descricao: '<img src=x>', valor: 500, avulso: true}]}],
+      mesesEncerrados: 2, mediaMensal: 5650, liquidoFechamentos: 750, avulsos: 500, totalLiquido: 1250
     },
     comparativo: [{ano: 2025}, {ano: 2026}, {ano: 2027}],
     resumo: {financeiro: {contrato: 12000, recebido: 11300, pendente: 700}, eventos: {total: 12}},
@@ -39,7 +39,14 @@ test('três gráficos anuais, seleção mensal e cartões de comissão por vínc
   assert.equal(el('cardAuditoriaComercial').hidden, false);
   assert.equal(el('cardPagamentosVendedor').hidden, false);
   assert.match(el('resumoPagamentos').innerHTML, /11.300,00/);
-  assert.match(el('liquidoFechamentos').textContent, /750,00/);
+  assert.match(el('liquidoFechamentos').textContent, /Pagamentos líquidos registrados em 2026.*1.250,00/);
+  const composicao = el('composicaoLiquida');
+  assert.match(composicao.innerHTML, /Fechamentos confirmados.*750,00/);
+  assert.match(composicao.innerHTML, /Pagamentos avulsos.*500,00/);
+  assert.match(composicao.innerHTML, /Total líquido registrado.*1.250,00/);
+  assert.match(composicao.innerHTML, /07\/02/);
+  assert.doesNotMatch(composicao.innerHTML, /01\/01|<img/);
+  assert.equal(composicao.labels[0].textContent, '<img src=x>');
   assert.match(el('resumoPagamentos').innerHTML, /Total de ganhos em 2026/);
   assert.doesNotMatch(el('resumoPagamentos').innerHTML, /Média|media-ganhos/);
   assert.match(el('pagamentosMensais').innerHTML, /Comissões pagas dos eventos.*800,00/);
@@ -62,6 +69,7 @@ test('três gráficos anuais, seleção mensal e cartões de comissão por vínc
   assert.equal(el('cardAuditoriaComercial').hidden, true);
   assert.equal(el('cardPagamentosVendedor').hidden, true);
   assert.equal(el('resumoPagamentos').textContent, '');
+  assert.equal(el('composicaoLiquida').textContent, '');
   assert.equal(el('kpiResultadoCard').hidden, true);
   assert.match(el('kContrato').textContent, /12.000,00/);
   assert.equal(el('comparativoComercial').innerHTML.match(/meta-item/g).length, 3);

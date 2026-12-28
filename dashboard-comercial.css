@@ -26,7 +26,11 @@
 #avisoPagamentos:not(:empty) { margin-top: 10px; line-height: 1.45; }
 #detalhesPagamentos { margin-top: 12px; }
 #conferenciaFechamentos { border-top: 1px solid var(--line); margin-top: 14px; padding-top: 12px; }
-#conferenciaFechamentos summary { color: var(--muted); font-size: 13px; cursor: pointer; }
+#conferenciaFechamentos summary { color: var(--navy-2); font-size: 13px; font-weight: 700; cursor: pointer; }
+#composicaoLiquida { margin-top: 10px; }
+.liquido-linha { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 10px 4px; font-size: 13px; }
+.liquido-linha strong { white-space: nowrap; }
+.liquido-total { border-top: 1px solid var(--line); font-weight: 700; }
 #conferenciaFechamentos p { margin-top: 8px; line-height: 1.5; }
 #detalhesPagamentos > summary { font-size: 13px; font-weight: 700; color: var(--navy-2); cursor: pointer; }
 .pagamento-mes { border-top: 1px solid var(--line); margin-top: 8px; }
