@@ -550,8 +550,8 @@
   <script src="header-profile.js?v=20260728c" defer></script>
   <link rel="stylesheet" href="dashboard-saidas.css?v=gestao5">
   <script src="dashboard-saidas.js?v=gestao5" defer></script>
-  <script src="dashboard-comercial.js?v=1" defer></script>
-  <link rel="stylesheet" href="dashboard-comercial.css?v=1">
+  <script src="dashboard-comercial.js?v=4" defer></script>
+  <link rel="stylesheet" href="dashboard-comercial.css?v=4">
   <script src="saidas-mensais.js?v=1" defer></script>
 </head>
 <body>
@@ -877,6 +877,21 @@
         </div>
       </div>
 
+      <section class="card hidden" id="cardPagamentosVendedor" style="grid-column:1/-1">
+        <h2><i data-lucide="wallet"></i>Meus ganhos</h2>
+        <div class="sub">Comissões pagas por mês do evento. Bônus, ajudas de custo e outros adicionais por mês do pagamento.</div>
+        <div class="meta-grid" id="resumoPagamentos" aria-live="polite"></div>
+        <p class="sub" id="avisoPagamentos"></p>
+        <details id="detalhesPagamentos">
+          <summary>Ver ganhos por mês</summary>
+          <div id="pagamentosMensais"></div>
+        </details>
+        <details id="conferenciaFechamentos">
+          <summary id="liquidoFechamentos"></summary>
+          <p class="sub">Valor dos fechamentos confirmados no ano, com os créditos e descontos já aplicados. As parcelas de empréstimos reduzem o pagamento do fechamento, mas não os ganhos.</p>
+        </details>
+      </section>
+
       <div class="section-label" id="tituloAcoes">Ações e riscos</div>
       <div class="card" id="cardProximos30" style="grid-column:1/-1">
         <h2><i data-lucide="calendar-clock"></i><span class="title-tip">Próximos 30 dias <span class="info-dot tiny aud-tip" data-tip="Eventos próximos com impacto financeiro, para antecipar recebimentos, pendências e ações antes da execução.">i</span></span></h2>
@@ -1011,6 +1026,7 @@
         'insightsBlock',
         'visaoComercialMensal',
         'painelComparativoComercial',
+        'cardPagamentosVendedor',
         'cardVisaoMesEvento',
         'cardResultadoMensal',
         'cardFunil',
@@ -1975,6 +1991,7 @@
       show('cardRiscos', !comercial);
       show('cardFunil', !comercial);
       show('cardAuditoriaComercial', comercial && dashboardData?.vendedorVinculado === true);
+      show('cardPagamentosVendedor', comercial && !!dashboardData?.pagamentos);
       show('gestaoBanda', proprietario);
       show('navHistoricoFinanceiro', proprietario);
       show('cardTicketMedio', proprietario);
@@ -2221,6 +2238,7 @@
           'kpisBlock',
           'visaoComercialMensal',
           'painelComparativoComercial',
+          'cardPagamentosVendedor',
           'cardVisaoMesEvento',
           'cardResultadoMensal',
           'cardFunil',

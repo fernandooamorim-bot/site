@@ -6,7 +6,8 @@ const vm = require('node:vm');
 test('três gráficos anuais, seleção mensal e cartões de comissão por vínculo', () => {
   const nodes = {};
   const el = id => nodes[id] ??= {
-    dataset: {}, parentElement: {querySelector: () => ({dataset: {}})},
+    dataset: {}, labels: [{}, {}, {}], querySelectorAll() { return this.labels; },
+    parentElement: {querySelector: () => ({dataset: {}})},
     classList: {toggle: (key, active) => { nodes[id][key] = active; }}
   };
   const ctx = vm.createContext({window: {}, document: {getElementById: el}});
@@ -15,7 +16,14 @@ test('três gráficos anuais, seleção mensal e cartões de comissão por vínc
     mes: i + 1, valor: 1000, pendente: i === 1 ? 700 : 0, eventos: 1
   }));
   const dados = {
-    vendedorVinculado: true, comparativo: [{ano: 2025}, {ano: 2026}, {ano: 2027}],
+    ano: 2026, vendedorVinculado: true,
+    pagamentos: {
+      totais: {total: 11300, comissoes: 800, adicionais: 10500},
+      meses: [{mes: 1, total: 10000, comissoes: 0, itens: [{dia: 1, descricao: 'Bônus', valor: 10000}]},
+        {mes: 2, total: 1300, comissoes: 800, itens: [{dia: 7, descricao: '<img src=x>', valor: 500}]}],
+      mesesComGanhos: 2, mediaMensal: 5650, liquidoFechamentos: 750
+    },
+    comparativo: [{ano: 2025}, {ano: 2026}, {ano: 2027}],
     resumo: {financeiro: {contrato: 12000, recebido: 11300, pendente: 700}, eventos: {total: 12}},
     visaoMensal: {contratado, recebidoHibrido: [{mes: 2, valor: 300}],
       comissaoGeradaEvento: [{mes: 2, valor: 30}], comissaoPagaEvento: [{mes: 2, valor: 10}],
@@ -29,8 +37,25 @@ test('três gráficos anuais, seleção mensal e cartões de comissão por vínc
   assert.match(el('kPendente').textContent, /700,00/);
   assert.match(el('kRiscos').textContent, /20,00/);
   assert.equal(el('cardAuditoriaComercial').hidden, false);
+  assert.equal(el('cardPagamentosVendedor').hidden, false);
+  assert.match(el('resumoPagamentos').innerHTML, /11.300,00/);
+  assert.match(el('liquidoFechamentos').textContent, /750,00/);
+  assert.match(el('resumoPagamentos').innerHTML, /Total de ganhos em 2026/);
+  assert.match(el('resumoPagamentos').innerHTML, /Média mensal.*5.650,00.*2 meses com ganhos/);
+  assert.match(el('pagamentosMensais').innerHTML, /Comissões pagas dos eventos.*800,00/);
+  assert.match(el('pagamentosMensais').innerHTML, /fevereiro.*1.300,00/);
+  assert.doesNotMatch(el('pagamentosMensais').innerHTML, /janeiro|<img/);
+  assert.equal(el('pagamentosMensais').labels[0].textContent, '<img src=x>');
+  assert.equal(el('detalhesPagamentos').open, true);
+  ctx.window.DashboardComercial.render(dados, 0);
+  assert.match(el('pagamentosMensais').innerHTML, /janeiro.*10.000,00/);
+  assert.match(el('resumoPagamentos').innerHTML, /Média mensal.*5.650,00.*2 meses com ganhos/);
+  ctx.window.DashboardComercial.render({...dados, pagamentos: {...dados.pagamentos, mesesComGanhos: 0}}, 0);
+  assert.match(el('resumoPagamentos').innerHTML, /Sem ganhos no ano/);
   ctx.window.DashboardComercial.render({...dados, vendedorVinculado: false}, 0);
   assert.equal(el('cardAuditoriaComercial').hidden, true);
+  assert.equal(el('cardPagamentosVendedor').hidden, true);
+  assert.equal(el('resumoPagamentos').textContent, '');
   assert.equal(el('kpiResultadoCard').hidden, true);
   assert.match(el('kContrato').textContent, /12.000,00/);
   assert.equal(el('comparativoComercial').innerHTML.match(/meta-item/g).length, 3);
