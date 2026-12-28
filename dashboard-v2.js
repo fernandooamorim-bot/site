@@ -2,7 +2,7 @@
   'use strict';
 
   const MONTHS = ['Jan', 'Fev', 'Mar', 'Abr', 'Mai', 'Jun', 'Jul', 'Ago', 'Set', 'Out', 'Nov', 'Dez'];
-  const CACHE_PREFIX = 'dashboard:v2beta:3';
+  const CACHE_PREFIX = 'dashboard:v2beta:4';
   const CACHE_TTL_MS = 5 * 60 * 1000;
   const state = { data: null, month: 0, eventLimit: 12, user: null, loading: false };
 
@@ -329,6 +329,8 @@
     renderAdvanced();
     renderEvents(view);
     window.DashboardV2Intelligence?.render(state.data, { month: state.month });
+    const perfil = normalize(state.user?.perfil || state.user?.PERFIL);
+    if (perfil === 'proprietario') window.SaidasAgenda?.configurar(state.data, $('yearFilter').value, state.month);
   }
 
   async function loadDashboard(force = false) {

@@ -1,0 +1,415 @@
+/* Central Financeira e cartões da Fiscalização */
+#seletorModulo { display: none }
+#form input[type="date"] {
+  box-sizing: border-box;
+  min-width: 0;
+  max-width: 100%;
+}
+#form input[type="date"]::-webkit-date-and-time-value {
+  min-width: 0;
+  margin: 0;
+}
+.intent {
+  flex-wrap: wrap;
+  overflow: visible;
+  gap: 4px;
+  margin-bottom: 10px;
+}
+.intent button {
+  flex: 1 1 auto;
+  min-width: 0;
+  min-height: 44px;
+  font-size: 13px;
+  padding: 10px 8px;
+  gap: 6px;
+}
+.intent button + button::before { display: none }
+.intent button .mode-icon,
+.cf-titulo svg,
+.fiscal-toolbar svg,
+.fiscal-actions svg,
+.fiscal-tag svg {
+  flex: none;
+  width: 17px;
+  height: 17px;
+}
+.cf-titulo { display: flex; align-items: center; gap: 8px }
+.cf-titulo svg { width: 20px; height: 20px; color: var(--navy-500) }
+#form .cf-titulo { margin-bottom: 16px }
+.intent-meta { margin-bottom: 14px }
+.fiscal-toolbar {
+  grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr);
+  align-items: center;
+}
+.fiscal-busca { position: relative }
+.fiscal-busca svg {
+  position: absolute;
+  left: 12px;
+  top: 50%;
+  transform: translateY(-50%);
+  color: var(--gray-500);
+  pointer-events: none;
+}
+.fiscal-busca input { padding-left: 37px }
+.fiscal-toolbar input, .fiscal-toolbar select {
+  height: 44px;
+  border-radius: 9px;
+  background: #fff;
+}
+.fiscal-toolbar-actions { width: 100%; grid-template-columns: repeat(2, minmax(0, 1fr)) }
+.fiscal-toolbar-actions .btn, .fiscal-actions .btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  font-size: 13px;
+  min-height: 38px;
+  padding: 8px 6px;
+  box-shadow: none;
+  border-radius: 8px;
+}
+.fiscal-toolbar-actions .secondary, .fiscal-actions .btn.secondary {
+  background: #f4f7fb;
+  border: 1px solid #dbe3ef;
+  color: var(--navy-600);
+}
+.fiscal-toolbar-actions .secondary:hover,
+.fiscal-actions .btn.secondary:hover { background: #e7eef9 }
+.fiscal-card {
+  padding: 14px;
+  border-radius: 12px;
+  overflow-wrap: anywhere;
+  color: #1b2e48;
+}
+.fiscal-card.alerta { background: #fffdf6; border-color: #efd499 }
+.fiscal-card.erro { background: #fff8f8; border-color: #f6b7bb }
+.fiscal-top { align-items: flex-start; margin-bottom: 8px }
+.fiscal-top strong { font-size: 15px; line-height: 1.4 }
+.fiscal-id { font: inherit; font-size: 12px; color: #53677f; line-height: 1.55 }
+.fiscal-status {
+  flex: none;
+  white-space: nowrap;
+  font-size: 11px;
+  font-weight: 700;
+  border-radius: 6px;
+  padding: 3px 7px;
+  background: #eef2f7;
+  color: #44566c;
+}
+.fiscal-top .fiscal-status strong { font-size: inherit }
+.alerta .fiscal-status { background: #fcebc8; color: #804b08 }
+.erro .fiscal-status { background: #ffe2e4; color: #a51a28 }
+.fiscal-valores {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 16px;
+  color: #52667f;
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+}
+.fiscal-valores b { color: #203853; font-weight: 650; white-space: nowrap }
+.fiscal-tags { margin-top: 8px }
+.fiscal-tags:not(:has(.fiscal-tag)) { display: none }
+.fiscal-tag {
+  gap: 5px;
+  line-height: 1.45;
+  font-size: 12px;
+  font-weight: 600;
+  padding: 4px 9px;
+  border-radius: 8px;
+}
+.fiscal-tag svg { width: 15px; height: 15px }
+.fiscal-tag.bv-liberado { background: #eaf7f1; color: #106345; border-color: #bfe1d2 }
+.fiscal-tag.bv-bloqueado {
+  background: #fff0f1;
+  color: #a7192a;
+  border-color: #f1abb4;
+  font-weight: 750;
+  order: -1;
+}
+
+.fiscal-actions .fiscal-bv-acao { background: #116647; color: #fff }
+.fiscal-actions .fiscal-bv-acao:hover { background: #0c5038 }
+.fiscal-resumo {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 10px;
+  padding-block: 8px;
+  font-size: 13px;
+}
+.fiscal-resumo strong { color: var(--navy-700); text-align: right }
+.fiscal-toolbar button:focus-visible, .fiscal-actions button:focus-visible,
+.intent button:focus-visible { outline: 3px solid #397ace; outline-offset: 2px }
+
+@media (min-width: 901px) {
+  body[data-mode="fiscalizacao"] .main { grid-template-columns: minmax(0, 1fr) 280px }
+  body[data-mode="fiscalizacao"] .side { width: 280px }
+}
+@media (max-width: 1050px) {
+  .intent button { flex: 1 1 22%; white-space: normal }
+}
+@media (max-width: 900px) {
+  .fiscal-actions .btn, .fiscal-toolbar-actions .btn { min-height: 44px }
+  .fiscal-toolbar { grid-template-columns: 1fr }
+}
+@media (max-width: 640px) {
+  .intent {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    margin-bottom: 14px;
+  }
+  .intent-meta { display: none }
+  .intent button { font-size: 12px; white-space: normal; padding: 8px 4px; gap: 4px }
+  #seletorModulo { display: inline-flex }
+  #seletorModulo .icone-modulo { display: flex }
+  #listaModulos {
+    width: 100%;
+    max-width: 100%;
+    max-height: 85dvh;
+    margin: auto 0 0;
+    padding: 12px 16px calc(16px + env(safe-area-inset-bottom));
+    border: 0;
+    border-radius: 20px 20px 0 0;
+    overscroll-behavior: contain;
+    color: var(--navy-600);
+  }
+  #listaModulos::backdrop { background: #10283f80 }
+  .cabecalho-modulos { display: flex; align-items: center; justify-content: space-between }
+  .cabecalho-modulos h2 { font-size: 16px; margin: 0 }
+  .cabecalho-modulos button { flex: 0 0 44px }
+  #listaModulos button[data-mode] {
+    width: 100%;
+    justify-content: flex-start;
+    padding: 12px;
+    gap: 10px;
+    font-size: 15px;
+    margin-top: 4px;
+  }
+  #form input[type="date"] { font-size: 16px; padding-inline: 10px }
+  body[data-mode="fiscalizacao"] .box { padding: 14px 12px }
+  .fiscal-top { flex-wrap: wrap }
+  .fiscal-top > div { flex: 1 1 150px; min-width: 0 }
+  .fiscal-card { padding: 11px }
+  .fiscal-top strong { font-size: 14px }
+  .fiscal-valores { gap: 4px 10px; font-size: 12px }
+  .fiscal-actions .btn { font-size: 12px; gap: 4px }
+}
+
+.fiscal-ordenacao, .fiscal-modo { display:flex; align-items:center; gap:8px }
+.fiscal-ordenacao { min-width:0 }
+.fiscal-ordenacao select { flex:1; min-width:0 }
+.fiscal-modo {
+  color:var(--navy-600);
+  padding:8px;
+  border:0;
+  background:transparent;
+  min-height:44px;
+  cursor:pointer;
+  font:600 13px var(--font);
+  border-radius:8px;
+}
+.fiscal-modo:hover, .fiscal-evento-link:hover { background:#edf4fb }
+.fiscal-toolbar-actions { grid-column:auto }
+.fiscal-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.fiscal-actions .btn { flex: 1 1 118px; min-height: 44px }
+.fiscal-actions .fiscal-mais { flex: 0 1 auto; padding-inline: 14px; margin-left: auto }
+.fiscal-actions .fiscal-mais:only-child { background: transparent; border-color: transparent }
+.fiscal-actions .btn.primary:not(.fiscal-bv-acao) { background: #21466f; color: white }
+.fiscal-actions .btn.primary:not(.fiscal-bv-acao):hover { background: #162f4d }
+.fiscal-actions .btn { width: auto; min-width:0; white-space:normal }
+.fiscal-tabela {
+  min-width: 0;
+  max-width: 100%;
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  border: 1px solid var(--gray-200);
+  border-radius: 12px;
+}
+.fiscal-tabela:focus-visible, .fiscal-evento-link:focus-visible {
+  outline: 3px solid #397ace;
+  outline-offset: -3px;
+}
+.fiscal-tabela.arrastando { cursor: grabbing; user-select: none }
+.fiscal-tabela .fiscal-linha td { overflow-wrap: anywhere }
+.fiscal-tabela td[colspan] .fiscal-card { max-width: 100%; }
+body[data-mode="fiscalizacao"] .main.fiscal-em-tabela :is(#form, .fiscal-lista) { min-width: 0 }
+body[data-mode="fiscalizacao"] .main.fiscal-em-tabela .fiscal-lista { grid-template-columns: minmax(0, 1fr) }
+.fiscal-tabela table { border-collapse:collapse; width:100%; min-width: 810px; font-size:12px; font-variant-numeric:tabular-nums }
+.fiscal-tabela th, .fiscal-tabela td { padding:10px; border-bottom:1px solid #e6eaf2; text-align:left }
+.fiscal-tabela th { background:#f5f8fc; color:#465872; font-weight:650 }
+.fiscal-tabela td:nth-child(n+4):nth-child(-n+6),
+.fiscal-tabela th:nth-child(n+4):nth-child(-n+6) { text-align:right; white-space:nowrap }
+.fiscal-tabela td:first-child { white-space:nowrap }
+.fiscal-tabela .espera { color:#a7192a; font-weight:700 }
+.fiscal-evento-link {
+  border:0; background:transparent; padding:6px; color:var(--navy-600);
+  text-align:left; font:650 13px/1.4 var(--font); cursor:pointer; border-radius:6px;
+}
+.fiscal-evento-link small { display:block; font-size:11px; color:#53677f; font-weight:500 }
+.fiscal-evento-link[aria-expanded=true] { background:#edf4fb }
+body[data-mode="fiscalizacao"] .main.fiscal-em-tabela { grid-template-columns:minmax(0,1fr) }
+body[data-mode="fiscalizacao"] .main.fiscal-em-tabela .side { position:static; width:100%; max-width:100% }
+@media(max-width:900px) {
+  .fiscal-ordenacao select { width:0 }
+  .fiscal-tabela table, .fiscal-tabela tbody { display: block; min-width: 0 }
+  .fiscal-tabela thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    clip-path: inset(50%);
+    overflow: hidden;
+  }
+  .fiscal-tabela .fiscal-linha {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    gap: 10px 12px;
+    padding: 14px;
+    border-bottom: 1px solid var(--gray-200);
+  }
+  .fiscal-tabela .fiscal-linha td, .fiscal-tabela td[colspan] {
+    display: block;
+    padding: 0;
+    border: 0;
+    text-align: left;
+    white-space: normal;
+    min-width: 0;
+    font-size: 13px;
+  }
+  .fiscal-tabela .fiscal-linha td:nth-child(-n+3),
+  .fiscal-tabela .fiscal-linha td:last-child { grid-column: 1 / -1 }
+  .fiscal-tabela .fiscal-linha td[data-label]::before {
+    content: attr(data-label);
+    display: block;
+    color: #53677f;
+    font-weight: 600;
+    font-size: 12px;
+    margin-bottom: 3px;
+  }
+  .fiscal-tabela .fiscal-evento-link {
+    width: 100%;
+    padding: 8px 0;
+    min-height: 44px;
+    font-size: 14px;
+    overflow-wrap: anywhere;
+  }
+  .fiscal-tabela tr:not([hidden]):not(.fiscal-linha) { display: block; padding: 10px }
+  .fiscal-tabela tr[hidden] { display: none }
+}
+@media(max-width:360px) {
+  .fiscal-tabela .fiscal-linha { grid-template-columns: minmax(0, 1fr) }
+}
+
+:is(#baixaBVFiscal, #acoesFiscal) {
+  width: min(460px, calc(100% - 28px));
+  max-height: 90dvh;
+  margin: auto;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  border: 0;
+  border-radius: 18px;
+  padding: clamp(16px, 4vw, 24px);
+  color: #193454;
+  background: white;
+  box-shadow: 0 16px 65px #0c244633;
+  overflow-wrap: anywhere;
+}
+:is(#baixaBVFiscal, #acoesFiscal)::backdrop { background: #0c244675 }
+:is(#baixaBVFiscal, #acoesFiscal) h2 { font-size: 19px; margin: 0 }
+#baixaBVFiscal .bv-evento { color: #52647c; margin: 8px 0 16px; font-size: 14px }
+#baixaBVFiscal .bv-valor { display: flex; align-items: center; justify-content: space-between; gap: 12px }
+#baixaBVFiscal .bv-valor strong { white-space: nowrap }
+#baixaBVFiscal .bv-detalhes { margin: 16px 0; font-size: 14px }
+#baixaBVFiscal summary { cursor: pointer; font-weight: 600; padding: 10px 0 }
+#baixaBVFiscal .proof-picker { margin: 8px 0 14px }
+#baixaBVFiscal textarea { width: 100%; resize: vertical; min-height: 68px }
+#baixaBVFiscal .bv-botoes { display: flex; flex-wrap: wrap; gap: 10px }
+#baixaBVFiscal .bv-botoes button { flex: 1 1 auto; min-height: 44px }
+#baixaBVFiscal .bv-botoes .primary { background: #116647; color: white }
+
+#acoesFiscal p { color: #52647c; margin: 8px 0 14px; font-size: 14px; line-height: 1.45 }
+#acoesFiscal .fiscal-opcoes { display: grid; gap: 8px }
+#acoesFiscal .btn {
+  margin: 0;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  border-radius: 10px;
+  box-shadow: none;
+  width: 100%;
+}
+#acoesFiscal .btn svg { width: 18px; height: 18px; flex-shrink: 0 }
+#acoesFiscal .fiscal-rodape {
+  display: flex;
+  gap: 8px;
+  position: sticky;
+  bottom: 0;
+  background: #fff;
+  padding-top: 12px;
+}
+#acoesFiscal .fiscal-fechar { background: transparent; color: #52647c }
+#acoesFiscal .fiscal-opcoes .btn { background: #f1f5fa; color: #21466f }
+#acoesFiscal .fiscal-opcoes .btn:hover { background: #e1ebf7 }
+#acoesFiscal .btn:focus-visible { outline: 3px solid #397ace; outline-offset: 2px }
+#baixaBVFiscal .bv-botoes {
+  position: sticky;
+  bottom: 0;
+  background: #fff;
+  padding-top: 12px;
+}
+#baixaBVFiscal .bv-botoes button { width: auto; margin: 0 }
+@media (min-width: 641px) {
+  #acoesFiscal[data-acao="mais"] {
+    position: fixed;
+    inset: auto;
+    margin: 0;
+    width: min(260px, calc(100vw - 24px));
+    padding: 12px;
+    border: 1px solid #dbe3ef;
+    border-radius: 14px;
+    box-shadow: 0 10px 36px #0c24462e;
+    z-index: 1100;
+  }
+  #acoesFiscal[data-acao="mais"] h2 { font-size: 15px }
+  #acoesFiscal[data-acao="mais"] p { font-size: 12px; margin: 5px 0 10px }
+  #acoesFiscal[data-acao="mais"] .fiscal-opcoes { gap: 2px }
+  #acoesFiscal[data-acao="mais"] .btn {
+    justify-content: flex-start;
+    padding: 8px 10px;
+    min-height: 38px;
+    background: transparent;
+    font-size: 13px;
+  }
+  #acoesFiscal[data-acao="mais"] .fiscal-rodape { display: none }
+  #acoesFiscal[data-acao="mais"] .btn:hover { background: #edf4fb; transform: none }
+}
+#acoesFiscal .fiscal-folha {
+  background: #f5f8fc;
+  border: 1px solid #dbe3ef;
+  padding: 14px;
+  border-radius: 12px;
+  margin-bottom: 6px;
+}
+#acoesFiscal .fiscal-folha details { line-height: 1.65; font-size: 14px !important }
+#acoesFiscal summary { cursor: pointer; font-weight: 600 }
+@media (max-width: 640px) {
+  :is(#acoesFiscal, #baixaBVFiscal) {
+    width: calc(100% - 20px);
+    max-height: 92dvh;
+    padding: 18px 16px calc(14px + env(safe-area-inset-bottom));
+  }
+  #acoesFiscal[data-acao="mais"] {
+    margin: auto 0 0;
+    width: 100%;
+    max-width: 100%;
+    border-radius: 20px 20px 0 0;
+    padding: 20px 18px calc(14px + env(safe-area-inset-bottom));
+  }
+  .fiscal-actions .fiscal-mais { flex: 1 1 108px; padding-inline: 6px }
+  #baixaBVFiscal textarea { font-size: 16px }
+}

@@ -1,7 +1,8 @@
 <!DOCTYPE html>
 <html>
 <head>
-  <script src="auth.js"></script>
+  <script src="duracoes-agenda.js?v=1"></script>
+<script src="auth.js"></script>
   <script>
   if (!window.Auth) {
     alert('Erro de autenticação. Volte ao menu.');
@@ -27,7 +28,7 @@
   <title>Cadastro de Evento • FA Produções</title>
 
   <!-- Lucide Icons -->
-  <script src="https://unpkg.com/lucide@latest/dist/umd/lucide.min.js" defer></script>
+  <script src="https://unpkg.com/lucide@1.39.0/dist/umd/lucide.min.js" defer></script>
   <!-- Google Fonts - Inter -->
   <link rel="preconnect" href="https://fonts.googleapis.com"/>
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin/>
@@ -639,36 +640,6 @@
     /* ============================================
        HYBRID FIELDS (input + button)
        ============================================ */
-    .hybrid-field {
-      position: relative;
-    }
-
-    .hybrid-field input, .hybrid-field select {
-      padding-right: 120px;
-    }
-
-    .add-new-btn {
-      position: absolute;
-      right: 5px;
-      top: 50%;
-      transform: translateY(-50%);
-      background: linear-gradient(135deg, var(--navy-600), var(--navy-700));
-      color: white;
-      border: none;
-      padding: 7px 14px;
-      border-radius: 6px;
-      cursor: pointer;
-      font-size: 12px;
-      font-weight: 600;
-      font-family: var(--font);
-      transition: background 0.2s, transform 0.2s;
-    }
-
-    .add-new-btn:hover {
-      background: var(--navy-500);
-      transform: translateY(-50%) scale(1.03);
-    }
-
     /* ============================================
        CHECKBOX GROUP
        ============================================ */
@@ -1080,15 +1051,6 @@
       textarea {
         min-height: 96px;
       }
-      #formEvento > .actions {
-        position: sticky;
-        bottom: calc(var(--nav-height) + 8px);
-        z-index: 55;
-        padding: 12px;
-        margin-top: 10px;
-        border: 1px solid var(--gray-200);
-        box-shadow: var(--shadow-md);
-      }
       .modal {
         align-items: flex-start;
         padding: max(14px, env(safe-area-inset-top)) 12px 12px;
@@ -1219,11 +1181,14 @@
   </style>
   <link rel="stylesheet" href="header-profile.css?v=20260728c"/>
   <script src="header-profile.js?v=20260728c" defer></script>
+  <link rel="stylesheet" href="evento-financeiro.css?v=6">
+  <script src="edicao-validacao.js?v=4"></script>
+  <script src="evento-financeiro.js?v=3"></script>
 </head>
 <body>
   <!-- Global Header -->
   <div class="global-header">
-    <a class="global-header-brand" onclick="window.location.href='index.html?menu=1'" title="Voltar ao Início">
+    <a class="global-header-brand" onclick="window.location.href='./index.html?menu=1'" title="Voltar ao Início">
       <div class="global-header-back">
         <i data-lucide="arrow-left"></i>
       </div>
@@ -1251,13 +1216,13 @@
   </div>
   <div class="container">
     <div class="header">
-      <h1>➕ Novo Registro</h1>
+      <h1><i data-lucide="plus" aria-hidden="true"></i> Novo Registro</h1>
       <p>Evento • Reunião • Bloqueio de Data</p>
     </div>
     <div id="alertContainer" class="alert-global-container"></div>
     
     <div class="form-container">
-      <form id="formEvento" onsubmit="return false;">
+      <form id="formEvento" novalidate onsubmit="salvarEvento(); return false;">
         <!-- SEÇÃO: TIPO DE REGISTRO -->
         <div class="form-section">
           <div class="section-title">
@@ -1417,36 +1382,36 @@
 
           <!-- CONTRATANTE -->
           <div class="form-group">
-            <label for="contratante" id="labelContratante">Contratante (opcional)</label>
+            <label for="contratanteNome" id="labelContratante">Contratante (opcional)</label>
             <div class="hybrid-field">
-              <input type="text" id="contratanteNome" placeholder="Digite o nome ou selecione">
+              <input type="text" id="contratanteNome" placeholder="Nome do contratante">
               <input type="hidden" id="idContratante">
-              <button type="button" id="btnNovoContratanteCadastro" class="add-new-btn" onclick="abrirModalContratante()">
-                ➕ Novo
+              <button type="button" id="btnNovoContratanteCadastro" class="add-new-btn" aria-label="Novo contratante" onclick="abrirModalContratante()">
+                <i data-lucide="plus" aria-hidden="true"></i> Novo
               </button>
             </div>
           </div>
           
           <!-- CERIMONIALISTA (só para eventos) -->
           <div id="campoCerimonialista" class="form-group">
-            <label for="cerimonialista">Cerimonialista (opcional)</label>
+            <label for="cerimonialistaNome">Cerimonialista (opcional)</label>
             <div class="hybrid-field">
-              <input type="text" id="cerimonialistaNome" placeholder="Digite o nome ou deixe em branco">
+              <input type="text" id="cerimonialistaNome" placeholder="Nome do cerimonialista">
               <input type="hidden" id="idCerimonialista">
-              <button type="button" class="add-new-btn" onclick="abrirModalCerimonialista()">
-                ➕ Novo
+              <button type="button" class="add-new-btn" aria-label="Novo cerimonialista" onclick="abrirModalCerimonialista()">
+                <i data-lucide="plus" aria-hidden="true"></i> Novo
               </button>
             </div>
           </div>
           
           <!-- LOCAL/ENDEREÇO -->
           <div class="form-group">
-            <label for="local" id="labelLocal">Local</label>
+            <label for="localNome" id="labelLocal">Local</label>
             <div class="hybrid-field">
-              <input type="text" id="localNome" placeholder="Digite o nome do local" >
+              <input type="text" id="localNome" placeholder="Nome do local" >
               <input type="hidden" id="idEndereco">
-              <button type="button" id="btnNovoLocalCadastro" class="add-new-btn" onclick="abrirModalEndereco()">
-                ➕ Novo
+              <button type="button" id="btnNovoLocalCadastro" class="add-new-btn" aria-label="Novo local" onclick="abrirModalEndereco()">
+                <i data-lucide="plus" aria-hidden="true"></i> Novo
               </button>
             </div>
           </div>
@@ -1490,29 +1455,25 @@
             </div>
           </div>
           
-          <!-- BV -->
           <div class="form-group">
-            <label for="parceiroBV">Parceiro BV (opcional)</label>
+            <label for="valorBV">Valor BV (R$)</label>
+            <input type="text" id="valorBV" inputmode="decimal" autocomplete="off" placeholder="0,00">
+          </div>
+          <div class="form-group">
+            <label for="idBV">Parceiro BV <span id="regraBV" hidden>Obrigatório</span></label>
             <div class="hybrid-field">
               <select id="idBV">
                 <option value="">Sem parceiro BV</option>
               </select>
-              <button type="button" class="add-new-btn" onclick="abrirModalParceiroBV()">
-                ➕ Novo
+              <button type="button" class="add-new-btn" aria-label="Novo parceiro BV" onclick="abrirModalParceiroBV()">
+                <i data-lucide="plus" aria-hidden="true"></i> Novo
               </button>
             </div>
           </div>
-          
-          <div class="form-group">
-            <label for="valorBV">Valor BV</label>
-            <input type="text" id="valorBV" inputmode="decimal" autocomplete="off" placeholder="0,00">
-          </div>
-          
-          <!-- NOTA FISCAL -->
-          <div class="checkbox-group">
+          <label for="temNF" class="nf-evento">
             <input type="checkbox" id="temNF">
-            <label for="temNF" style="margin: 0;" id="labelNF">Emitir Nota Fiscal (carregando...)</label>
-          </div>
+            <span id="labelNF">Emitir Nota Fiscal</span>
+          </label>
         </div>
         
         <!-- SEÇÃO: INFORMAÇÕES ADICIONAIS -->
@@ -1544,12 +1505,14 @@
         </div>
         
         <!-- AÇÕES -->
+        <div id="pendenciasEdicao" role="alert"></div>
+        <div id="erroSalvamento" role="alert"></div>
         <div class="actions">
           <button type="button" class="btn btn-secondary" onclick="window.location.href='index.html?menu=1'">
             Cancelar
           </button>
-          <button type="submit" class="btn btn-primary" onclick="salvarEvento()">
-            💾 Salvar
+          <button type="submit" class="btn btn-primary">
+            <i data-lucide="save" aria-hidden="true"></i> <span>Salvar</span>
           </button>
         </div>
       </form>
@@ -1580,7 +1543,7 @@
   <div id="modalContratante" class="modal">
     <div class="modal-content">
       <div class="modal-header">
-        <h3>➕ Novo Contratante</h3>
+        <h3><i data-lucide="plus" aria-hidden="true"></i> Novo Contratante</h3>
         <button class="close-modal" onclick="fecharModal('modalContratante')">×</button>
       </div>
       
@@ -1630,7 +1593,7 @@
           Cancelar
         </button>
         <button type="button" id="btnSalvarContratante" class="btn btn-primary" onclick="salvarContratante()">
-          💾 Salvar
+          <i data-lucide="save" aria-hidden="true"></i> <span>Salvar</span>
         </button>
       </div>
     </div>
@@ -1640,7 +1603,7 @@
   <div id="modalCerimonialista" class="modal">
     <div class="modal-content">
       <div class="modal-header">
-        <h3>➕ Novo Cerimonialista</h3>
+        <h3><i data-lucide="plus" aria-hidden="true"></i> Novo Cerimonialista</h3>
         <button class="close-modal" onclick="fecharModal('modalCerimonialista')">×</button>
       </div>
       
@@ -1666,7 +1629,7 @@
           Cancelar
         </button>
         <button type="button" id="btnSalvarCerimonialista" class="btn btn-primary" onclick="salvarCerimonialista()">
-          💾 Salvar
+          <i data-lucide="save" aria-hidden="true"></i> <span>Salvar</span>
         </button>
       </div>
     </div>
@@ -1676,7 +1639,7 @@
   <div id="modalEndereco" class="modal">
     <div class="modal-content">
       <div class="modal-header">
-        <h3>➕ Novo Local/Endereço</h3>
+        <h3><i data-lucide="plus" aria-hidden="true"></i> Novo Local/Endereço</h3>
         <button class="close-modal" onclick="fecharModal('modalEndereco')">×</button>
       </div>
       
@@ -1748,7 +1711,7 @@
           Cancelar
         </button>
         <button type="button" id="btnSalvarEndereco" class="btn btn-primary" onclick="salvarEndereco()">
-          💾 Salvar
+          <i data-lucide="save" aria-hidden="true"></i> <span>Salvar</span>
         </button>
       </div>
     </div>
@@ -1758,7 +1721,7 @@
   <div id="modalParceiroBV" class="modal">
     <div class="modal-content">
       <div class="modal-header">
-        <h3>➕ Novo Parceiro BV</h3>
+        <h3><i data-lucide="plus" aria-hidden="true"></i> Novo Parceiro BV</h3>
         <button class="close-modal" onclick="fecharModal('modalParceiroBV')">×</button>
       </div>
       
@@ -1788,7 +1751,7 @@
           Cancelar
         </button>
         <button type="button" id="btnSalvarParceiroBV" class="btn btn-primary" onclick="salvarParceiroBV()">
-          💾 Salvar
+          <i data-lucide="save" aria-hidden="true"></i> <span>Salvar</span>
         </button>
       </div>
     </div>
@@ -2103,6 +2066,7 @@ window.onload = function () {
     
     // Alternar tipo de registro
     function alterarTipoRegistro() {
+      EdicaoValidacao.limpar();
       const tipo = document.getElementById('tipoRegistro').value;
       const indicator = document.getElementById('tipoIndicator');
       sincronizarTipoRegistroChips(tipo);
@@ -2842,9 +2806,8 @@ window.onload = function () {
       Auth.apiCall('listarDuracoesPadrao').then(lista => {
         const select = document.getElementById('duracao');
         select.innerHTML = '<option value="">Selecione...</option>';
-        (lista || []).forEach(d => {
-          const minutos = parseInt(d);
-          select.innerHTML += `<option value="${minutos}">${formatarDuracao(minutos)}</option>`;
+        DuracoesAgenda.opcoes(lista).forEach(minutos => {
+          select.add(new Option(formatarDuracao(minutos), String(minutos)));
         });
       });
 
@@ -2880,11 +2843,8 @@ window.onload = function () {
 
       // CONFIG NF
       Auth.apiCall('obterPercentualNF').then(percentual => {
-        const label = document.getElementById('labelNF');
-        if (label && percentual) {
-          label.textContent = `Emitir Nota Fiscal (${percentual}% do valor total)`;
-        }
-      });
+        EventoFinanceiro.atualizarNF(percentual);
+      }).catch(() => EventoFinanceiro.atualizarNF(null));
     }
 
     function configurarAutocompleteEventoRelacionadoCadastro_() {
@@ -3107,9 +3067,8 @@ window.onload = function () {
     function setBotaoSalvamentoModal_(idBotao, carregando) {
       const btn = document.getElementById(idBotao);
       if (!btn) return;
-      if (!btn.dataset.defaultText) btn.dataset.defaultText = btn.textContent.trim() || 'Salvar';
       btn.disabled = !!carregando;
-      btn.textContent = carregando ? 'Salvando...' : btn.dataset.defaultText;
+      btn.querySelector('span').textContent = carregando ? 'Salvando...' : 'Salvar';
     }
     
     // Salvar cadastros rápidos (mantido do código anterior)
@@ -3242,7 +3201,7 @@ window.onload = function () {
             option.text = resultado.nome;
             option.selected = true;
             select.add(option);
-            
+            EventoFinanceiro.atualizar();
             fecharModal('modalParceiroBV');
           } else {
             mostrarAlerta('alertParceiroBV', resultado.mensagem, 'error');
@@ -3255,14 +3214,59 @@ window.onload = function () {
     }
     
     // Salvar evento
+    function validarCadastroEvento_() {
+      const campo = id => document.getElementById(id);
+      const tipo = campo('tipoRegistro').value;
+      const mensagens = {
+        nomeEvento: 'Informe o nome ou assunto do registro.',
+        tipoEvento: 'Selecione o tipo de evento.',
+        dataEvento: 'Informe a data.',
+        horaInicio: 'Informe o horário de início.',
+        duracao: 'Selecione a duração.',
+        contratanteNome: 'Informe o contratante.',
+        localNome: 'Informe o local.',
+        idVendedor: 'Selecione o vendedor.',
+        motivo: 'Informe o motivo.',
+        motivoReuniaoPreset: 'Selecione o motivo da reunião.',
+        motivoReservaPreset: 'Selecione o status da reserva.'
+      };
+      const faltantes = [];
+      for (const el of campo('formEvento').elements) {
+        if (!el.willValidate || el.id === 'valorTotal') continue;
+        if (!el.validity.valid || (el.required && !el.value.trim())) {
+          faltantes.push({id:el.id, mensagem:mensagens[el.id] || el.validationMessage});
+        }
+      }
+      for (const nome of ['Reserva','Reuniao']) {
+        const preset = campo('motivo' + nome + 'Preset');
+        if (!preset.required || preset.value !== '__OUTRO__') continue;
+        const outro = campo('motivo' + nome + 'Outro');
+        if (!outro.value.trim()) faltantes.push({id:outro.id, mensagem:'Descreva o motivo.'});
+      }
+      if (campo('dataFim').getClientRects().length && campo('dataFim').value && campo('dataFim').value < campo('dataEvento').value) {
+        faltantes.push({id:'dataFim', mensagem:'A data final deve ser igual ou posterior à inicial.'});
+      }
+      if (tipo !== 'Evento') return {faltantes};
+
+      const valorTotal = parseNumeroFinanceiro(campo('valorTotal').value, {allowZero:false, decimals:2});
+      const valorBV = parseNumeroFinanceiro(campo('valorBV').value, {allowZero:true, decimals:2});
+      const comissaoTipo = campo('comissaoTipo').value;
+      const manual = ['Fixo','Percentual'].includes(comissaoTipo);
+      const comissaoValor = manual ? parseNumeroFinanceiro(campo('comissaoValor').value, {allowZero:true, decimals:2}) : null;
+      if (!(valorTotal > 0)) faltantes.push({id:'valorTotal', mensagem:'Informe o valor total maior que zero.'});
+      if (manual && comissaoValor === null) {
+        faltantes.push({id:'comissaoValor', mensagem:'Informe o valor ou percentual da comissão.'});
+      }
+      const erroBV = EventoFinanceiro.pendencia(valorBV);
+      if (erroBV) faltantes.push(erroBV);
+      return {faltantes, valorTotal, valorBV, comissaoTipo, comissaoValor};
+    }
+
     function salvarEvento() {
       sincronizarMotivoReuniaoCadastro_();
       sincronizarMotivoReservaCadastro_();
-      const form = document.getElementById('formEvento');
-      if (!form.checkValidity()) {
-        form.reportValidity();
-        return;
-      }
+      const validacao = validarCadastroEvento_();
+      if (!EdicaoValidacao.exibir(validacao.faltantes, () => validarCadastroEvento_().faltantes)) return;
       const tipoRegistro = document.getElementById('tipoRegistro').value;
       const dataEventoSelecionada = document.getElementById('dataEvento').value;
       const assinaturaDataPassada = `${tipoRegistro}|${dataEventoSelecionada}`;
@@ -3287,11 +3291,6 @@ window.onload = function () {
         confirmarDataPassada: !!infoDataPassada && confirmacaoDataPassadaCadastro === assinaturaDataPassada
       };
       dados.nomeEvento = document.getElementById('nomeEvento').value.trim();
-      if (!dados.nomeEvento) {
-        mostrarAlertaGlobal('Informe o nome ou assunto do registro.', 'error');
-        document.getElementById('nomeEvento').focus();
-        return;
-      }
       /* ───── Resolução automática de IDs por nome digitado ───── */
 
 // CONTRATANTE (Evento, Reunião ou Reserva)
@@ -3343,45 +3342,16 @@ if ((tipoRegistro === 'Evento' || tipoRegistro === 'Reunião' || tipoRegistro ==
 }
       // EVENTO
       if (tipoRegistro === 'Evento') {
-        const valorTotalParsed = parseNumeroFinanceiro(document.getElementById('valorTotal').value, {
-          allowNegative: false,
-          allowZero: false,
-          decimals: 2
-        });
-        if (!(valorTotalParsed > 0)) {
-          mostrarAlertaGlobal('Informe um Valor Total válido (ex: 15000 ou 15.000,00).', 'error');
-          return;
-        }
-
-        const valorBVParsed = parseNumeroFinanceiro(document.getElementById('valorBV').value, {
-          allowNegative: false,
-          allowZero: true,
-          decimals: 2
-        });
-
-        const tipoComissao = document.getElementById('comissaoTipo').value;
-        let comissaoValorParsed = null;
-        if (tipoComissao === 'Fixo' || tipoComissao === 'Percentual') {
-          comissaoValorParsed = parseNumeroFinanceiro(document.getElementById('comissaoValor').value, {
-            allowNegative: false,
-            allowZero: true,
-            decimals: 2
-          });
-          if (comissaoValorParsed === null) {
-            mostrarAlertaGlobal('Informe um Valor/Percentual de comissão válido.', 'error');
-            return;
-          }
-        }
-
+        const {valorTotal, valorBV, comissaoTipo, comissaoValor} = validacao;
         dados.tipoEvento = document.getElementById('tipoEvento').value;
         dados.projeto = document.getElementById('projeto').value;
         dados.idCerimonialista = document.getElementById('idCerimonialista').value || null;
-        dados.valorTotal = valorTotalParsed;
+        dados.valorTotal = valorTotal;
         dados.idVendedor = document.getElementById('idVendedor').value;
-        dados.comissaoTipo = tipoComissao;
-        dados.comissaoValor = comissaoValorParsed;
-        dados.idBV = document.getElementById('idBV').value || null;
-        dados.valorBV = valorBVParsed || 0;
+        dados.comissaoTipo = comissaoTipo;
+        dados.comissaoValor = comissaoValor;
+        dados.idBV = valorBV > 0 ? document.getElementById('idBV').value : null;
+        dados.valorBV = valorBV || 0;
         dados.temNF = document.getElementById('temNF').checked;
         dados.look = '';
         dados.somResponsavel = '';
@@ -3404,10 +3374,6 @@ if ((tipoRegistro === 'Evento' || tipoRegistro === 'Reunião' || tipoRegistro ==
         dados.observacoes = document.getElementById('observacoes').value;
         dados.idContratante = null;
         dados.nomeContratanteDigitado = '';
-        if (!dados.tipoEvento || !dados.nomeEvento || !dados.horaInicio || !dados.duracao) {
-          mostrarAlertaGlobal('Preencha tipo, nome, horário e duração do compromisso.', 'error');
-          return;
-        }
       }
       // REUNIÃO ou BLOQUEIO
       else {
@@ -3419,14 +3385,6 @@ if ((tipoRegistro === 'Evento' || tipoRegistro === 'Reunião' || tipoRegistro ==
         dados.motivo = document.getElementById('motivo').value;
         dados.observacoes = document.getElementById('observacoes').value;
       }
-      if (tipoRegistro === 'Reserva') {
-        const motivoReserva = (document.getElementById('motivo').value || '').trim();
-        if (!motivoReserva) {
-          mostrarAlertaGlobal('Para Reserva, preencha o campo "Motivo/Status da Reserva".', 'error');
-          return;
-        }
-      }
-
       // ───── Validação profissional: CONTRATANTE ─────
       if (tipoRegistro === 'Evento' &&
           campoDigitadoSemId('contratanteNome', 'idContratante')) {
@@ -3536,7 +3494,7 @@ if ((tipoRegistro === 'Evento' || tipoRegistro === 'Reunião' || tipoRegistro ==
     function abrirConfirmacao(tipo, nome, onConfirm) {
       document.getElementById('tituloConfirmacaoCriacao').textContent = '⚠️ Confirmação necessária';
       document.getElementById('btnCancelarConfirmacaoCriacao').textContent = 'Cancelar';
-      document.getElementById('btnConfirmarCriacao').textContent = '➕ Criar e continuar';
+      document.getElementById('btnConfirmarCriacao').textContent = 'Criar e continuar';
       document.getElementById('textoConfirmacao').innerHTML = `
         Você digitou <strong>${nome}</strong> como <strong>${tipo}</strong>,<br>
         mas ele ainda não existe no sistema.<br><br>
@@ -3579,24 +3537,36 @@ if ((tipoRegistro === 'Evento' || tipoRegistro === 'Reunião' || tipoRegistro ==
     function cadastrarCerimonialistaAutomatico(nome, callback) {
       Auth.apiCall('cadastrarCerimonialistaRapido', { nome })
         .then(r => {
-          if (r.sucesso) callback(r.id);
-          else mostrarAlertaGlobal('Erro ao cadastrar cerimonialista.', 'error');
+          if (r?.sucesso) return callback(r.id);
+          throw new Error(r?.mensagem || 'Tente novamente.');
+        })
+        .catch(erro => {
+          fecharLoading();
+          EdicaoValidacao.falha(erro.message, 'cadastrar cerimonialista');
         });
     }
     
     function cadastrarContratanteAutomatico(nome, callback) {
       Auth.apiCall('cadastrarContratanteRapido', { nome: nome })
         .then(r => {
-          if (r.sucesso) callback(r.id);
-          else mostrarAlertaGlobal('Erro ao cadastrar contratante.', 'error');
+          if (r?.sucesso) return callback(r.id);
+          throw new Error(r?.mensagem || 'Tente novamente.');
+        })
+        .catch(erro => {
+          fecharLoading();
+          EdicaoValidacao.falha(erro.message, 'cadastrar contratante');
         });
     }
     
     function cadastrarEnderecoAutomatico(nome, callback) {
       Auth.apiCall('cadastrarEnderecoRapido', { nomeLocal: nome })
         .then(r => {
-          if (r.sucesso) callback(r.id);
-          else mostrarAlertaGlobal('Erro ao cadastrar local.', 'error');
+          if (r?.sucesso) return callback(r.id);
+          throw new Error(r?.mensagem || 'Tente novamente.');
+        })
+        .catch(erro => {
+          fecharLoading();
+          EdicaoValidacao.falha(erro.message, 'cadastrar local');
         });
     }
     
@@ -3653,12 +3623,12 @@ if ((tipoRegistro === 'Evento' || tipoRegistro === 'Reunião' || tipoRegistro ==
             });
           } else {
             fecharLoading();
-            mostrarAlertaGlobal(resultado.mensagem || 'Erro ao salvar o registro.', 'error');
+            EdicaoValidacao.falha(resultado?.mensagem);
           }
         })
         .catch(err => {
           fecharLoading();
-          mostrarAlertaGlobal('Erro: ' + (err?.message || err), 'error');
+          EdicaoValidacao.falha('Confira a conexão e tente novamente.');
         });
     }
     
@@ -3903,7 +3873,7 @@ if ((tipoRegistro === 'Evento' || tipoRegistro === 'Reunião' || tipoRegistro ==
           Cancelar
         </button>
         <button class="btn btn-primary" id="btnConfirmarCriacao">
-          ➕ Criar e continuar
+          Criar e continuar
         </button>
       </div>
     </div>

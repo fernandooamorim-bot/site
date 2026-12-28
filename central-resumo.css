@@ -1,0 +1,233 @@
+/* A Central usa os mesmos indicadores e ações em todos os módulos. */
+.main > .box {
+  min-width: 0;
+  overflow-wrap: anywhere;
+  padding: 20px;
+}
+.main .box:hover { border-color: var(--gray-200); box-shadow: var(--shadow-sm) }
+.main .box .cf-titulo { font-size: 17px; margin-bottom: 14px }
+.main .btn:not(.fiscal-actions .btn, .fiscal-toolbar-actions .btn), .main .ch-btn, .main .cs-proof, .db-area button, .db-dialog button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  box-shadow: none;
+  min-height: 42px;
+  border-radius: 9px;
+  line-height: 1.35;
+}
+.main .btn svg, .main .ch-btn svg, .main .cs-proof svg, .db-area button svg,
+.rf-title svg, .rf-card svg, .commission-final-note svg, .main .muted > svg {
+  width: 17px;
+  height: 17px;
+  flex: none;
+  vertical-align: middle;
+}
+.main .btn svg { pointer-events: none }
+.main .btn:focus-visible, .db-area button:focus-visible, .cf-recebimento-estorno:focus-visible,
+.main summary:focus-visible { outline: 3px solid #397ace; outline-offset: 2px }
+.main .btn.secondary:not(.fiscal-toolbar-actions .btn, .fiscal-actions .btn),
+.main .ch-btn, .main .cs-proof, .db-area button {
+  color: var(--navy-600);
+  background: #f4f7fb;
+  border: 1px solid #dbe3ef;
+  font-weight: 600;
+}
+.main .btn.secondary:hover, .main .ch-btn:hover, .main .cs-proof:hover,
+.db-area button:hover { background: #e7eef9 }
+.main .btn.primary:not(.fiscal-actions .btn), .db-area button.db-primario, .db-acoes button:first-child {
+  background: var(--navy-600);
+  color: white;
+  border: 1px solid transparent;
+}
+.main .btn.primary:not(.fiscal-actions .btn):hover, .db-area button.db-primario:hover { background: var(--navy-700) }
+.main .btn.fiscal-bv-acao { background: #116647 }
+.main .btn.fiscal-bv-acao:hover { background: #0c5038 }
+.main .btn.danger { background: #ad2737 }
+.main .btn.danger:hover { background: #921e2c }
+.main .btn:disabled, .db-area button:disabled { opacity: .55; cursor: not-allowed }
+.main .btn:hover { box-shadow: none; transform: none }
+.main label { line-height: 1.45 }
+.main input:not([type=checkbox], [type=radio], [type=file], #filtroFiscalBusca), .main select,
+.db-dialog input:not([type=file]), .db-dialog select {
+  min-width: 0;
+  min-height: 44px;
+  border-radius: 9px;
+  border-color: #cdd9e6;
+  padding-inline: 12px;
+}
+.main input:focus, .main select:focus, .main textarea:focus {
+  border-color: #3572bc;
+  box-shadow: 0 0 0 3px #eaf2ff;
+}
+.main textarea { min-height: 80px }
+.main .proof-choose { width: 100%; margin: 4px 0; border-style: dashed }
+.main .proof-picker small { display: block; font-size: 12px; margin-top: 6px }
+.main .proof-picker details, .db-dialog .proof-picker details { margin-top: 10px }
+.main .proof-picker summary { padding-block: 4px }
+.main .muted { line-height: 1.5; color: #52667f }
+.main .rf-head { gap: 3px; font-size: 13px; margin-bottom: 3px }
+.rf-head strong { font-size: 15px; line-height: 1.4; color: #1b3453 }
+.rf-grid, .cs-kpi, .main .db-numeros, .cf-pix-kpis {
+  display: grid;
+  grid-template-columns: repeat(2,minmax(0,1fr));
+  gap: 8px;
+}
+.rf-kpi, .cs-kpi-item, .db-numeros div, .cf-pix-kpis .kpi {
+  border: 1px solid #e2eaf3;
+  border-radius: 10px;
+  padding: 11px 12px;
+  background: #f7f9fc;
+  min-width: 0;
+}
+.rf-kpi .k, .cs-kpi-item .k, .db-numeros small, .cf-pix-kpis .muted {
+  font-size: 12px;
+  font-weight: 550;
+  color: #546780;
+  margin: 0 0 4px;
+}
+.rf-kpi .v, .cs-kpi-item .v, .db-numeros strong, .cf-pix-kpis strong {
+  color: #183858;
+  font-size: 15px;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -.02em;
+  font-weight: 700;
+}
+.rf-kpi:last-child .v { font-size: 13px; letter-spacing: 0 }
+.rf-progress { height: 6px; border: 0; background: #e7eef7; margin-bottom: 3px }
+.rf-progress > span { background: #16785a }
+.rf-card, .cs-item, .ch-item {
+  padding: 12px;
+  border-radius: 11px;
+  border-color: #dce5ef;
+  line-height: 1.5;
+}
+.rf-title {
+  color: #1b3453;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-bottom: 9px;
+  font-size: 13px;
+  font-weight: 700;
+}
+.rf-card.warn, .cs-item.warn { background: #fffaf0; border-color: #efd499; color: #754709 }
+.rf-card.risk, .cs-item.danger { background: #fff4f4; border-color: #f1b5b5; color: #a51a28 }
+.rf-card.warn svg { margin-right: 6px }
+.rf-preview-line, .rf-saida-row {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 5px 10px;
+  padding-block: 7px;
+  margin-top: 0;
+  border-top: 1px solid #e7edf4;
+}
+.rf-preview-line strong { font-variant-numeric: tabular-nums }
+.rf-preview-line strong.cf-invalido { color: #a7192a }
+.rf-subline { color: #53677f; font-weight: 500; font-size: 12px; margin-top: 3px }
+.rf-saida-row > span:first-child { flex: 1 1 135px }
+.rf-status-badge {
+  font-size: 11px;
+  font-weight: 650;
+  text-transform: none;
+  border-radius: 7px;
+  white-space: normal;
+  line-height: 1.4;
+  padding: 3px 7px;
+  letter-spacing: 0;
+}
+.rf-status-badge.ok { color: #106345; background: #eaf7f1; border-color: #bfe1d2 }
+.rf-status-badge.warn { color: #804b08; background: #fff8e8; border-color: #efd499 }
+.rf-status-badge.danger { color: #a7192a; background: #fff0f1; border-color: #f1abb4 }
+.rf-item {
+  grid-template-columns: minmax(0,1fr) auto;
+  gap: 4px;
+  padding: 9px;
+}
+.rf-item .m { grid-column: 1; grid-row: 2 }
+.rf-item .val { grid-column: 2; grid-row: 1 / 3; text-align: right; white-space: normal }
+.rf-item .val > :last-child { display: block; margin: 3px 0 0 auto }
+.rf-item .d, .rf-item .m, .rf-link { font-size: 12px }
+.cf-recebimento-estorno {
+  display: grid;
+  grid-template-columns: minmax(0,1fr) auto;
+  align-items: center;
+  width: 100%;
+  gap: 4px 8px;
+  margin-top: 8px;
+  padding: 12px;
+  background: white;
+  border: 1px solid #dbe3ef;
+  border-radius: 10px;
+  font: inherit;
+  color: #213c5e;
+  text-align: left;
+  cursor: pointer;
+}
+.cf-recebimento-estorno small { grid-column: 1 / -1; color: #53677f }
+.cf-recebimento-estorno:hover, .cf-recebimento-estorno[aria-pressed=true] {
+  border-color: #78a7d6;
+  background: #f2f7ff;
+}
+.cf-pix-kpis { margin-top: 14px; grid-template-columns: repeat(4,minmax(0,1fr)) }
+.cf-pix-acoes { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 8px }
+.cf-pix-acoes .btn { margin: 0; font-size: 13px; padding: 10px }
+.cf-pix-acoes .btn:first-child { grid-column: 1 / -1 }
+#asaasBlocoInfo { padding: 12px 0 }
+#asaasBlocoInfo .rf-card, .cf-nota { margin-top: 8px }
+#resumoLiquidoComissao {
+  display: grid;
+  gap: 4px;
+  margin-block: 10px;
+  border-radius: 11px;
+  padding: 14px;
+  color: #123c66;
+  background: #edf5ff;
+  font-size: 13px;
+}
+#resumoLiquidoComissao strong { font-size: 22px; letter-spacing: -.02em; font-variant-numeric: tabular-nums }
+#resumoLiquidoComissao small { font-size: 12px; color: #445d78 }
+.cs-kpi-item:last-child { grid-column: 1 / -1 }
+.cs-top, .ch-top { flex-wrap: wrap }
+.cs-event, .ch-id { overflow-wrap: anywhere }
+.cs-audit, .ch-values { font-size: 13px }
+.ch-btn, .cs-proof { font-size: 12px }
+.commission-section-copy, .commission-hero p { font-size: 13px; line-height: 1.5 }
+.commission-hero-icon svg { width: 22px; height: 22px }
+.db-area, .db-area button, .db-area input, .db-area select { font-family: var(--font) }
+.db-lista article { padding: 14px 0 }
+.db-lista b, .db-area a { color: #185685 }
+.db-area .db-topo h3 { margin: 0 }
+#resumo .db-numeros { margin-top: 10px }
+#resumo .db-area details { padding-block: 11px }
+#resumo .db-area summary { color: var(--navy-600); font-size: 13px }
+@media (min-width: 901px) {
+  body:not([data-mode=fiscalizacao], [data-mode=banda]) .main {
+    display: grid;
+    grid-template-columns: minmax(0,1fr) minmax(338px, 39%);
+    align-items: start;
+  }
+  body:not([data-mode=fiscalizacao], [data-mode=banda]) .side { width: auto }
+}
+@media (max-width: 900px) {
+  .main .box { min-width: 100%; padding: 16px }
+  .main .btn, .main .ch-btn, .main .cs-proof { min-height: 44px }
+  .cf-pix-kpis { grid-template-columns: repeat(2,minmax(0,1fr)) }
+}
+@media (max-width: 560px) {
+  .main .box { padding: 14px 12px }
+  .main .box input:not([type=checkbox], [type=file]), .main .box select,
+  .main .box textarea, .db-dialog input:not([type=file]), .db-dialog select { font-size: 16px }
+  .main .box .cf-titulo { font-size: 16px }
+  .cf-pix-acoes, .ch-values { grid-template-columns: minmax(0,1fr) }
+  .rf-kpi, .cs-kpi-item, .db-numeros div { padding: 9px }
+  .rf-kpi .v, .cs-kpi-item .v, .db-numeros strong { font-size: 14px }
+  .rf-item { grid-template-columns: minmax(0,1fr) }
+  .rf-item .val { grid-column: 1; grid-row: auto; text-align: left }
+  .rf-item .val > :last-child { display: inline-flex; margin: 4px 0 0 8px }
+  .rf-saida-row { align-items: center }
+  .rf-saida-row > span:first-child { flex-basis: 100% }
+  .db-area .db-topo h3 { margin: 0 }
+}

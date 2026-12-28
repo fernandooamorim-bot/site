@@ -2,6 +2,8 @@
 <html>
 <head>
  <script src="https://accounts.google.com/gsi/client" async defer></script>
+<script src="duracoes-agenda.js?v=1"></script>
+<script src="edicao-validacao.js?v=4"></script>
 <script src="auth.js"></script>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
@@ -22,7 +24,7 @@
   <title>Editar Registro • FA Produções</title>
 
   <!-- Lucide Icons -->
-  <script src="https://unpkg.com/lucide@latest/dist/umd/lucide.min.js" defer></script>
+  <script src="https://unpkg.com/lucide@1.39.0/dist/umd/lucide.min.js" defer></script>
   <!-- Google Fonts - Inter -->
   <link rel="preconnect" href="https://fonts.googleapis.com"/>
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin/>
@@ -912,35 +914,6 @@
       letter-spacing: -0.1px;
     }
 
-    .label-indicator {
-      display: inline-flex;
-      align-items: center;
-      gap: 8px;
-    }
-
-    .indicator {
-      font-size: 11px;
-      padding: 2px 8px;
-      border-radius: 999px;
-      font-weight: 700;
-      letter-spacing: 0.1px;
-    }
-
-    .indicator-free {
-      background: rgba(16,185,129,0.1);
-      color: #065f46;
-    }
-
-    .indicator-warning {
-      background: rgba(245,158,11,0.1);
-      color: #92400e;
-    }
-
-    .indicator-critical {
-      background: rgba(239,68,68,0.08);
-      color: #991b1b;
-    }
-
     input, select, textarea {
       width: 100%;
       padding: 11px 14px;
@@ -1206,11 +1179,7 @@
       border: 1px solid rgba(59,130,246,0.15);
     }
 
-    #alertContainer {
-      scroll-margin-top: 84px;
-    }
-
-
+    #alertContainer { scroll-margin-top: 84px; }
     .hidden {
       display: none !important;
     }
@@ -1243,7 +1212,6 @@
     }
 
     .skeleton label,
-    .skeleton .indicator,
     .skeleton .helper-text {
       color: transparent !important;
     }
@@ -1505,6 +1473,14 @@
       background: rgba(30,58,95,0.04);
       border-radius: var(--radius-sm);
       border-left: 3px solid var(--navy-500);
+    }
+
+    .validation-summary:empty { display: none; }
+    #modalConfirmacao :is(.changes-meta-chip, .validation-item, .change-impact) svg {
+      width: 15px;
+      height: 15px;
+      flex-shrink: 0;
+      vertical-align: middle;
     }
 
     .validation-item {
@@ -1797,11 +1773,13 @@
       document.documentElement.classList.add('edicao-direta-pendente');
     }
   </script>
+  <link rel="stylesheet" href="evento-financeiro.css?v=6">
+  <script src="evento-financeiro.js?v=3"></script>
 </head>
 <body>
   <!-- Global Header -->
   <div class="global-header">
-    <a class="global-header-brand" onclick="window.location.href='index.html?menu=1'" title="Voltar ao Início">
+    <a class="global-header-brand" onclick="window.location.href='./index.html?menu=1'" title="Voltar ao Início">
       <div class="global-header-back">
         <i data-lucide="arrow-left"></i>
       </div>
@@ -1833,7 +1811,7 @@
         </div>
       </div>
     </div>
-    <div id="alertContainer"></div>
+    <div id="alertContainer" aria-live="polite"></div>
     <div id="directEditLoading" role="status" aria-live="polite">
       <div class="spinner"></div>
       <strong>Carregando registro para edição...</strong>
@@ -1981,21 +1959,14 @@
         <div id="statusTipoRegistro"></div>
 
         <div class="form-group hidden" id="campoNomeEventoEdicao">
-          <label class="label-indicator">
-            <span>Nome do Evento</span>
-            <span class="indicator indicator-free">🟢 Título da Agenda</span>
-          </label>
+          <label for="nomeEvento"><span>Nome do Evento</span></label>
           <input type="text" id="nomeEvento" maxlength="180" placeholder="Ex: Nome dos noivos">
         </div>
         
         <div class="form-row">
           <div class="form-group">
-            <label class="label-indicator">
-              <span id="labelDataRegistroEdicao">Data do Evento</span>
-              <span class="indicator indicator-warning">⚠️ Verifica conflitos</span>
-            </label>
+            <label for="dataEvento"><span id="labelDataRegistroEdicao">Data do Evento</span></label>
             <input type="date" id="dataEvento">
-            <p class="helper-text">Alteração verifica conflitos na agenda</p>
           </div>
         </div>
         <div class="form-group form-toggle" id="campoEventoMultiDiasEdicao">
@@ -2012,27 +1983,18 @@
 </div>
 
         <div class="form-group hidden" id="grupoDataFim">
-          <label class="label-indicator">
-            <span>Data Fim</span>
-            <span class="indicator indicator-warning">⚠️ Verifica conflitos</span>
-          </label>
+          <label for="dataFim"><span>Data Fim</span></label>
           <input type="date" id="dataFim">
         </div>
         
         <div class="form-row">
           <div class="form-group">
-            <label class="label-indicator">
-              <span>Hora de Início</span>
-              <span class="indicator indicator-warning">⚠️ Verifica conflitos</span>
-            </label>
+            <label for="horaInicio"><span>Hora de Início</span></label>
             <input type="time" id="horaInicio">
           </div>
           
           <div class="form-group">
-            <label class="label-indicator">
-              <span id="labelDuracaoEdicao">Duração</span>
-              <span class="indicator indicator-free">🟢 Livre</span>
-            </label>
+            <label for="duracao"><span id="labelDuracaoEdicao">Duração</span></label>
             <select id="duracao">
               <option value="">Selecione...</option>
             </select>
@@ -2041,24 +2003,22 @@
         </div>
 
         <!-- CONFLITOS DE AGENDA -->
+        <p class="orientacao-evento">
+          <i data-lucide="calendar-search" aria-hidden="true"></i>
+          A agenda verifica conflitos ao mudar a data ou o horário.
+        </p>
         <div id="statusAgenda" class="status-agenda-slot"></div>
 
         <div class="form-row">
           <div class="form-group" id="campoTipoEventoEdicao">
-            <label class="label-indicator">
-              <span id="labelTipoRegistroDetalheEdicao">Tipo de Evento</span>
-              <span class="indicator indicator-free">🟢 Livre</span>
-            </label>
+            <label for="tipoEvento"><span id="labelTipoRegistroDetalheEdicao">Tipo de Evento</span></label>
             <select id="tipoEvento">
   <option value="">Selecione...</option>
 </select>
           </div>
           
           <div class="form-group" id="campoProjetoEdicao">
-            <label class="label-indicator">
-              <span>Formato/Projeto</span>
-              <span class="indicator indicator-free">🟢 Livre</span>
-            </label>
+            <label for="projeto"><span>Formato/Projeto</span></label>
             <select id="projeto">
               <option value="">Selecione...</option>
             </select>
@@ -2066,10 +2026,7 @@
         </div>
 
         <div class="form-group hidden" id="campoMotivoEdicao">
-          <label class="label-indicator">
-            <span id="labelMotivoEdicao">Motivo</span>
-            <span class="indicator indicator-warning">⚠️ Campo principal</span>
-          </label>
+          <label id="labelMotivoEdicao">Motivo</label>
           <div id="motivoReuniaoPresetWrapEdicao" class="hidden" style="margin-bottom:8px;">
             <select id="motivoReuniaoPresetEdicao">
               <option value="">Selecione o motivo...</option>
@@ -2094,26 +2051,20 @@
         <div id="secaoPessoasLocalCamposEdicao">
           <div class="form-row">
             <div class="form-group">
-              <label class="label-indicator">
-                <span id="labelContratanteEdicao">Contratante</span>
-                <span class="indicator indicator-warning">⚠️ Atualiza referência</span>
-              </label>
+              <label for="nomeContratante"><span id="labelContratanteEdicao">Contratante</span></label>
               <input type="text" id="nomeContratante" placeholder="Nome do contratante">
               <input type="hidden" id="idContratante">
               <div id="avisoRefContratante" class="helper-text hidden"></div>
               <div id="acoesContratanteContexto" class="cadastro-context-actions hidden">
-                <button type="button" id="btnRegularizarContratante" class="btn btn-secondary" onclick="regularizarContratanteEdicao()">Regularizar Contratante</button>
-                <button type="button" id="btnTrocarContratanteVinculo" class="btn btn-secondary hidden" onclick="iniciarTrocaVinculoContratante()">Trocar Vínculo</button>
-                <button type="button" id="btnEditarContratanteCadastro" class="btn btn-secondary" onclick="editarCadastroContratanteEdicao()">Editar Contratante</button>
+                <button type="button" id="btnRegularizarContratante" class="btn btn-secondary" onclick="regularizarContratanteEdicao()"><i data-lucide="link" aria-hidden="true"></i> Regularizar Contratante</button>
+                <button type="button" id="btnTrocarContratanteVinculo" class="btn btn-secondary hidden" onclick="iniciarTrocaVinculoContratante()"><i data-lucide="repeat-2" aria-hidden="true"></i> Trocar Vínculo</button>
+                <button type="button" id="btnEditarContratanteCadastro" class="btn btn-secondary" onclick="editarCadastroContratanteEdicao()"><i data-lucide="pencil" aria-hidden="true"></i> Editar Contratante</button>
               </div>
               <div id="hintVinculoContratante" class="helper-text helper-warning hidden"></div>
             </div>
             
             <div class="form-group" id="campoCerimonialistaEdicao">
-              <label class="label-indicator">
-                <span>Cerimonialista (opcional)</span>
-                <span class="indicator indicator-free">🟢 Livre</span>
-              </label>
+              <label for="idCerimonialista"><span>Cerimonialista (opcional)</span></label>
               <select id="idCerimonialista">
                 <option value="">-- Sem cerimonialista --</option>
               </select>
@@ -2121,17 +2072,14 @@
           </div>
           
           <div class="form-group">
-            <label class="label-indicator">
-              <span id="labelLocalEdicao">Local do Evento</span>
-              <span class="indicator indicator-warning">⚠️ Atualiza referência</span>
-            </label>
+            <label for="nomeLocal"><span id="labelLocalEdicao">Local do Evento</span></label>
             <input type="text" id="nomeLocal" placeholder="Local do evento">
             <input type="hidden" id="idEndereco">
             <div id="avisoRefEndereco" class="helper-text hidden"></div>
             <div id="acoesLocalContexto" class="cadastro-context-actions hidden">
-              <button type="button" id="btnRegularizarLocal" class="btn btn-secondary" onclick="regularizarLocalEdicao()">Regularizar Local</button>
-              <button type="button" id="btnTrocarLocalVinculo" class="btn btn-secondary hidden" onclick="iniciarTrocaVinculoLocal()">Trocar Vínculo</button>
-              <button type="button" id="btnEditarLocalCadastro" class="btn btn-secondary" onclick="editarCadastroLocalEdicao()">Editar Local</button>
+              <button type="button" id="btnRegularizarLocal" class="btn btn-secondary" onclick="regularizarLocalEdicao()"><i data-lucide="link" aria-hidden="true"></i> Regularizar Local</button>
+              <button type="button" id="btnTrocarLocalVinculo" class="btn btn-secondary hidden" onclick="iniciarTrocaVinculoLocal()"><i data-lucide="repeat-2" aria-hidden="true"></i> Trocar Vínculo</button>
+              <button type="button" id="btnEditarLocalCadastro" class="btn btn-secondary" onclick="editarCadastroLocalEdicao()"><i data-lucide="pencil" aria-hidden="true"></i> Editar Local</button>
             </div>
             <div id="hintVinculoLocal" class="helper-text helper-warning hidden"></div>
           </div>
@@ -2147,65 +2095,49 @@
         <div id="statusConversaoReserva"></div>
         <!-- STATUS / BLOQUEIO FINANCEIRO -->
         <div id="statusFinanceiro"></div>
+        <p class="orientacao-evento">
+          <i data-lucide="calculator" aria-hidden="true"></i>
+          <span>O valor do evento, o BV e a nota fiscal podem alterar a comissão.
+          <span class="impacto-vendedor">Trocar o vendedor pode transferir comissões pendentes.</span></span>
+        </p>
         
         <div class="form-row">
           <div class="form-group">
-            <label class="label-indicator">
-              <span>Valor Total (R$)</span>
-              <span class="indicator indicator-critical">🔴 Crítico</span>
-            </label>
+            <label for="valorTotal"><span>Valor Total (R$)</span></label>
             <input type="text" id="valorTotal" inputmode="decimal" autocomplete="off" placeholder="0,00">
-            <p class="helper-text">⚠️ Recalcula comissões se houver pendentes</p>
           </div>
           
           <div class="form-group">
-            <label class="label-indicator">
-              <span>Vendedor</span>
-              <span class="indicator indicator-critical">🔴 Crítico</span>
-            </label>
+            <label for="idVendedor"><span>Vendedor</span></label>
             <select id="idVendedor"></select>
-            <p class="helper-text">⚠️ Pode transferir comissões pendentes</p>
           </div>
         </div>
 
         <div class="form-row">
           <div class="form-group">
-            <label class="label-indicator">
-              <span>Tipo de Comissão</span>
-              <span class="indicator indicator-critical">🔴 Crítico</span>
-            </label>
+            <label for="comissaoTipo"><span>Tipo de Comissão</span></label>
             <select id="comissaoTipo" onchange="alterarTipoComissaoEdicao()">
               <option value="Padrão">Padrão</option>
               <option value="Percentual">Percentual Customizado</option>
               <option value="Fixo">Valor Fixo</option>
               <option value="Sem Comissão">Sem Comissão</option>
             </select>
-            <p class="helper-text">Proprietário pode usar regras customizadas; demais perfis ficam limitados ao padrão ou sem comissão.</p>
           </div>
 
           <div class="form-group" id="campoValorComissao">
-            <label class="label-indicator">
-              <span>Valor/Percentual</span>
-              <span class="indicator indicator-critical">🔴 Crítico</span>
-            </label>
+            <label for="comissaoValor"><span>Valor/Percentual</span></label>
             <input type="text" id="comissaoValor" inputmode="decimal" autocomplete="off" placeholder="Ex: 10,00%">
           </div>
         </div>
         
         <div class="form-row">
           <div class="form-group">
-            <label class="label-indicator">
-              <span>Valor BV (R$)</span>
-              <span class="indicator indicator-critical">🔴 Crítico</span>
-            </label>
+            <label for="valorBV">Valor BV (R$)</label>
             <input type="text" id="valorBV" inputmode="decimal" autocomplete="off" placeholder="0,00">
           </div>
           
           <div class="form-group">
-            <label class="label-indicator">
-              <span>Parceiro BV</span>
-              <span class="indicator indicator-free">🟢 Livre</span>
-            </label>
+            <label for="idBV">Parceiro BV <span id="regraBV" hidden>Obrigatório</span></label>
             <select id="idBV">
               <option value="">-- Sem BV --</option>
             </select>
@@ -2214,14 +2146,10 @@
         
         <div class="form-row">
           <div class="form-group">
-            <label class="label-indicator">
-              <span>Tem NF?</span>
-              <span class="indicator indicator-free">🟢 Livre</span>
+            <label for="temNF" class="nf-evento">
+              <input type="checkbox" id="temNF">
+              <span id="labelNF">Emitir Nota Fiscal</span>
             </label>
-            <select id="temNF">
-              <option value="NÃO">Não</option>
-              <option value="SIM">Sim</option>
-            </select>
           </div>
         </div>
       </div>
@@ -2235,27 +2163,18 @@
         
         <div class="form-row" id="campoLookSomEdicao">
           <div class="form-group">
-            <label class="label-indicator">
-              <span>Look/Figurino</span>
-              <span class="indicator indicator-free">🟢 Livre</span>
-            </label>
+            <label for="look"><span>Look/Figurino</span></label>
             <input type="text" id="look" placeholder="Ex: Terno">
           </div>
           
           <div class="form-group">
-            <label class="label-indicator">
-              <span>Responsável Som</span>
-              <span class="indicator indicator-free">🟢 Livre</span>
-            </label>
+            <label for="somResponsavel"><span>Responsável Som</span></label>
             <input type="text" id="somResponsavel" placeholder="Nome do músico">
           </div>
         </div>
         
         <div class="form-group" id="campoObservacoesEdicao">
-          <label class="label-indicator">
-            <span>Observações</span>
-            <span class="indicator indicator-free">🟢 Livre</span>
-          </label>
+          <label for="observacoes"><span>Observações</span></label>
           <textarea id="observacoes" placeholder="Anotações gerais sobre o evento..."></textarea>
         </div>
       </div>
@@ -2281,11 +2200,17 @@
       </details>
       
       <!-- AÇÕES -->
+      <div class="cancelamento-registro">
+        <button type="button" class="btn btn-danger" onclick="pedirCancelamentoRegistro()">
+          <i data-lucide="circle-x" aria-hidden="true"></i> Cancelar Registro
+        </button>
+      </div>
+      <div id="pendenciasEdicao" role="alert"></div>
+      <div id="erroSalvamento" role="alert"></div>
       <div class="actions">
         <button class="btn btn-secondary" onclick="voltarParaBusca()">Voltar para Busca</button>
-        <button class="btn btn-danger" onclick="pedirCancelamentoRegistro()">Cancelar Registro</button>
-        <button class="btn btn-primary" onclick="validarEMostrarResumo()">
-          Salvar Alterações
+        <button class="btn btn-primary" id="btnRevisarEdicao" onclick="validarEMostrarResumo()">
+          <i data-lucide="clipboard-check" aria-hidden="true"></i> <span>Salvar Alterações</span>
         </button>
       </div>
     </div>
@@ -2338,8 +2263,8 @@
       if(!id||!conteudo||contratoEventoConsultaId_===id)return;contratoEventoConsultaId_=id;
       conteudo.innerHTML='<strong>Consultando vínculo local…</strong><br>Você pode continuar editando normalmente.';
       try{const r=await Auth.apiCall('obterContratosDoEvento',{idEvento:id}),lista=Array.isArray(r?.contratos)?r.contratos:[];
-        if(!lista.length){conteudo.innerHTML=`<strong>Nenhum contrato gerenciado pelo sistema.</strong><br><span>Isso não representa pendência, especialmente para eventos anteriores à integração.</span><div class="contrato-evento-acoes"><a class="btn btn-primary" href="contratos.html?evento=${encodeURIComponent(id)}&novo=1">Criar contrato</a><a class="btn btn-secondary" href="contratos.html?evento=${encodeURIComponent(id)}">Abrir Central</a></div>`;}
-        else{const atual=lista[0];conteudo.innerHTML=`<strong>${escapeHtmlEdicao_(atual.nomeDocumento||atual.idContrato)}</strong><br>Status: ${escapeHtmlEdicao_(atual.status||'RASCUNHO')} · Modelo: ${escapeHtmlEdicao_(atual.templateNome||'—')}<br><span>${lista.length>1?lista.length+' contratos vinculados; consulte o histórico na Central.':'Contrato vinculado a este evento.'}</span><div class="contrato-evento-acoes"><a class="btn btn-primary" href="contratos.html?evento=${encodeURIComponent(id)}">Abrir Central de Contratos</a></div>`;}
+        if(!lista.length){conteudo.innerHTML=`<strong>Nenhum contrato gerenciado pelo sistema.</strong><br><span>Isso não representa pendência, especialmente para eventos anteriores à integração.</span><div class="contrato-evento-acoes"><a class="btn btn-primary" href="./contratos.html?evento=${encodeURIComponent(id)}&novo=1">Criar contrato</a><a class="btn btn-secondary" href="./contratos.html?evento=${encodeURIComponent(id)}">Abrir Central</a></div>`;}
+        else{const atual=lista[0];conteudo.innerHTML=`<strong>${escapeHtmlEdicao_(atual.nomeDocumento||atual.idContrato)}</strong><br>Status: ${escapeHtmlEdicao_(atual.status||'RASCUNHO')} · Modelo: ${escapeHtmlEdicao_(atual.templateNome||'—')}<br><span>${lista.length>1?lista.length+' contratos vinculados; consulte o histórico na Central.':'Contrato vinculado a este evento.'}</span><div class="contrato-evento-acoes"><a class="btn btn-primary" href="./contratos.html?evento=${encodeURIComponent(id)}">Abrir Central de Contratos</a></div>`;}
       }catch(e){contratoEventoConsultaId_='';conteudo.innerHTML='<strong>Não foi possível consultar agora.</strong><br>A edição do evento continua disponível normalmente.';}
     }
     function escapeHtmlEdicao_(v){return String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
@@ -2362,7 +2287,7 @@
       
       <div class="actions">
         <button class="btn btn-secondary" onclick="fecharModal()">Voltar</button>
-        <button class="btn btn-primary" id="btnConfirmarEdicao" onclick="confirmarEdicao()">Confirmar Alterações</button>
+        <button class="btn btn-primary" id="btnConfirmarEdicao" onclick="confirmarEdicao()"><i data-lucide="check" aria-hidden="true"></i> <span>Confirmar Alterações</span></button>
       </div>
     </div>
   </div>
@@ -2871,6 +2796,7 @@ function bloquearEdicaoFinanceira(motivo) {
     el.classList.add('campo-bloqueado');
   });
 
+  EventoFinanceiro.atualizar();
   // Limpa antes de adicionar novo status
   const statusFinanceiro = document.getElementById('statusFinanceiro');
   if (statusFinanceiro) statusFinanceiro.innerHTML = '';
@@ -2901,6 +2827,7 @@ function resetarEstadoEdicaoFinanceiraUI() {
     el.disabled = false;
     el.classList.remove('campo-bloqueado');
   });
+  EventoFinanceiro.atualizar();
 
   const aviso = document.getElementById('avisoFinanceiroBloqueado');
   if (aviso) aviso.remove();
@@ -2995,10 +2922,8 @@ async function aplicarPermissaoFinanceiraEdicao() {
     });
     permissaoFinanceira = permissao;
 
-    if (permissao && !permissao.permitido) {
-      if (permissao.bloqueio === 'MOVIMENTACAO_FINANCEIRA') {
-        bloquearEdicaoFinanceira(permissao.motivo);
-      }
+    if (!permissao?.permitido) {
+      bloquearEdicaoFinanceira(permissao?.motivo || 'Não foi possível validar o acesso financeiro.');
       return;
     }
 
@@ -3162,7 +3087,7 @@ function executarVerificacaoConflitosEdicao_() {
   const multiDias = !!document.getElementById('eventoMultiDias')?.checked;
   const dataFimCampo = document.getElementById('dataFim');
   const dataFimValida = /^\d{4}-\d{2}-\d{2}$/.test(String(dataFimCampo?.value || '').trim());
-  const tipoRegistro = String(eventoOriginal?.tipoRegistro || 'Evento').trim();
+  const tipoRegistro = modoConversaoReserva ? 'Evento' : String(eventoOriginal?.tipoRegistro || 'Evento').trim();
   const usaIntervalo =
     ((tipoRegistro === 'Evento' || tipoRegistro === 'Compromisso') && multiDias && dataFimValida) ||
     (tipoRegistro === 'Bloqueio' && dataFimValida);
@@ -3311,7 +3236,7 @@ function criarOpcaoFallback(selectEl, valorOriginal) {
   return true;
 }
 
-function setValueSafe(id, valor, tentativas = 0) {
+function setValueSafe(id, valor) {
   const el = document.getElementById(id);
   if (!el) return;
 
@@ -3328,12 +3253,7 @@ function setValueSafe(id, valor, tentativas = 0) {
     return;
   }
 
-  if (tentativas < 30) {
-    setTimeout(() => setValueSafe(id, valor, tentativas + 1), 120);
-    return;
-  }
-
-  // Defesa final: evita perder valor legado/salvo quando a lista de opções ainda não veio.
+  // As listas já foram carregadas. Preserva a opção histórica sem sobrescrever edições tardias.
   criarOpcaoFallback(el, valor);
 }
 
@@ -3826,6 +3746,8 @@ function atualizarIndicadoresVinculoConversao() {
 
   const pendContr = !!modoConversaoReserva && !idContr;
   const pendLocal = !!modoConversaoReserva && !idLocal;
+  if (idContr) EdicaoValidacao.resolver('nomeContratante');
+  if (idLocal) EdicaoValidacao.resolver('nomeLocal');
 
   marcarCampoPendenteVinculo_('nomeContratante', pendContr);
   marcarCampoPendenteVinculo_('nomeLocal', pendLocal);
@@ -4067,25 +3989,22 @@ function aplicarObservacaoConversaoReserva_() {
 function ativarConversaoReserva() {
   if (!eventoOriginal || String(eventoOriginal.tipoRegistro || '').trim() !== 'Reserva') return;
   modoConversaoReserva = true;
+  const motivo = document.getElementById('motivoRegistro').value.trim();
+  if (motivo) document.getElementById('observacoes').value = motivo;
+  EdicaoValidacao.limpar();
   atualizarPainelVinculoPropostaEdicao_();
   renderizarStatusTipoRegistro(eventoOriginal);
   aplicarObservacaoConversaoReserva_();
-  const sectionFinanceiro = document.getElementById('sectionFinanceiro');
-  if (sectionFinanceiro) sectionFinanceiro.classList.remove('hidden');
-  const statusConversao = document.getElementById('statusConversaoReserva');
-  if (statusConversao) {
-    statusConversao.innerHTML = `
-      <div class="status-box warning">
-        <span class="status-icon">🛠️</span>
-        <div><strong>Modo conversão ativo:</strong> ao salvar, esta reserva será convertida para Evento.</div>
-      </div>
-    `;
-  }
+  const campo = document.getElementById('nomeEvento');
+  campo.focus({preventScroll:true});
+  campo.scrollIntoView({block:'center'});
+  verificarConflitosEdicao();
   atualizarIndicadoresVinculoConversao();
 }
 
 function configurarVisibilidadeCamposPorTipoEdicao_(tipoOriginal) {
   const tipo = String(tipoOriginal || 'Evento').trim();
+  document.querySelector('#btnRevisarEdicao span').textContent = modoConversaoReserva ? 'Revisar conversão' : 'Salvar Alterações';
   const isEvento = tipo === 'Evento' || modoConversaoReserva;
   const isReserva = tipo === 'Reserva' && !modoConversaoReserva;
   const isReuniao = tipo === 'Reunião';
@@ -4330,7 +4249,7 @@ function renderizarStatusTipoRegistro(evento) {
         statusConversao.innerHTML = `
           <div class="status-box warning">
             <span class="status-icon"><i data-lucide="settings-2"></i></span>
-            <div><strong>Modo conversão ativo:</strong> preencha os campos necessários e salve para concluir.</div>
+            <div>Preencha os dados financeiros e selecione <strong>Revisar conversão</strong> para conferir os valores.</div>
           </div>
         `;
       }
@@ -4344,7 +4263,7 @@ function renderizarStatusTipoRegistro(evento) {
         <div>
           <strong>Registro atual: RESERVA</strong><br>
           Reserva não participa do financeiro até conversão para evento confirmado.
-          ${modoConversaoReserva ? '' : '<br><button class="btn btn-primary" style="margin-top:10px;padding:8px 12px;" onclick="ativarConversaoReserva()">Iniciar conversão para Evento</button>'}
+          ${modoConversaoReserva ? '' : '<br><button class="btn btn-primary iniciar-conversao" onclick="ativarConversaoReserva()"><i data-lucide="arrow-right" aria-hidden="true"></i> Iniciar conversão para Evento</button>'}
         </div>
       </div>
     `;
@@ -4917,29 +4836,15 @@ function mostrarResultados(eventos) {
     }
   }
 // --- Validação de impacto financeiro antes de salvar ---
-async function validarImpactoFinanceiroAntesSalvar(callback) {
-  if (!registroEhEvento()) {
-    callback();
-    return;
-  }
-  try {
-    const resultado = await Auth.apiCall('validarAlteracoesEvento', {
-      idEvento: eventoOriginal.id,
-      ...coletarDadosFormulario()
-    });
-   if (resultado?.impactoFinanceiro?.risco === 'EXCESSO_GERADO') {
-  mostrarAlerta(
-    '❌ Alteração bloqueada: já existe comissão gerada maior que a nova comissão calculada.',
-    'error'
-  );
-  return;
+async function validarImpactoFinanceiroAntesSalvar(dados) {
+  if (!registroEhEvento()) return {avisos:[], conflitos:[]};
+  const resultado = await Auth.apiCall('validarAlteracoesEvento', {
+    idEvento: eventoOriginal.id,
+    ...dados
+  });
+  return EdicaoValidacao.conferirImpacto(resultado);
 }
-    callback();
-  } catch (err) {
-    mostrarAlerta('Erro ao validar impacto financeiro: ' + (err && err.message ? err.message : err), 'error');
-  }
-}
-    
+
     // Resto das funções (igual à versão anterior)
     async function carregarDropdowns(opts = {}) {
       const autoFill = opts.autoFill !== false;
@@ -5008,6 +4913,7 @@ async function validarImpactoFinanceiroAntesSalvar(callback) {
         popularDropdown('idVendedor', resVendedores.value, true, 'Selecione...');
       }
 
+      Auth.apiCall('obterPercentualNF').then(EventoFinanceiro.atualizarNF).catch(() => {});
       if (resParceiros.status === 'fulfilled') {
         popularDropdown('idBV', resParceiros.value, true);
       }
@@ -5031,13 +4937,12 @@ async function validarImpactoFinanceiroAntesSalvar(callback) {
         window.__tiposCompromissoEdicao = resTiposCompromisso.value;
       }
 
-      if (resDuracoes.status === 'fulfilled') {
-        const duracoes = resDuracoes.value;
+      {
+        const duracoes = DuracoesAgenda.opcoes(resDuracoes.value);
         const sel = document.getElementById('duracao');
         if (sel) {
           sel.innerHTML = '<option value="">Selecione...</option>';
-          duracoes.forEach(min => {
-            const minutos = Number(min);
+          duracoes.forEach(minutos => {
             const h = Math.floor(minutos / 60);
             const m = minutos % 60;
             const label = m > 0 ? `${h}h${m}` : `${h}h`;
@@ -5123,6 +5028,7 @@ async function validarImpactoFinanceiroAntesSalvar(callback) {
     }
     
 function preencherFormulario(evento) {
+  EdicaoValidacao.limpar();
   atualizacaoMestreEmEdicao.contratante = false;
   atualizacaoMestreEmEdicao.local = false;
 
@@ -5151,14 +5057,16 @@ function preencherFormulario(evento) {
   setValueSafe('idVendedor', evento.idVendedor);
   setValueSafe('idBV', evento.idBV);
   setValueSafe('tipoEvento', evento.tipoEvento);
-  setValueSafe('duracao', evento.duracao);
+  setValueSafe('duracao', DuracoesAgenda.minutos(evento.duracao) || '');
   setValueSafe('projeto', evento.projeto);
-  setValueSafe('temNF', evento.temNF || 'NÃO');
-  setValueSafe('comissaoTipo', evento.comissaoTipo || 'Padrão');
+  document.getElementById('temNF').checked = ['SIM','TRUE','1'].includes(String(evento.temNF).toUpperCase());
+  // Reservas ainda não têm regra financeira. A conversão começa com a regra padrão.
+  setValueSafe('comissaoTipo', tipoRegistroAtual === 'Reserva' ? 'Padrão' : (evento.comissaoTipo || 'Padrão'));
 
   // Campos simples
   document.getElementById('valorTotal').value = formatarNumeroBREdicao_(Number(evento.valorTotal || 0), 2);
   document.getElementById('valorBV').value = formatarNumeroBREdicao_(Number(evento.valorBV || 0), 2);
+  EventoFinanceiro.atualizar();
   document.getElementById('comissaoValor').value = ['Percentual', 'Fixo'].includes(String(evento.comissaoTipo || ''))
     ? formatarNumeroBREdicao_(Number(evento.comissaoValor || 0), 2)
     : '';
@@ -5214,6 +5122,8 @@ function formatarDataIsoResumo_(valor) {
 function formatarValorResumoAlteracao_(campo, valor, origem) {
   const raw = String(valor ?? '').trim();
   if (!raw) return '(vazio)';
+
+  if (campo === 'nomeEvento') return escapeHtml(raw);
 
   if (campo === 'dataEvento' || campo === 'dataFim') {
     return formatarDataIsoResumo_(raw);
@@ -5275,40 +5185,15 @@ function formatarValorResumoAlteracao_(campo, valor, origem) {
   // mostrarStatusFinanceiro REMOVIDA: nenhuma função deve mais escrever na div #statusFinanceiro, exceto lógica de permissão financeira.
     
     async function validarEMostrarResumo() {
+      if (document.getElementById('btnRevisarEdicao').disabled) return;
       if (!eventoOriginal || !eventoAtual) {
         mostrarAlerta('❌ Nenhum registro selecionado!', 'error');
         return;
       }
       const dadosAtual = coletarDadosFormulario();
-      const tipoAtual = String(eventoOriginal?.tipoRegistro || '').trim();
-      if (tipoAtual === 'Compromisso') {
-        const faltantes = [];
-        if (!String(dadosAtual.tipoEvento || '').trim()) faltantes.push('tipo do compromisso');
-        const exigeTituloNovo = !!String(eventoOriginal?.nomeEventoProprio || '').trim();
-        if (exigeTituloNovo && !String(dadosAtual.nomeEvento || '').trim()) faltantes.push('nome do compromisso');
-        if (!String(dadosAtual.dataEvento || '').trim()) faltantes.push('data');
-        if (!String(dadosAtual.horaInicio || '').trim()) faltantes.push('horário');
-        if (!(Number(dadosAtual.duracao) > 0)) faltantes.push('duração');
-        if (faltantes.length) {
-          mostrarAlerta('Preencha: ' + faltantes.join(', ') + '.', 'error');
-          return;
-        }
-      }
-      if (
-        registroEhEvento() &&
-        (dadosAtual.comissaoTipo === 'Percentual' || dadosAtual.comissaoTipo === 'Fixo') &&
-        dadosAtual.comissaoValor === null
-      ) {
-        mostrarAlerta('Informe um Valor/Percentual de comissão válido.', 'error');
-        return;
-      }
-      if (!validarCamposConversaoReserva(dadosAtual)) {
-        return;
-      }
-      if (!validarNomeEventoEdicao(dadosAtual)) {
-        return;
-      }
+      if (!validarCamposEdicao_(dadosAtual)) return;
       const alteracoes = detectarAlteracoes();
+      if (modoConversaoReserva) alteracoes.unshift({campo:'Tipo de registro', valorAntigo:'Reserva', valorNovo:'Evento'});
       if (alteracoes.length === 0) {
         mostrarAlerta('ℹ️ Nenhuma alteração detectada', 'info');
         return;
@@ -5320,8 +5205,8 @@ function formatarValorResumoAlteracao_(campo, valor, origem) {
         const qtd = alteracoes.length;
         const qtdImpacto = alteracoes.filter(a => !!a.impacto).length;
         meta.innerHTML = `
-          <span class="changes-meta-chip">✏️ ${qtd} ${qtd === 1 ? 'alteração' : 'alterações'}</span>
-          ${qtdImpacto ? `<span class="changes-meta-chip alerta">⚠ ${qtdImpacto} ponto${qtdImpacto !== 1 ? 's' : ''} de atenção</span>` : ''}
+          <span class="changes-meta-chip"><i data-lucide="pencil" aria-hidden="true"></i> ${qtd} ${qtd === 1 ? 'alteração' : 'alterações'}</span>
+          ${qtdImpacto ? `<span class="changes-meta-chip alerta"><i data-lucide="triangle-alert" aria-hidden="true"></i> ${qtdImpacto} ponto${qtdImpacto !== 1 ? 's' : ''} de atenção</span>` : ''}
         `;
       }
 
@@ -5338,7 +5223,7 @@ function formatarValorResumoAlteracao_(campo, valor, origem) {
             <span class="change-new">${valorNovoFmt}</span>
           </div>
         `;
-        if (alt.impacto) html += `<div class="change-impact">💡 ${alt.impacto}</div>`;
+        if (alt.impacto) html += `<div class="change-impact"><i data-lucide="info" aria-hidden="true"></i> ${alt.impacto}</div>`;
         li.innerHTML = html;
         lista.appendChild(li);
       });
@@ -5350,18 +5235,14 @@ function formatarValorResumoAlteracao_(campo, valor, origem) {
       mostrarLoadingGlobal('Gerando resumo das alterações...');
       travarAcoes(true);
       try {
-        const resultado = await Auth.apiCall('validarAlteracoesEvento', {
-          idEvento: eventoOriginal.id,
-          ...dadosAtual
-        });
+        const resultado = await validarImpactoFinanceiroAntesSalvar(dadosAtual);
         mostrarResumoValidacoes(resultado);
         abrirModal();
-        esconderLoadingGlobal();
-        travarAcoes(false);
       } catch (erro) {
+        EdicaoValidacao.falha(erro?.message || erro, 'gerar o resumo');
+      } finally {
         esconderLoadingGlobal();
         travarAcoes(false);
-        mostrarAlerta('Erro: ' + (erro && erro.message ? erro.message : erro), 'error');
       }
     }
     
@@ -5371,6 +5252,7 @@ function formatarValorResumoAlteracao_(campo, valor, origem) {
       const contextoEvento = registroEhEvento();
       const contextoCompromisso = String(eventoOriginal?.tipoRegistro || '').trim() === 'Compromisso';
       const campos = {
+        nomeEvento: document.querySelector('#campoNomeEventoEdicao label span')?.textContent || 'Nome do Evento',
         dataEvento: contextoCompromisso ? 'Data do Compromisso' : 'Data do Evento',
         horaInicio: 'Hora de Início',
         duracao: 'Duração',
@@ -5417,13 +5299,15 @@ function formatarValorResumoAlteracao_(campo, valor, origem) {
   }
 
   const valorAntigo = String(
-    campo === 'nomeContratante'
-      ? (eventoOriginal.nomeContratanteAtual ?? '')
-      : campo === 'nomeLocal'
-        ? (eventoOriginal.nomeLocalAtual ?? '')
-        : campo === 'motivoRegistro'
-          ? (eventoOriginal.observacoes ?? '')
-        : (eventoOriginal[campo] ?? '')
+    campo === 'nomeEvento'
+      ? (eventoOriginal.nomeEventoProprio ?? '')
+      : campo === 'nomeContratante'
+        ? (eventoOriginal.nomeContratanteAtual ?? '')
+        : campo === 'nomeLocal'
+          ? (eventoOriginal.nomeLocalAtual ?? '')
+          : campo === 'motivoRegistro'
+            ? (eventoOriginal.observacoes ?? '')
+            : (eventoOriginal[campo] ?? '')
   );
   const valorNovo = String(dados[campo] ?? '');
 
@@ -5458,20 +5342,28 @@ function formatarValorResumoAlteracao_(campo, valor, origem) {
       return alteracoes;
     }
     
+    let financeiroRevisado = null;
     function mostrarResumoValidacoes(resultado) {
       const resumo = document.getElementById('resumoValidacoes');
       let html = '';
       const infoDataPassada = dataPassadaAlteradaEdicao_();
       if (infoDataPassada) {
-        html += `<div class="validation-item" style="color:#92400e;">⚠️ A nova data, <strong>${escapeHtml(infoDataPassada.formatada)}</strong>, já passou. Confira principalmente o ano.</div>`;
+        html += `<div class="validation-item" style="color:#92400e;"><i data-lucide="triangle-alert" aria-hidden="true"></i> <span>A nova data, <strong>${escapeHtml(infoDataPassada.formatada)}</strong>, já passou. Confira principalmente o ano.</span></div>`;
       }
-      if (resultado.avisos?.length) resultado.avisos.forEach(a => html += `<div class="validation-item">⚠️ ${a}</div>`);
-      if (resultado.conflitos?.length) resultado.conflitos.forEach(c => html += `<div class="validation-item" style="color: #dc3545;">🔴 ${c}</div>`);
-      if (!resultado.avisos?.length && !resultado.conflitos?.length) html += '<div class="validation-item">✅ Sem conflitos detectados</div>';
+      if (resultado.avisos?.length) resultado.avisos.forEach(a => html += `<div class="validation-item"><i data-lucide="triangle-alert" aria-hidden="true"></i> ${a}</div>`);
+      if (resultado.conflitos?.length) resultado.conflitos.forEach(c => html += `<div class="validation-item" style="color: #dc3545;"><i data-lucide="circle-alert" aria-hidden="true"></i> ${c}</div>`);
+      const impacto = resultado.impactoFinanceiro;
+      financeiroRevisado = null;
+      if (impacto && permissaoFinanceira?.permitido !== false) {
+        financeiroRevisado = {
+          nfNova: impacto.nfNova, baseNova: impacto.baseNova, comissaoNova: impacto.comissaoNova
+        };
+        html += EventoFinanceiro.resumoImpacto(impacto);
+      }
       resumo.innerHTML = html;
       const btnConfirmar = document.getElementById('btnConfirmarEdicao');
       if (btnConfirmar) {
-        btnConfirmar.textContent = infoDataPassada ? 'Confirmar data e alterações' : 'Confirmar Alterações';
+        btnConfirmar.querySelector('span').textContent = modoConversaoReserva ? 'Confirmar conversão' : infoDataPassada ? 'Confirmar data e alterações' : 'Confirmar Alterações';
       }
     }
 
@@ -5600,7 +5492,7 @@ function formatarValorResumoAlteracao_(campo, valor, origem) {
         projeto: (ehEventoVisual || ehReservaVisual) ? document.getElementById('projeto').value : '',
         idContratante: ehCompromissoVisual ? '' : document.getElementById('idContratante').value,
         nomeContratante: document.getElementById('nomeContratante').value,
-        nomeEvento: document.getElementById('nomeEvento')?.value || '',
+        nomeEvento: document.getElementById('nomeEvento')?.value.trim() || '',
         nomeContratanteEditado: ehCompromissoVisual ? '' : document.getElementById('nomeContratante').value,
         idCerimonialista: document.getElementById('idCerimonialista').value,
         idEndereco: document.getElementById('idEndereco').value,
@@ -5614,9 +5506,9 @@ function formatarValorResumoAlteracao_(campo, valor, origem) {
         idVendedor: ehEventoVisual ? document.getElementById('idVendedor').value : '',
         comissaoTipo: ehEventoVisual ? tipoComissao : 'N/A',
         comissaoValor: ehEventoVisual ? comissaoValorParsed : '',
-        valorBV: ehEventoVisual ? (valorBVParsed || 0) : 0,
+        valorBV: ehEventoVisual && document.getElementById('valorBV').value.trim() ? valorBVParsed : 0,
         idBV: ehEventoVisual ? document.getElementById('idBV').value : '',
-        temNF: ehEventoVisual ? document.getElementById('temNF').value : 'NÃO',
+        temNF: ehEventoVisual && document.getElementById('temNF').checked ? 'SIM' : 'NÃO',
         look: ehEventoVisual ? document.getElementById('look').value : '',
         somResponsavel: ehEventoVisual ? document.getElementById('somResponsavel').value : '',
         motivoRegistro: document.getElementById('motivoRegistro').value,
@@ -5627,42 +5519,47 @@ function formatarValorResumoAlteracao_(campo, valor, origem) {
       };
     }
 
-    function validarCamposConversaoReserva(dados) {
-      if (!modoConversaoReserva) return true;
-      const erros = [];
-      if (!String(dados.nomeEvento || '').trim()) erros.push('Informe o Nome do Evento.');
-      if (!dados.tipoEvento) erros.push('Selecione o Tipo de Evento.');
-      if (!(Number(dados.valorTotal) > 0)) erros.push('Informe um Valor Total maior que zero.');
-      if (!dados.idVendedor) erros.push('Selecione o Vendedor responsável.');
-      if (!dados.idContratante) erros.push('Regularize o Contratante (vínculo por ID).');
-      if (!dados.idEndereco) erros.push('Regularize o Local (vínculo por ID).');
-      if (erros.length) {
-        atualizarIndicadoresVinculoConversao();
-        const focoId = !dados.idContratante ? 'nomeContratante' : (!dados.idEndereco ? 'nomeLocal' : '');
-        if (focoId) {
-          const campo = document.getElementById(focoId);
-          if (campo) {
-            campo.scrollIntoView({ behavior: 'smooth', block: 'center' });
-            setTimeout(() => campo.focus(), 180);
-          }
-        }
-        mostrarAlerta('Conversão de reserva incompleta: ' + erros.join(' '), 'error');
-        return false;
+    function pendenciasEdicao_(dados) {
+      const tipo = eventoOriginal?.tipoRegistro;
+      const evento = registroEhEvento();
+      const faltantes = evento || tipo === 'Compromisso'
+        ? EdicaoValidacao.pendencias(dados, modoConversaoReserva)
+        : [];
+      const exigeNome = String(eventoOriginal?.nomeEventoProprio || '').trim();
+      if (exigeNome && !modoConversaoReserva && !dados.nomeEvento.trim()) {
+        faltantes.unshift({id:'nomeEvento', mensagem:'Informe o nome do registro.'});
       }
-      return true;
+      if (tipo === 'Compromisso' && !dados.tipoEvento) {
+        faltantes.push({id:'tipoEvento', mensagem:'Selecione o tipo do compromisso.'});
+      }
+      if (evento) {
+        if (!modoConversaoReserva && !dados.tipoEvento && eventoOriginal.tipoEvento) {
+          faltantes.push({id:'tipoEvento', mensagem:'Selecione o tipo de evento.'});
+        }
+        if (document.getElementById('eventoMultiDias').checked && !dados.dataFim) {
+          faltantes.push({id:'dataFim', mensagem:'Informe a data final do evento.'});
+        }
+        if (!modoConversaoReserva && !document.getElementById('valorTotal').disabled && !(dados.valorTotal > 0)) {
+          faltantes.push({id:'valorTotal', mensagem:'Informe o valor total maior que zero.'});
+        }
+        const erroBV = EventoFinanceiro.pendencia(dados.valorBV);
+        if (erroBV) faltantes.push(erroBV);
+      }
+      return faltantes;
     }
 
-    function validarNomeEventoEdicao(dados) {
-      const eventoComTituloProprio = !!String(eventoOriginal?.nomeEventoProprio || '').trim();
-      if (!eventoComTituloProprio && !modoConversaoReserva) return true;
-      if (String(dados?.nomeEvento || '').trim()) return true;
-      const campo = document.getElementById('nomeEvento');
-      if (campo) {
-        campo.scrollIntoView({ behavior: 'smooth', block: 'center' });
-        setTimeout(() => campo.focus(), 180);
+    function validarCamposEdicao_(dados) {
+      document.getElementById('alertContainer').replaceChildren();
+      if (modoConversaoReserva && !document.getElementById('idVendedor').options.length) {
+        EdicaoValidacao.falha('Recarregue a edição antes de continuar.', 'carregar os vendedores');
+        return false;
       }
-      mostrarAlerta('Informe o Nome do Evento.', 'error');
-      return false;
+      if (modoConversaoReserva && permissaoFinanceira?.permitido === false) {
+        EdicaoValidacao.falha(permissaoFinanceira.motivo, 'liberar os dados financeiros para a conversão');
+        return false;
+      }
+      return EdicaoValidacao.exibir(pendenciasEdicao_(dados), () => pendenciasEdicao_(coletarDadosFormulario()))
+        && validarIntegridadeCarregamentoAntesSalvar(dados);
     }
 
     function validarIntegridadeCarregamentoAntesSalvar(dados) {
@@ -5686,87 +5583,61 @@ function formatarValorResumoAlteracao_(campo, valor, origem) {
 
       if (faltantes.length === 0) return true;
 
-      mostrarAlerta(
-        `Carregamento incompleto detectado (${faltantes.join(', ')}). Aguarde 1-2 segundos e tente novamente.`,
-        'error'
-      );
+      EdicaoValidacao.falha(`Confira os dados de ${faltantes.join(', ')}. Aguarde e tente novamente.`, 'validar os dados');
       return false;
     }
     
     async function confirmarEdicao() {
-      // 1) Mostra loading e trava ações imediatamente ao clicar
-      mostrarLoadingGlobal('Salvando alterações...');
-      travarAcoes(true);
+      if (document.getElementById('btnConfirmarEdicao').disabled) return;
       fecharModal();
-      mostrarAlerta(registroEhEvento() ? 'Validando impacto financeiro...' : 'Validando dados...', 'info');
-      await validarImpactoFinanceiroAntesSalvar(async function () {
-        // 2) Removido mostrarLoadingGlobal/travarAcoes duplicado aqui
-        try {
-          const dadosFormulario = coletarDadosFormulario();
-          dadosFormulario.confirmarDataPassada = !!dataPassadaAlteradaEdicao_();
-          const idContr = String(dadosFormulario.idContratante || '').trim();
-          const idLoc = String(dadosFormulario.idEndereco || '').trim();
-          const nomeContrNovo = String(dadosFormulario.nomeContratanteEditado || '').trim();
-          const nomeLocNovo = String(dadosFormulario.nomeLocalEditado || '').trim();
-          const idContrAntigo = String(eventoOriginal?.idContratante || '').trim();
-          const idLocAntigo = String(eventoOriginal?.idEndereco || '').trim();
-          const nomeContrAntigo = String(eventoOriginal?.nomeContratanteAtual || '').trim();
-          const nomeLocAntigo = String(eventoOriginal?.nomeLocalAtual || '').trim();
-
-          if (idContr && idContr === idContrAntigo && nomeContrNovo && nomeContrNovo !== nomeContrAntigo) {
-            dadosFormulario.aplicarNomeContratanteNoMestre = atualizacaoMestreEmEdicao.contratante
-              ? false
-              : confirm('Aplicar o novo nome do contratante também no cadastro mestre?');
-          }
-          if (idLoc && idLoc === idLocAntigo && nomeLocNovo && nomeLocNovo !== nomeLocAntigo) {
-            dadosFormulario.aplicarNomeLocalNoMestre = atualizacaoMestreEmEdicao.local
-              ? false
-              : confirm('Aplicar o novo nome do local também no cadastro mestre?');
-          }
-
-          if (!validarCamposConversaoReserva(dadosFormulario)) {
-            esconderLoadingGlobal();
-            travarAcoes(false);
-            return;
-          }
-          if (!validarNomeEventoEdicao(dadosFormulario)) {
-            esconderLoadingGlobal();
-            travarAcoes(false);
-            return;
-          }
-          if (!validarIntegridadeCarregamentoAntesSalvar(dadosFormulario)) {
-            esconderLoadingGlobal();
-            travarAcoes(false);
-            return;
-          }
-          const resultado = await Auth.apiCall('salvarEdicaoEvento', {
-            idEvento: eventoOriginal.id,
-            ...dadosFormulario
-          });
-          if (resultado && resultado.sucesso) {
-            esconderLoadingGlobal();
-            travarAcoes(false);
-            document.getElementById('successCard').classList.remove('hidden');
-          } else {
-            esconderLoadingGlobal();
-            travarAcoes(false);
-            mostrarAlerta(
-              '❌ ' + (resultado?.mensagem || 'Erro ao salvar'),
-              'error'
-            );
-          }
-        } catch (erro) {
-          esconderLoadingGlobal();
-          travarAcoes(false);
-          mostrarAlerta(
-            'Erro: ' + (erro?.message || erro),
-            'error'
-          );
+      const dadosFormulario = coletarDadosFormulario();
+      if (!validarCamposEdicao_(dadosFormulario)) return;
+      mostrarLoadingGlobal('Validando e salvando alterações...');
+      travarAcoes(true);
+      try {
+        await validarImpactoFinanceiroAntesSalvar(dadosFormulario);
+        if (typeof financeiroRevisado !== 'undefined' && financeiroRevisado) {
+          dadosFormulario.nfRevisada = financeiroRevisado.nfNova;
+          dadosFormulario.baseRevisada = financeiroRevisado.baseNova;
+          dadosFormulario.comissaoRevisada = financeiroRevisado.comissaoNova;
         }
-      });
+        dadosFormulario.confirmarDataPassada = !!dataPassadaAlteradaEdicao_();
+        const idContr = String(dadosFormulario.idContratante || '').trim();
+        const idLoc = String(dadosFormulario.idEndereco || '').trim();
+        const nomeContrNovo = String(dadosFormulario.nomeContratanteEditado || '').trim();
+        const nomeLocNovo = String(dadosFormulario.nomeLocalEditado || '').trim();
+        const idContrAntigo = String(eventoOriginal?.idContratante || '').trim();
+        const idLocAntigo = String(eventoOriginal?.idEndereco || '').trim();
+        const nomeContrAntigo = String(eventoOriginal?.nomeContratanteAtual || '').trim();
+        const nomeLocAntigo = String(eventoOriginal?.nomeLocalAtual || '').trim();
+
+        if (idContr && idContr === idContrAntigo && nomeContrNovo && nomeContrNovo !== nomeContrAntigo) {
+          dadosFormulario.aplicarNomeContratanteNoMestre = atualizacaoMestreEmEdicao.contratante
+            ? false
+            : confirm('Aplicar o novo nome do contratante também no cadastro mestre?');
+        }
+        if (idLoc && idLoc === idLocAntigo && nomeLocNovo && nomeLocNovo !== nomeLocAntigo) {
+          dadosFormulario.aplicarNomeLocalNoMestre = atualizacaoMestreEmEdicao.local
+            ? false
+            : confirm('Aplicar o novo nome do local também no cadastro mestre?');
+        }
+
+        const resultado = await Auth.apiCall('salvarEdicaoEvento', {
+          idEvento: eventoOriginal.id,
+          ...dadosFormulario
+        });
+        if (!resultado?.sucesso) throw new Error(resultado?.mensagem || 'Erro ao salvar');
+        document.getElementById('successCard').classList.remove('hidden');
+      } catch (erro) {
+        EdicaoValidacao.falha(erro?.message || erro);
+      } finally {
+        esconderLoadingGlobal();
+        travarAcoes(false);
+      }
     }
-    
+
     function abrirModal() {
+      if (window.lucide) lucide.createIcons();
       document.getElementById('modalConfirmacao').classList.add('show');
     }
 
@@ -5826,17 +5697,18 @@ function formatarValorResumoAlteracao_(campo, valor, origem) {
       document.getElementById('modalConfirmacao').classList.remove('show');
     }
     
+    let temporizadorAlertaEdicao;
     function mostrarAlerta(mensagem, tipo) {
+      clearTimeout(temporizadorAlertaEdicao);
       const container = document.getElementById('alertContainer');
       const classe = tipo === 'success' ? 'alert-success' : tipo === 'error' ? 'alert-error' : 'alert-info';
-      container.innerHTML = `<div class="alert ${classe}">${mensagem}</div>`;
+      container.innerHTML = `<div class="alert ${classe}">${escapeHtml(mensagem)}</div>`;
       container.scrollIntoView({ behavior: 'smooth', block: 'start' });
 
-      if (tipo === 'success' || tipo === 'info' || tipo === 'error') {
-        const timeout = tipo === 'error' ? 8000 : 5000;
-        setTimeout(() => {
+      if (tipo !== 'error') {
+        temporizadorAlertaEdicao = setTimeout(() => {
           container.innerHTML = '';
-        }, timeout);
+        }, 5000);
       }
     }
     
