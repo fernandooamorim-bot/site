@@ -90,14 +90,17 @@ function obterPainelComercial_(usuario, ano) {
     recebidoHibrido: meses.map(m => ({mes: m.mes, valor: moeda(m.recebido), recebidoCancelados: moeda(m.recebidoCancelados)})),
     totais: {contratado: financeiro.contrato, recebidoHibrido: financeiro.recebido}
   };
+  let pagamentos;
   if (vendedor) {
     visaoMensal.comissaoGeradaEvento = meses.map(m => ({mes: m.mes, valor: moeda(m.gerado)}));
     visaoMensal.comissaoPagaEvento = meses.map(m => ({mes: m.mes, valor: moeda(m.pago)}));
     visaoMensal.totais.comissaoGeradaEvento = soma('gerado');
     visaoMensal.totais.comissaoPagaEvento = soma('pago');
     visaoMensal.totais.comissaoPendenteEvento = soma('aPagar');
+    pagamentos = pagamentosVendedorDashboard_(ss, movimentos, vendedor.id, ano, anos, visaoMensal.comissaoPagaEvento);
   }
   return {sucesso: true, ano, anosDisponiveis: Array.from(anos).sort((a, b) => a - b),
     resumo: {financeiro, eventos: {total: soma('eventos')}}, visaoMensal, comparativo,
-    parceiros, comissoes, vendedorVinculado: !!vendedor, proximos30dias: proximos};
+    parceiros, comissoes, vendedorVinculado: !!vendedor, proximos30dias: proximos,
+    ...(pagamentos ? {pagamentos} : {})};
 }
