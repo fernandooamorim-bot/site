@@ -9,9 +9,9 @@ test('a formação da agenda segue a sessão mesmo com perfil antigo no navegado
   for (const perfil of ['Sócio', 'Admin', 'Administrador', 'Proprietário', 'Músico', 'Produção']) {
     const visible = {};
     const ctx = vm.createContext({
-      window: {}, usuarioAtual: {perfil},
+      window: {}, usuarioAtual: {perfil}, dashboardData: {vendedorVinculado: true},
       localStorage: {getItem: () => 'Proprietário'},
-      document: {getElementById: id => ({classList: {toggle: (_, hide) => visible[id] = !hide}})}
+      document: {body: {classList: {toggle() {}}}, getElementById: id => ({classList: {toggle: (_, hide) => visible[id] = !hide}})}
     });
     vm.runInContext(auth, ctx);
     ctx.Auth = ctx.window.Auth;
@@ -22,6 +22,10 @@ test('a formação da agenda segue a sessão mesmo com perfil antigo no navegado
     assert.equal(visible.cardFormacaoAgendaFutura, comercial || perfil === 'Proprietário');
     assert.equal(visible.planejamentoFuturoLabel, visible.cardFormacaoAgendaFutura);
     assert.equal(visible.cardAuditoriaComercial, comercial);
+    assert.equal(visible.visaoComercialMensal, comercial);
+    assert.equal(visible.cardMargemSegmento, perfil === 'Proprietário');
+    assert.equal(visible.cardResultadoMensal, !comercial);
+    assert.equal(visible.configMetaAnual, perfil === 'Proprietário');
     assert.equal(visible.gestaoBanda, perfil === 'Proprietário');
   }
 });
