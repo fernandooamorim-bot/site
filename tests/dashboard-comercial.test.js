@@ -21,7 +21,7 @@ test('três gráficos anuais, seleção mensal e cartões de comissão por vínc
       totais: {total: 11300, comissoes: 800, adicionais: 10500},
       meses: [{mes: 1, total: 10000, comissoes: 0, itens: [{dia: 1, descricao: 'Bônus', valor: 10000}]},
         {mes: 2, total: 1300, comissoes: 800, itens: [{dia: 7, descricao: '<img src=x>', valor: 500}]}],
-      mesesComGanhos: 2, mediaMensal: 5650, liquidoFechamentos: 750
+      mesesEncerrados: 2, mediaMensal: 5650, liquidoFechamentos: 750
     },
     comparativo: [{ano: 2025}, {ano: 2026}, {ano: 2027}],
     resumo: {financeiro: {contrato: 12000, recebido: 11300, pendente: 700}, eventos: {total: 12}},
@@ -41,7 +41,7 @@ test('três gráficos anuais, seleção mensal e cartões de comissão por vínc
   assert.match(el('resumoPagamentos').innerHTML, /11.300,00/);
   assert.match(el('liquidoFechamentos').textContent, /750,00/);
   assert.match(el('resumoPagamentos').innerHTML, /Total de ganhos em 2026/);
-  assert.match(el('resumoPagamentos').innerHTML, /Média mensal.*5.650,00.*2 meses com ganhos/);
+  assert.match(el('resumoPagamentos').innerHTML, /Média mensal.*5.650,00.*2 meses encerrados/);
   assert.match(el('pagamentosMensais').innerHTML, /Comissões pagas dos eventos.*800,00/);
   assert.match(el('pagamentosMensais').innerHTML, /fevereiro.*1.300,00/);
   assert.doesNotMatch(el('pagamentosMensais').innerHTML, /janeiro|<img/);
@@ -49,9 +49,9 @@ test('três gráficos anuais, seleção mensal e cartões de comissão por vínc
   assert.equal(el('detalhesPagamentos').open, true);
   ctx.window.DashboardComercial.render(dados, 0);
   assert.match(el('pagamentosMensais').innerHTML, /janeiro.*10.000,00/);
-  assert.match(el('resumoPagamentos').innerHTML, /Média mensal.*5.650,00.*2 meses com ganhos/);
-  ctx.window.DashboardComercial.render({...dados, pagamentos: {...dados.pagamentos, mesesComGanhos: 0}}, 0);
-  assert.match(el('resumoPagamentos').innerHTML, /Sem ganhos no ano/);
+  assert.match(el('resumoPagamentos').innerHTML, /Média mensal.*5.650,00.*2 meses encerrados/);
+  ctx.window.DashboardComercial.render({...dados, pagamentos: {...dados.pagamentos, mesesEncerrados: 0}}, 0);
+  assert.match(el('resumoPagamentos').innerHTML, /Média disponível após o primeiro mês encerrado/);
   ctx.window.DashboardComercial.render({...dados, vendedorVinculado: false}, 0);
   assert.equal(el('cardAuditoriaComercial').hidden, true);
   assert.equal(el('cardPagamentosVendedor').hidden, true);

@@ -74,11 +74,11 @@
       for (const id of ['resumoPagamentos', 'avisoPagamentos', 'pagamentosMensais', 'liquidoFechamentos']) text(id, '');
       return;
     }
-    const {totais, meses, mesesComGanhos, mediaMensal, liquidoFechamentos, conferir} = pagamentos;
-    const media = mesesComGanhos
-      ? 'Média mensal ' + money(mediaMensal) + ' · ' + mesesComGanhos +
-        (mesesComGanhos === 1 ? ' mês com ganhos' : ' meses com ganhos')
-      : 'Sem ganhos no ano';
+    const {totais, meses, mesesEncerrados, mediaMensal, liquidoFechamentos, conferir} = pagamentos;
+    const media = mesesEncerrados
+      ? 'Média mensal ' + money(mediaMensal) + ' · ' + mesesEncerrados +
+        (mesesEncerrados === 1 ? ' mês encerrado' : ' meses encerrados')
+      : 'Média disponível após o primeiro mês encerrado';
     const resumo = [
       ['Total de ganhos em ' + data.ano, totais.total],
       ['Comissões pagas dos eventos', totais.comissoes],
