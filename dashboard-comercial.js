@@ -75,10 +75,9 @@
       return;
     }
     const {totais, meses, mesesEncerrados, mediaMensal, liquidoFechamentos, conferir} = pagamentos;
-    const media = mesesEncerrados
-      ? 'Média mensal ' + money(mediaMensal) + ' · ' + mesesEncerrados +
-        (mesesEncerrados === 1 ? ' mês encerrado' : ' meses encerrados')
-      : 'Média disponível após o primeiro mês encerrado';
+    const mediaAnual = mesesEncerrados === 12
+      ? `<div class="media-ganhos">Média mensal do ano · ${money(mediaMensal)} · 12 meses</div>`
+      : '';
     const resumo = [
       ['Total de ganhos em ' + data.ano, totais.total],
       ['Comissões pagas dos eventos', totais.comissoes],
@@ -87,7 +86,7 @@
     el('resumoPagamentos').innerHTML = resumo.map(([label, value], i) =>
       `<div class="meta-item">
         <div class="k">${label}</div><div class="v">${money(value)}</div>
-        ${i === 0 ? `<div class="media-ganhos">${media}</div>` : ''}
+        ${i === 0 ? mediaAnual : ''}
       </div>`
     ).join('');
     text('liquidoFechamentos', 'Líquido dos fechamentos de ' + data.ano + ' · ' + money(liquidoFechamentos));

@@ -41,7 +41,7 @@ test('três gráficos anuais, seleção mensal e cartões de comissão por vínc
   assert.match(el('resumoPagamentos').innerHTML, /11.300,00/);
   assert.match(el('liquidoFechamentos').textContent, /750,00/);
   assert.match(el('resumoPagamentos').innerHTML, /Total de ganhos em 2026/);
-  assert.match(el('resumoPagamentos').innerHTML, /Média mensal.*5.650,00.*2 meses encerrados/);
+  assert.doesNotMatch(el('resumoPagamentos').innerHTML, /Média|media-ganhos/);
   assert.match(el('pagamentosMensais').innerHTML, /Comissões pagas dos eventos.*800,00/);
   assert.match(el('pagamentosMensais').innerHTML, /fevereiro.*1.300,00/);
   assert.doesNotMatch(el('pagamentosMensais').innerHTML, /janeiro|<img/);
@@ -49,9 +49,15 @@ test('três gráficos anuais, seleção mensal e cartões de comissão por vínc
   assert.equal(el('detalhesPagamentos').open, true);
   ctx.window.DashboardComercial.render(dados, 0);
   assert.match(el('pagamentosMensais').innerHTML, /janeiro.*10.000,00/);
-  assert.match(el('resumoPagamentos').innerHTML, /Média mensal.*5.650,00.*2 meses encerrados/);
-  ctx.window.DashboardComercial.render({...dados, pagamentos: {...dados.pagamentos, mesesEncerrados: 0}}, 0);
-  assert.match(el('resumoPagamentos').innerHTML, /Média disponível após o primeiro mês encerrado/);
+  for (const mesesEncerrados of [0, 11]) {
+    ctx.window.DashboardComercial.render({...dados, pagamentos: {...dados.pagamentos, mesesEncerrados}}, 0);
+    assert.doesNotMatch(el('resumoPagamentos').innerHTML, /Média|media-ganhos/);
+    assert.match(el('resumoPagamentos').innerHTML, /11.300,00/);
+  }
+  const encerrado = {...dados.pagamentos, mesesEncerrados: 12, mediaMensal: 941.67};
+  ctx.window.DashboardComercial.render({...dados, pagamentos: encerrado}, 2);
+  assert.match(el('resumoPagamentos').innerHTML, /Média mensal do ano.*941,67.*12 meses/);
+  assert.match(el('pagamentosMensais').innerHTML, /fevereiro.*1.300,00/);
   ctx.window.DashboardComercial.render({...dados, vendedorVinculado: false}, 0);
   assert.equal(el('cardAuditoriaComercial').hidden, true);
   assert.equal(el('cardPagamentosVendedor').hidden, true);
