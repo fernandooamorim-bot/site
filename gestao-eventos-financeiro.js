@@ -101,6 +101,11 @@ function valoresEquivalentes_(a, b) {
 }
 
 function determinarStatusComissao_(esperado, gerado, pago, pendente) {
+  // Compare valores monetários na mesma precisão usada no fechamento.
+  esperado = Math.round(esperado * 100);
+  gerado = Math.round(gerado * 100);
+  pago = Math.round(pago * 100);
+  pendente = Math.round(pendente * 100);
   if (esperado === 0) return 'NA';
   if (gerado === 0) return 'AGUARDANDO';
   if (gerado < esperado) return 'PARCIAL';
@@ -4556,7 +4561,10 @@ function lerComissaoEvento_(idEvento, eventosData, movData, mapaComissaoPorEvent
     }
   }
 
-  const pendente = Math.max(gerado - pago, 0);
+  // A listagem em lote também alimenta a fiscalização e a dashboard.
+  gerado = Number(gerado.toFixed(2));
+  pago = Number(pago.toFixed(2));
+  const pendente = Number(Math.max(gerado - pago, 0).toFixed(2));
 
   const status = determinarStatusComissao_(esperado, gerado, pago, pendente);
 
