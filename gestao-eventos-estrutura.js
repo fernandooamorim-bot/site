@@ -497,7 +497,7 @@ function inserirDadosIniciais(ss) {
   const sheetVendedores = ss.getSheetByName('VENDEDORES');
   const vendedores = [
     [1, 'Fernando Amorim', 0.10, 'Ativo', 'Proprietário', new Date()],
-    [2, 'Suetônio', 0.10, 'Ativo', 'Sócio - Vendedor principal', new Date()]
+    [2, 'Suetônio', 0.10, 'Ativo', 'Administrador - Vendedor principal', new Date()]
   ];
   sheetVendedores.getRange(2, 1, vendedores.length, vendedores[0].length).setValues(vendedores);
   
@@ -505,7 +505,7 @@ function inserirDadosIniciais(ss) {
   const sheetUsuarios = ss.getSheetByName('USUARIOS');
   const usuarios = [
     [1, 'fernando@exemplo.com', 'Fernando Amorim', 'Proprietário', 'Ativo', new Date(), 'menu'],
-    [2, 'suetonio@exemplo.com', 'Suetônio', 'Sócio', 'Ativo', new Date(), 'menu'],
+    [2, 'suetonio@exemplo.com', 'Suetônio', 'Administrador', 'Ativo', new Date(), 'menu'],
     [3, 'musico1@exemplo.com', 'Músico 1', 'Músico', 'Ativo', new Date(), 'menu'],
     [4, 'musico2@exemplo.com', 'Músico 2', 'Músico', 'Ativo', new Date(), 'menu'],
     [5, 'musico3@exemplo.com', 'Músico 3', 'Músico', 'Ativo', new Date(), 'menu'],

@@ -424,7 +424,7 @@ const COL_MOV = {
  * =====================================================
  * Regras:
  * - OWNER (Proprietário): sempre pode editar
- * - SOCIO: pode editar financeiro até X horas após criação
+ * - Administrador: pode editar financeiro até X horas após criação
  * - Após comissão gerada ou prazo: financeiro bloqueado
  */
 function verificarPermissaoEdicaoFinanceira(idEvento) {

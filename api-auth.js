@@ -999,7 +999,7 @@ if (action === 'listarPendenciasFolhaCustoAprovacao') {
     .replace(/[\u0300-\u036f]/g, '')
     .trim()
     .toLowerCase();
-  if (!(perfilNorm === 'proprietario' || perfilNorm === 'socio' || perfilNorm === 'administrador' || perfilNorm === 'admin')) {
+  if (!(perfilNorm === 'proprietario' || perfilNorm === 'administrador')) {
     throw new Error('FORBIDDEN_ACTION: folhaCustos:listarPendencias');
   }
   return json(listarPendenciasFolhaCustoAprovacao(params, emailAutenticado));
@@ -1652,8 +1652,8 @@ function validarVinculoSessaoUsuario_(sessao, usuario) {
     throw new Error('SESSION_REVOKED');
   }
 
-  const perfilToken = String(sessao && sessao.p || '').trim();
-  const perfilAtual = String(usuario && usuario.PERFIL || '').trim();
+  const perfilToken = perfilCanonico_(sessao && sessao.p);
+  const perfilAtual = perfilCanonico_(usuario && usuario.PERFIL);
   if (perfilToken && perfilAtual && perfilToken !== perfilAtual) {
     throw new Error('SESSION_PROFILE_CHANGED');
   }
@@ -1757,7 +1757,9 @@ function obterUsuarioCacheAuth_(email) {
     const raw = CacheService.getScriptCache().get(chaveCacheUsuarioAuth_(email));
     if (!raw) return null;
     const usuario = JSON.parse(raw);
-    return usuario && usuario.EMAIL ? usuario : null;
+    if (!usuario || !usuario.EMAIL) return null;
+    usuario.PERFIL = perfilCanonico_(usuario.PERFIL);
+    return usuario;
   } catch (_) {
     return null;
   }
@@ -1790,7 +1792,7 @@ function invalidarCacheUsuarioAuth_(email) {
  * ACL — CONTROLE DE ACESSO
  * ======================================================
  */
-const SOCIO_RULES = [
+const ADMINISTRADOR_RULES = [
   'eventos:criar',
   'eventos:editar',
   'eventos:cancelar',
@@ -1810,9 +1812,7 @@ const SOCIO_RULES = [
 
 const ACL = {
   'Proprietário': ['*'],
-  'Sócio': SOCIO_RULES,
-  'Administrador': SOCIO_RULES,
-  'Admin': SOCIO_RULES,
+  'Administrador': ADMINISTRADOR_RULES,
   'Músico': ['eventos:listar'],
   'Produção': ['eventos:listar'],
   'Producao': ['eventos:listar']
@@ -1823,7 +1823,7 @@ function requirePermission(user, action) {
     throw new Error('INVALID_USER');
   }
 
-  const rules = ACL[user.PERFIL];
+  const rules = ACL[perfilCanonico_(user.PERFIL)];
   if (!rules) {
     throw new Error('NO_ACL_FOR_PROFILE');
   }
@@ -1903,7 +1903,7 @@ function buscarUsuarioPorEmail(email) {
       return {
         EMAIL: data[i][iEmail],
         NOME: data[i][iNome],
-        PERFIL: data[i][iPerfil],
+        PERFIL: perfilCanonico_(data[i][iPerfil]),
         STATUS: data[i][iStatus],
         PAGINA_INICIAL: iPaginaInicial >= 0 ? data[i][iPaginaInicial] : '',
         VERSAO_SESSAO: iVersaoSessao >= 0 ? normalizarVersaoSessao_(data[i][iVersaoSessao]) : 1,
@@ -2049,14 +2049,21 @@ function exigirPerfilProprietario_() {
 function exigirPerfilProprietarioOuAdministrador_() {
   const usuario = getUsuarioAtual();
   const perfil = normalizarPerfilAcl_(usuario && usuario.PERFIL);
-  if (perfil !== 'proprietario' && perfil !== 'administrador' && perfil !== 'admin') {
+  if (perfil !== 'proprietario' && perfil !== 'administrador') {
     throw new Error('FORBIDDEN_ACTION: owner-or-admin-only');
   }
   return usuario;
 }
 
+// Nomes históricos também podem estar em sessões assinadas antes da migração.
+function perfilCanonico_(perfil) {
+  const nome = String(perfil || '').trim();
+  const chave = nome.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+  return ['socio', 'admin', 'administrador'].includes(chave) ? 'Administrador' : nome;
+}
+
 function normalizarPerfilAcl_(perfil) {
-  return String(perfil || '')
+  return perfilCanonico_(perfil)
     .normalize('NFD')
     .replace(/[\u0300-\u036f]/g, '')
     .trim()
@@ -2092,7 +2099,7 @@ function listarAclReadOnly_() {
   const usuarios = [];
   for (var i = 1; i < data.length; i++) {
     const row = data[i];
-    const perfilRaw = String(row[iPerfil] || '').trim();
+    const perfilRaw = perfilCanonico_(row[iPerfil]);
     const regras = ACL[perfilRaw] || [];
     usuarios.push({
       email: String(row[iEmail] || '').trim(),
@@ -2193,7 +2200,7 @@ function alterarAcessoUsuario_(proprietario, emailAlvo, operacao) {
       ok: true,
       email: String(data[linha][iEmail] || '').trim(),
       nome: iNome >= 0 ? String(data[linha][iNome] || '').trim() : '',
-      perfil: iPerfil >= 0 ? String(data[linha][iPerfil] || '').trim() : '',
+      perfil: iPerfil >= 0 ? perfilCanonico_(data[linha][iPerfil]) : '',
       status: novoStatus,
       versaoSessao: novaVersao,
       acao: acao

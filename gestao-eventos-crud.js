@@ -10,11 +10,7 @@
 function aplicarPermissoesComissao(perfilUsuario) {
   const selectTipo = document.getElementById('comissaoTipo');
   const campoValor = document.getElementById('comissaoValorContainer');
-  const perfilNorm = String(perfilUsuario || '')
-    .normalize('NFD')
-    .replace(/[\u0300-\u036f]/g, '')
-    .trim()
-    .toLowerCase();
+  const perfilNorm = normalizarPerfilAcl_(perfilUsuario);
 
   if (!selectTipo) return;
 
@@ -28,7 +24,7 @@ function aplicarPermissoesComissao(perfilUsuario) {
     selectTipo.innerHTML += '<option value="Fixo">Fixo</option>';
     selectTipo.innerHTML += '<option value="Sem Comissão">Sem Comissão</option>';
     if (campoValor) campoValor.style.display = 'block';
-  } else if (perfilNorm === 'socio' || perfilNorm === 'administrador' || perfilNorm === 'admin') {
+  } else if (perfilNorm === 'administrador') {
     // Apenas padrão e sem comissão
     selectTipo.innerHTML += '<option value="Padrão">Padrão</option>';
     selectTipo.innerHTML += '<option value="Sem Comissão">Sem Comissão</option>';
@@ -869,9 +865,7 @@ function listarEventosPorUsuario(email, opts) {
 }
 
 function normalizarPerfilVisibilidadeCompromisso_(perfil) {
-  const p = String(perfil || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '')
-    .trim().toLowerCase();
-  if (p === 'socio' || p === 'admin') return 'administrador';
+  const p = normalizarPerfilAcl_(perfil);
   if (p === 'producao') return 'producao';
   if (p === 'musico') return 'musico';
   return p;
@@ -1254,16 +1248,12 @@ function obterConfiguracaoCacheCompartilhadoAgenda_() {
 }
 
 function normalizarPerfilCacheAgenda_(perfil) {
-  return String(perfil || '')
-    .normalize('NFD')
-    .replace(/[\u0300-\u036f]/g, '')
-    .trim()
-    .toLowerCase();
+  return normalizarPerfilAcl_(perfil);
 }
 
 function perfilPodeVerFinanceiroAgenda_(perfil) {
   const p = normalizarPerfilCacheAgenda_(perfil);
-  return p === 'proprietario' || p === 'socio' || p === 'administrador' || p === 'admin';
+  return p === 'proprietario' || p === 'administrador';
 }
 
 function obterAssinaturaConteudoAbaEventos_(sheet) {
