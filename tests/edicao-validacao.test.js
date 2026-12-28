@@ -92,4 +92,35 @@ test('a edição compara o nome próprio, mostra o título anterior e reconhece 
   eventoOriginal.nomeEventoProprio = '';
   formulario.nomeEvento = '';
   assert.equal(contexto.detectarAlteracoes().length, 0);
+  formulario.nomeEvento = 'Novo título';
+  const [alteracao] = contexto.detectarAlteracoes();
+  assert.equal(alteracao.valorAntigoRaw, 'Festa - Ana');
+  assert.equal(alteracao.valorNovo, 'Novo título');
+});
+
+test('evento antigo permite definir título sem exigir preenchimento em outra edição', () => {
+  const campo = {classList: {toggle(_, oculto) { campo.oculto = oculto; }}};
+  const input = {};
+  const contexto = vm.createContext({
+    eventoOriginal: {nomeEvento: 'Contratante anterior', nomeEventoProprio: ''},
+    modoConversaoReserva: false, atualizarIndicadoresVinculoConversao() {},
+    document: {getElementById: id => ({campoNomeEventoEdicao: campo, nomeEvento: input}[id] || null),
+      querySelector: () => ({textContent: ''})}
+  });
+  vm.runInContext(html.slice(html.indexOf('function configurarVisibilidadeCamposPorTipoEdicao_'),
+    html.indexOf('function renderizarStatusTipoRegistro')), contexto);
+  contexto.configurarVisibilidadeCamposPorTipoEdicao_('Evento');
+  assert.equal(campo.oculto, false);
+  assert.equal(input.required, false);
+  assert.equal(input.placeholder, 'Contratante anterior');
+  contexto.eventoOriginal.nomeEventoProprio = 'Nome próprio';
+  contexto.configurarVisibilidadeCamposPorTipoEdicao_('Evento');
+  assert.equal(input.required, true);
+  contexto.eventoOriginal.nomeEventoProprio = '';
+  contexto.configurarVisibilidadeCamposPorTipoEdicao_('Reserva');
+  assert.equal(campo.oculto, true);
+  contexto.modoConversaoReserva = true;
+  contexto.configurarVisibilidadeCamposPorTipoEdicao_('Reserva');
+  assert.equal(campo.oculto, false);
+  assert.equal(input.required, true);
 });
