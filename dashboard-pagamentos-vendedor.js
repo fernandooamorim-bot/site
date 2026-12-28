@@ -1,6 +1,6 @@
 // Os ganhos usam a comissão paga por evento e cada despesa baixada para o vendedor.
 // O fechamento é uma conferência de caixa, pois já contém créditos e descontos.
-function pagamentosVendedorDashboard_(ss, movimentos, vendedor, ano, anos, comissoesPorMes) {
+function pagamentosVendedorDashboard_(ss, movimentos, vendedor, ano, anos, comissoesPorMes, hoje) {
   const m = dashboardV2Indice_(movimentos[0]);
   const texto = valor => String(valor || '').trim();
   const centavos = valor => {
@@ -39,11 +39,12 @@ function pagamentosVendedorDashboard_(ss, movimentos, vendedor, ano, anos, comis
   const somar = chave => meses.reduce((soma, mes) => soma + Math.round(mes[chave] * 100), 0) / 100;
   const totais = {comissoes: somar('comissoes'), adicionais: somar('adicionais'), total: somar('total')};
 
-  // A média acompanha o ano selecionado, inclusive meses sem fechamento que tiveram ganhos.
-  const mesesComGanhos = meses.filter(mes => mes.total > 0).length;
-  const mediaMensal = mesesComGanhos
-    ? Math.round(Math.round(totais.total * 100) / mesesComGanhos) / 100
-    : 0;
+  // O total inclui pagamentos de eventos futuros. O divisor só avança na virada do mês.
+  const anoAtual = hoje.getFullYear();
+  const mesesEncerrados = ano === anoAtual ? hoje.getMonth() : (ano < anoAtual ? 12 : 0);
+  const mediaMensal = mesesEncerrados
+    ? Math.round(Math.round(totais.total * 100) / mesesEncerrados) / 100
+    : null;
 
   const fechamentos = linhasBanda_(ss.getSheetByName('FECHAMENTOS_COMISSAO'));
   const f = dashboardV2Indice_(fechamentos[0]);
@@ -62,5 +63,5 @@ function pagamentosVendedorDashboard_(ss, movimentos, vendedor, ano, anos, comis
     anos.add(data.getFullYear());
     if (data.getFullYear() === ano) liquido += final;
   }
-  return {totais, meses, mesesComGanhos, mediaMensal, liquidoFechamentos: liquido / 100, conferir};
+  return {totais, meses, mesesEncerrados, mediaMensal, liquidoFechamentos: liquido / 100, conferir};
 }
