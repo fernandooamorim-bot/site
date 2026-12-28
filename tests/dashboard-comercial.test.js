@@ -36,7 +36,7 @@ function ambienteDashboardComercial() {
     linha[col.VALOR_RECEBIDO] = 300;
     linha[col.STATUS_GERAL] = status;
     linha[col.ID_VENDEDOR] = vendedor;
-    linha[col.VALOR_COMISSAO_CALCULADO] = 100;
+    linha[col.VALOR_COMISSAO_CALCULADO] = id === 'A' ? 350 : 100;
     linha[col.FOLHA_CUSTO_VALOR] = 9876;
     linha[col.NOME_CONTRATANTE] = 'Evento ' + id;
     eventos.push(linha);
@@ -92,10 +92,12 @@ function ambienteDashboardComercial() {
   pagamento('M1', 'COMISSAO_GERADA', 1000.01, '31/12/2025', 'F1');
   pagamento('M2', 'DESPESA_BANDA', 500, '02/01/2026', 'F1');
   pagamento('M3', 'DESPESA_BANDA', 10000, '20/12/2026', '');
+  movimentos.at(-1)[11] = 'Comercial • Bônus anual';
   pagamento('M4', 'DESPESA_BANDA', 500, '20/02/2026', '');
   pagamento('M5', 'DESPESA_BANDA', 500, '01/03/2026', '', 2, 'PENDENTE');
   pagamento('M6', 'DESPESA_BANDA', 500, '01/04/2026', '', 2, 'CANCELADO');
   pagamento('M7', 'COMISSAO_GERADA', 250, '01/01/2026', 'LEGADO_SALDO_INICIAL');
+  movimentos.at(-1)[3] = 'A';
   pagamento('M8', 'DESPESA_BANDA', 200, '12/12/2026', '', 8);
   pagamento('M9', 'AJUSTE_COMISSAO_ESTORNO', -30, '02/01/2026', 'F1');
   return (email, ano = 2026) => {
@@ -114,10 +116,11 @@ test('saldos individuais, estornos, retenções e comparação anual seguem o m�
   assert.equal(d.visaoMensal.recebidoHibrido[3].valor, 0);
   assert.equal(d.comparativo.map(x => x.contrato).join(), '1000,3000,1000');
   assert.equal(d.visaoMensal.totais.comissaoPendenteEvento, 25);
-  assert.equal(d.visaoMensal.totais.comissaoGeradaEvento, 125);
+  assert.equal(d.visaoMensal.totais.comissaoGeradaEvento, 375);
+  assert.equal(d.comissoes[0].comissao.valores.pago, 350);
   assert.equal(d.comissoes[0].comissao.status, 'QUITADO');
   assert.equal(d.comissoes.some(x => x.idEvento === 'B'), false);
-  assert.doesNotMatch(JSON.stringify(d), /9876|folha|liquido|margem|saidas|rankingVendedores/i);
+  assert.doesNotMatch(JSON.stringify(d), /9876|folha|"liquido"|margem|saidas|rankingVendedores/i);
 });
 
 test('conta sem vínculo mantém vendas e não herda comissões da sessão anterior', () => {
@@ -131,20 +134,23 @@ test('conta sem vínculo mantém vendas e não herda comissões da sessão anter
   assert.equal(d.resumo.financeiro.recebido, 2150);
 });
 
-test('pagamentos por data de baixa, com créditos e descontos do fechamento contados uma vez', () => {
+test('ganhos por ano do evento e adicionais por baixa, sem deduzir parcelas de empréstimos', () => {
   const p = ambienteDashboardComercial()('v@example.test').pagamentos;
-  assert.equal(p.totais.total, 11970.01);
-  assert.equal(p.totais.comissoes, 970.01);
+  assert.equal(p.totais.total, 11350);
+  assert.equal(p.totais.comissoes, 350);
+  assert.equal(p.meses[0].comissoes, 350);
   assert.equal(p.totais.adicionais, 11000);
-  assert.equal(p.meses[0].itens.length, 2);
-  assert.equal(p.meses[0].itens[1].descricao, 'Ajuda de custo');
-  assert.equal(p.meses[0].total, 1470.01);
+  assert.equal(p.meses[0].itens.length, 1);
+  assert.equal(p.meses[0].itens[0].descricao, 'Ajuda de custo');
+  assert.equal(p.meses[0].total, 850);
   assert.equal(p.meses[1].total, 500);
   assert.equal(p.meses[11].total, 10000);
-  assert.equal(p.semDataConfirmada, 250);
+  assert.equal(p.meses[11].itens[0].descricao, 'Bônus anual');
+  assert.equal(p.liquidoFechamentos, 1470.01);
   assert.equal(p.conferir, false);
   const anoAnterior = ambienteDashboardComercial()('v@example.test', 2025).pagamentos;
-  assert.equal(anoAnterior.totais.total, 100);
-  assert.equal(anoAnterior.meses[11].total, 100);
-  assert.equal(p.meses.reduce((s, m) => s + Math.round(m.total * 100), 0), 1197001);
+  assert.equal(anoAnterior.totais.total, 1000.01);
+  assert.equal(anoAnterior.meses[4].total, 1000.01);
+  assert.equal(anoAnterior.liquidoFechamentos, 100);
+  assert.equal(p.meses.reduce((s, m) => s + Math.round(m.total * 100), 0), 1135000);
 });
