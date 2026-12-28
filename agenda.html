@@ -19,7 +19,7 @@
   <link rel="apple-touch-icon" sizes="180x180" href="img/apple-touch-icon.png"/>
   <title>Agenda • FA Produções</title>
   <script src="https://accounts.google.com/gsi/client" async defer></script>
-  <script src="auth.js" defer></script>
+  <script src="auth.js?v=perfil-administrador-1" defer></script>
   <script src="status-formatters.js" defer></script>
 
   <!-- Lucide Icons -->
@@ -2222,7 +2222,7 @@ if (!AUTH.email || !AUTH.session) {
     }
 
     function normalizarPerfilAgenda_(perfil) {
-      return String(perfil || '')
+      return Auth.perfilCanonico(perfil)
         .normalize('NFD')
         .replace(/[\u0300-\u036f]/g, '')
         .trim()
@@ -2343,7 +2343,7 @@ if (!AUTH.email || !AUTH.session) {
 
     function ehPerfilGestorAgenda_(perfil) {
       const p = normalizarPerfilAgenda_(perfil);
-      return p === 'proprietario' || p === 'socio' || p === 'administrador' || p === 'admin';
+      return p === 'proprietario' || p === 'administrador';
     }
 
     function aplicarFallbackLucideAgenda_() {
@@ -2394,7 +2394,7 @@ if (!AUTH.email || !AUTH.session) {
 
     function perfilExibicaoAgenda_(perfil) {
       const p = normalizarPerfilAgenda_(perfil);
-      if (p === 'socio' || p === 'administrador' || p === 'admin') return 'Administrador';
+      if (p === 'administrador') return 'Administrador';
       return perfil || 'Usuário';
     }
 

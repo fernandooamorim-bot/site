@@ -23,8 +23,8 @@ function normalizarPerfil(perfil) {
 }
 
 function perfilPermitido(perfil) {
-  const p = normalizarPerfil(perfil);
-  return p === 'proprietario' || p === 'administrador' || p === 'admin' || p === 'socio';
+  const p = normalizarPerfil(Auth.perfilCanonico(perfil));
+  return p === 'proprietario' || p === 'administrador';
 }
 
 document.addEventListener('DOMContentLoaded', async function () {
@@ -45,7 +45,7 @@ document.addEventListener('DOMContentLoaded', async function () {
     if (!auth || !auth.ok || !auth.user) throw new Error('NOT_AUTH');
 
     if (!perfilPermitido(auth.user.perfil)) {
-      alert('Área disponível para Proprietário, Sócio e Administrador.');
+      alert('Área disponível para Proprietário e Administrador.');
       window.location.href = 'index.html';
       return;
     }

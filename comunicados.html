@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <meta name="theme-color" content="#0f1a2e">
   <title>Enviar comunicado</title>
-  <script src="auth.js"></script>
+  <script src="auth.js?v=perfil-administrador-1"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
@@ -64,7 +64,7 @@
     let painel=null;
     const esc=v=>String(v??'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;');
     function aviso(msg,erro){const el=document.getElementById('status');el.textContent=msg;el.style.background=erro?'#991b1b':'#0f1a2e';el.style.display='block';setTimeout(()=>el.style.display='none',4200)}
-    function rotuloPerfil(p){return p==='Administrador'?'Administrador (inclui Sócio)':p}
+    function rotuloPerfil(p){return Auth.perfilCanonico(p)}
     function busy(on){const b=document.getElementById('enviar');b.disabled=on;b.textContent=on?'Enviando...':'Revisar e enviar'}
     async function carregar(){painel=await Auth.apiCall('obterPainelComunicadosNotificacao');document.getElementById('modoTeste').classList.toggle('hidden',!painel.modoTeste);document.getElementById('email').disabled=!painel.emailAtivo;document.getElementById('perfis').innerHTML=(painel.perfis||[]).map(p=>`<label class="choice"><input type="checkbox" value="${esc(p)}"> ${esc(rotuloPerfil(p))}</label>`).join('');document.getElementById('usuarios').innerHTML=(painel.usuarios||[]).map(u=>`<label class="choice"><input type="checkbox" value="${esc(u.email)}"> ${esc(u.nome||u.email)} <span class="muted">(${Number(u.aparelhosAtivos)||0})</span></label>`).join('')||'<span class="muted">Nenhum usuário disponível.</span>'}
     async function enviar(){const titulo=document.getElementById('titulo').value.trim();const mensagem=document.getElementById('mensagem').value.trim();const perfis=[...document.querySelectorAll('#perfis input:checked')].map(x=>x.value);const emails=[...document.querySelectorAll('#usuarios input:checked')].map(x=>x.value);const push=document.getElementById('push').checked;const email=document.getElementById('email').checked;if(titulo.length<3||mensagem.length<3)return aviso('Preencha título e mensagem.',true);if(!perfis.length&&!emails.length)return aviso('Selecione ao menos um grupo ou uma pessoa.',true);if(!push&&!email)return aviso('Selecione ao menos um canal.',true);const nomes=[...perfis.map(rotuloPerfil),...emails];if(!confirm(`Enviar “${titulo}” para ${nomes.length} seleção(ões)?`))return;busy(true);try{const r=await Auth.apiCall('enviarComunicadoManual',{titulo,mensagem,link:document.getElementById('link').value.trim(),push,email,perfis:JSON.stringify(perfis),emails:JSON.stringify(emails)});aviso(`Comunicado processado: ${r.pushEnviados||0} push, ${r.emailEnviados||0} e-mail e ${r.erros||0} erro(s).`)}catch(e){aviso(e.message||e,true)}finally{busy(false)}}

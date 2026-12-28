@@ -2,7 +2,7 @@
 <html>
 <head>
   <script src="duracoes-agenda.js?v=1"></script>
-<script src="auth.js"></script>
+<script src="auth.js?v=perfil-administrador-1"></script>
   <script>
   if (!window.Auth) {
     alert('Erro de autenticação. Volte ao menu.');
@@ -2620,7 +2620,7 @@ window.onload = function () {
     function aplicarPermissoesComissao(perfil) {
       const select = document.getElementById('comissaoTipo');
       if (!select) return;
-      const perfilNorm = String(perfil || '')
+      const perfilNorm = Auth.perfilCanonico(perfil)
         .normalize('NFD')
         .replace(/[\u0300-\u036f]/g, '')
         .trim()
@@ -2632,7 +2632,7 @@ window.onload = function () {
         return;
       }
 
-      // Sócio e Músico: apenas Padrão e Sem Comissão
+      // Administrador e Músico: apenas Padrão e Sem Comissão
       Array.from(select.options).forEach(option => {
         if (option.value === 'Padrão' || option.value === 'Sem Comissão') {
           option.disabled = false;
