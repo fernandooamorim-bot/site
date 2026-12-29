@@ -21,7 +21,8 @@ test('três gráficos anuais, seleção mensal e cartões de comissão por vínc
       totais: {total: 11300, comissoes: 800, adicionais: 10500},
       meses: [{mes: 1, total: 10000, comissoes: 0, itens: [{dia: 1, descricao: 'Bônus', valor: 10000, avulso: false}]},
         {mes: 2, total: 1300, comissoes: 800, itens: [{dia: 7, descricao: '<img src=x>', valor: 500, avulso: true}]}],
-      mesesEncerrados: 2, mediaMensal: 5650, liquidoFechamentos: 750, avulsos: 500, totalLiquido: 1250
+      mesesEncerrados: 2, mediaMensal: 5650, liquidoFechamentos: 750, avulsos: 500, totalLiquido: 1250,
+      comissoesRegistradas: {total:1000, origens:[{ano:2025,valor:200},{ano:2026,valor:800}], semFechamento:100}
     },
     comparativo: [{ano: 2025}, {ano: 2026}, {ano: 2027}],
     resumo: {financeiro: {contrato: 12000, recebido: 11300, pendente: 700}, eventos: {total: 12}},
@@ -41,7 +42,9 @@ test('três gráficos anuais, seleção mensal e cartões de comissão por vínc
   assert.match(el('resumoPagamentos').innerHTML, /11.300,00/);
   assert.match(el('liquidoFechamentos').textContent, /Pagamentos líquidos registrados em 2026.*1.250,00/);
   const composicao = el('composicaoLiquida');
-  assert.match(composicao.innerHTML, /Fechamentos confirmados.*750,00/);
+  assert.match(composicao.innerHTML, /fechamentos confirmados.*750,00/);
+  assert.match(el('comissoesRegistradas').innerHTML, /Eventos de 2025.*200,00/);
+  assert.match(el('comissoesRegistradas').innerHTML, /sem confirmação da data do pagamento/);
   assert.match(composicao.innerHTML, /Pagamentos avulsos.*500,00/);
   assert.match(composicao.innerHTML, /Total líquido registrado.*1.250,00/);
   assert.match(composicao.innerHTML, /07\/02/);
@@ -63,7 +66,8 @@ test('três gráficos anuais, seleção mensal e cartões de comissão por vínc
   }
   const encerrado = {...dados.pagamentos, mesesEncerrados: 12, mediaMensal: 941.67};
   ctx.window.DashboardComercial.render({...dados, pagamentos: encerrado}, 2);
-  assert.match(el('resumoPagamentos').innerHTML, /Média mensal do ano.*941,67.*12 meses/);
+  assert.match(el('resumoPagamentos').innerHTML, /Média mensal de ganhos.*941,67.*12 meses/);
+  assert.match(el('resumoPagamentos').innerHTML, /Maior valor mensal.*janeiro.*10.000,00/);
   assert.match(el('pagamentosMensais').innerHTML, /fevereiro.*1.300,00/);
   ctx.window.DashboardComercial.render({...dados, vendedorVinculado: false}, 0);
   assert.equal(el('cardAuditoriaComercial').hidden, true);
