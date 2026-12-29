@@ -17,13 +17,24 @@ function consultarHistoricoPessoa_(params, email) {
   let folhasDisponiveis = false;
   if (!agendaEhHomologacao_()) {
     try {
-      folhas = listarFolhasCustoAprovadasParaPagamento({}, email, livro).folhas;
+      folhas = listarFolhasCustoAprovadasParaPagamento({}, email, livro, eventos).folhas;
       folhasDisponiveis = true;
     } catch (_) {
       // A indisponibilidade do utilitário externo não impede a consulta dos pagamentos.
     }
   }
-  const pessoas = montarHistoricoPessoas_(periodo, historico.itens, fechamentos, datas, comprovantes, folhas);
+  const vinculos = new Map();
+  if (historico.itens.some(i => i.categoria === 'banda' && !i.idPessoa && i.origem)) {
+    const regras = linhasBanda_(ss.getSheetByName('DESPESAS_BANDA'));
+    for (const linha of regras.slice(1)) {
+      if (!linha[0] || !linha[1]) continue;
+      const regra = JSON.parse(linha[1]);
+      if (regra.id === linha[0] && !regra.vendedor && regra.integrante?.id && regra.integrante.nome) {
+        vinculos.set(regra.id, regra.integrante);
+      }
+    }
+  }
+  const pessoas = montarHistoricoPessoas_(periodo, historico.itens, fechamentos, datas, comprovantes, folhas, vinculos);
   const avisos = [];
   if (!folhasDisponiveis) avisos.push('Detalhes da Folha de Custos indisponíveis nesta consulta.');
   if (historico.semData || historico.semValor) avisos.push('Há lançamentos sem data ou valor válido fora da consulta.');
@@ -35,7 +46,28 @@ function consultarHistoricoPessoa_(params, email) {
   return {sucesso:true, pessoas, avisos};
 }
 
-function montarHistoricoPessoas_(periodo, itens, fechamentos, datas, comprovantes, folhas) {
+// Um nome sem código só herda a identidade quando existe uma correspondência única.
+function indiceIntegrantesHistorico_(folhas, vinculos) {
+  const porNome = new Map();
+  const porId = new Map();
+  function registrar(item) {
+    const id = String(item.id || '').trim();
+    const nome = String(item.nome || '').trim();
+    if (!id || !nome) return;
+    const chave = dashboardV2ChavePessoa_('', nome);
+    if (!porNome.has(chave)) porNome.set(chave, new Set());
+    porNome.get(chave).add(id);
+    porId.set(id, nome);
+  }
+  for (const folha of folhas) {
+    for (const item of normalizarItensAnaliseFolha_(folha.musicos)) registrar(item);
+  }
+  for (const item of vinculos.values()) registrar(item);
+  return {porNome, porId};
+}
+
+function montarHistoricoPessoas_(periodo, itens, fechamentos, datas, comprovantes, folhas, vinculos = new Map()) {
+  const integrantes = indiceIntegrantesHistorico_(folhas, vinculos);
   const pessoas = new Map();
   const vistos = new Set();
   const porEvento = periodo.base === 'evento';
@@ -43,8 +75,13 @@ function montarHistoricoPessoas_(periodo, itens, fechamentos, datas, comprovante
   const emPeriodo = data => data && data >= periodo.inicio && data <= periodo.fim;
 
   function adicionar(perfil, id, nome, grupo, item) {
-    const pessoa = String(nome || '').trim();
-    const identificador = String(id || '').trim();
+    let pessoa = String(nome || '').trim();
+    let identificador = String(id || '').trim();
+    if (perfil === 'Integrante') {
+      const ids = integrantes.porNome.get(dashboardV2ChavePessoa_('', pessoa));
+      if (!identificador && ids?.size === 1) identificador = ids.values().next().value;
+      pessoa = integrantes.porId.get(identificador) || pessoa;
+    }
     if (!pessoa && !identificador) return;
     const chave = perfil + ':' + dashboardV2ChavePessoa_(identificador, pessoa);
     if (!pessoas.has(chave)) {
@@ -65,15 +102,23 @@ function montarHistoricoPessoas_(periodo, itens, fechamentos, datas, comprovante
     if (!['comissao', 'banda', 'bv'].includes(categoria) || !id || vistos.has(id) || valor <= 0) continue;
     if (!idPessoa && !pessoa) continue;
     vistos.add(id);
-    const perfil = categoria === 'bv' ? 'Parceiro' : (idPessoa || categoria === 'comissao' ? 'Vendedor' : 'Beneficiário');
+    const integrante = categoria === 'banda' && !idPessoa && vinculos.get(item.origem);
+    const perfil = integrante ? 'Integrante' : categoria === 'bv' ? 'Parceiro' :
+      (idPessoa || categoria === 'comissao' ? 'Vendedor' : 'Beneficiário');
     const grupo = {comissao:'Comissões pagas', banda:'Despesas da banda', bv:'BV pago'}[categoria];
     const descricao = categoria === 'banda' ? item.detalhe || 'Pagamento adicional' : evento || item.idEvento;
     const detalhes = [];
     if (fechamento) detalhes.push('Fechamento ' + fechamento);
     if (item.dataOriginal) detalhes.push('Data original do lançamento, sem data de fechamento');
     if (item.statusEvento === 'CANCELADO') detalhes.push('Evento cancelado');
-    adicionar(perfil, idPessoa, pessoa, grupo, {
-      data:porEvento ? dataEvento : item.data, valor, descricao, detalhes, id, comprovante
+    const outraData = porEvento ? item.data : dataEvento;
+    if (outraData && !item.dataOriginal) {
+      const rotulo = porEvento ? 'Pagamento' : 'Evento';
+      detalhes.push(rotulo + ' · ' + outraData.split('-').reverse().join('/'));
+    }
+    adicionar(perfil, integrante?.id || idPessoa, integrante?.nome || pessoa, grupo, {
+      data:porEvento ? dataEvento : item.data, valor, descricao, detalhes, id, comprovante,
+      anoRelacionado: outraData && !item.dataOriginal ? outraData.slice(0, 4) : ''
     });
   }
 
@@ -122,6 +167,19 @@ function montarHistoricoPessoas_(periodo, itens, fechamentos, datas, comprovante
     }
     if (pessoa.perfil === 'Vendedor' && pessoa.grupos.some(g => g.titulo !== 'Líquido dos fechamentos')) {
       pessoa.ganhos = ganhos / 100;
+    }
+    const comissoes = pessoa.grupos.find(g => g.titulo === 'Comissões pagas');
+    if (comissoes) {
+      const totais = new Map();
+      for (const item of comissoes.itens) {
+        const ano = item.anoRelacionado || 'Sem data';
+        totais.set(ano, (totais.get(ano) || 0) + centavos(item.valor));
+      }
+      // Se o ano é o mesmo para todas as comissões, o subtotal já aparece no grupo.
+      if (totais.size > 1 || !totais.has(periodo.inicio.slice(0, 4))) {
+        pessoa.anos = Array.from(totais, ([ano, total]) => ({ano, valor:total / 100}))
+          .sort((a,b) => a.ano.localeCompare(b.ano));
+      }
     }
     pessoa.revisao = Utilities.base64Encode(Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256,
       JSON.stringify([periodo, pessoa]), Utilities.Charset.UTF_8));
@@ -182,6 +240,9 @@ function gerarPdfHistoricoPessoa_(pessoa, periodo) {
     <p>${texto(pessoa.perfil)} · ${data(periodo.inicio)} a ${data(periodo.fim)} · ${referencia}</p>
     ${!pessoa.id ? '<p>Identificação pelo nome informado nos lançamentos.</p>' : ''}
     ${pessoa.ganhos != null ? `<div class="total">Total de ganhos · <b>${moeda(pessoa.ganhos)}</b></div>` : ''}
+    ${pessoa.anos ? `<p>Comissões por ano ${periodo.base === 'evento' ? 'do pagamento' : 'do evento'} ·
+      ${pessoa.anos.map(a => texto(a.ano) + ' · ' + moeda(a.valor)).join(' &nbsp; | &nbsp; ')}</p>` : ''}
+    ${periodo.base === 'evento' ? '<p>Despesas sem evento e fechamentos ficam fora deste recorte.</p>' : ''}
     ${secoes}
     </body></html>`;
   const pdf = Utilities.newBlob(html, 'text/html', 'relatorio.html').getAs('application/pdf');

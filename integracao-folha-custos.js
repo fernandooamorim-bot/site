@@ -486,9 +486,21 @@ function construirIndiceFolhasFinanceiro_(livro) {
  * entram pelo vínculo financeiro exato. Isso exclui propostas novas sem
  * lançamento e versões substituídas/canceladas.
  */
-function listarFolhasCustoAprovadasParaPagamento(params, email, livro) {
+function listarFolhasCustoAprovadasParaPagamento(params, email, livro, eventos) {
   const resp = folhaCustosProxy({ externalAction: 'getFolhasCusto', payload: {} }, email);
   const indice = construirIndiceFolhasFinanceiro_(livro);
+  // Na consulta individual, a data da baixa de uma folha antiga pode ser posterior ao evento.
+  if (eventos) {
+    const e = dashboardV2Indice_(eventos[0]);
+    const agenda = new Map(eventos.slice(1).map(row => [String(row[e('ID_EVENTO')] || '').trim(), row]));
+    indice.movimentosLegadosProcessados.forEach(mov => {
+      const evento = agenda.get(mov.idEvento);
+      mov.data = evento?.[e('DATA_EVENTO')];
+      if (evento && !mov.nomeEvento) mov.nomeEvento = obterNomeEventoExibicao_(evento);
+    });
+    indice.consultaIndividual = true;
+    indice.movimentosLegadosProcessados = indice.movimentosLegadosProcessados.filter(mov => mov.data);
+  }
   const folhas = normalizarListaFolhasCusto_(resp && resp.data);
   const aprovadas = normalizarFolhasElegiveisParaRelatorio_(folhas, indice).map(function (folha) {
     const meta = extrairMetaAgendaFolha_(folha);
@@ -580,9 +592,16 @@ const EQUIVALENCIAS_FOLHAS_LEGADAS_CONFIRMADAS_ = {
 function adaptarFolhaLegadaProcessada_(folha, indice, movimentosUsados) {
   const meta = extrairMetaAgendaFolha_(folha);
   const idExistente = String((meta.idEvento || folha.idEvento || folha.idEventoAgenda) || '').trim();
-  if (idExistente) return null;
+  if (idExistente && !indice.consultaIndividual) return null;
+  if (indice.consultaIndividual && !folhaCustoAtivaParaAuditoria_(folha, indice)) return null;
   const detalhe = extrairDetalheResumoFolhaLegada_(folha);
   if (!detalhe) return null;
+  if (indice.consultaIndividual) {
+    const itens = normalizarItensAnaliseFolha_(folha.musicos);
+    const soma = itens.reduce((v, item) => v + valorIntegranteAnaliseFolha_(item), 0);
+    const esperado = detalhe.musicos.reduce((v, item) => v + item.total, 0);
+    if (itens.length && Math.abs(soma - esperado) <= 0.02) detalhe.musicos = itens;
+  }
 
   const dataFolha = normalizarDataChaveAnaliseFolha_(folha.data);
   const tituloFolha = String(folha.nomeEvento || '').trim();
@@ -590,9 +609,10 @@ function adaptarFolhaLegadaProcessada_(folha, indice, movimentosUsados) {
   const idEventoConfirmado = EQUIVALENCIAS_FOLHAS_LEGADAS_CONFIRMADAS_[idFolha] || '';
   const candidatos = (indice && indice.movimentosLegadosProcessados || []).filter(function (mov) {
     if (movimentosUsados[mov.idMovimentacao]) return false;
-    if (normalizarDataChaveAnaliseFolha_(mov.data) !== dataFolha) return false;
+    if (!dataFolha || normalizarDataChaveAnaliseFolha_(mov.data) !== dataFolha) return false;
     if (Math.abs(Number(mov.valor || 0) - detalhe.totalGeral) > 0.02) return false;
     if (idEventoConfirmado) return mov.idEvento === idEventoConfirmado;
+    if (idExistente && mov.idEvento !== idExistente) return false;
     return similaridadeTituloFolhaLegada_(tituloFolha, mov.nomeEvento) >= 0.5;
   });
   if (candidatos.length !== 1) return null;
