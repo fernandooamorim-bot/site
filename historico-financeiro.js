@@ -84,7 +84,10 @@ function montarHistoricoFinanceiro_(eventos, livro, datas, comprovantes, ano, ba
     if (periodo) {
       item.idPessoa = idPessoa;
       item.fechamento = fechamento;
-      if (categoria === 'banda') item.detalhe = detalhe.replace(/^[^•]+•\s*/, '');
+      if (categoria === 'banda') {
+        item.detalhe = detalhe.replace(/^[^•]+•\s*/, '');
+        item.origem = String(linha[m('ID_DESPESA_ORIGEM')] || '').trim();
+      }
     }
     itens.push(item);
   }

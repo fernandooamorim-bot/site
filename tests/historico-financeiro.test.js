@@ -27,6 +27,7 @@ function ambienteHistorico(perfil = 'Proprietário') {
   };
   const ctx = vm.createContext({
     Date,
+    Session:{getScriptTimeZone:()=> 'America/Fortaleza'},
     Utilities:{
       formatDate:d=>d.toISOString().slice(0,10),
       DigestAlgorithm:{SHA_256:'sha256'}, Charset:{UTF_8:'UTF-8'},
@@ -100,6 +101,8 @@ test('pagamentos, créditos e descontos atravessam o ano sem repetir o fechament
   assert.equal(leituras.length,3);
   const pessoa = consulta.pessoas.find(p=>p.id==='V');
   assert.equal(pessoa.ganhos,800.01);
+  assert.equal(pessoa.anos[0].ano,'2027');
+  assert.equal(pessoa.anos[0].valor,300);
   assert.equal(consulta.pessoas.find(p=>p.id==='V2').ganhos,400);
   const liquido = pessoa.grupos.find(g=>g.titulo==='Líquido dos fechamentos');
   assert.equal(liquido.total,700);
@@ -107,11 +110,13 @@ test('pagamentos, créditos e descontos atravessam o ano sem repetir o fechament
   const pedido = {...periodoPessoa,pdf:'1',chave:pessoa.chave,revisao:pessoa.revisao};
   const html = Buffer.from(ctx.consultarHistoricoPessoa_(pedido).pdf,'base64').toString();
   assert.match(html,/800,01/);
+  assert.match(html,/Comissões por ano do evento/);
   assert.doesNotMatch(html,/400,00|V2|https:\/\//);
   livro[7][5] = 501;
   assert.equal(ctx.consultarHistoricoPessoa_(pedido).atualizar,true);
   const porEvento = ctx.consultarHistoricoPessoa_({inicio:'2027-01-01',fim:'2027-01-31',base:'evento'});
   assert.equal(porEvento.pessoas[0].ganhos,300);
+  assert.equal(porEvento.pessoas[0].anos[0].ano,'2026');
   assert.equal(porEvento.pessoas[0].grupos.length,1);
 });
 
@@ -133,4 +138,54 @@ test('somente folhas aplicadas entram como custo apurado, sem criar pagamento in
   assert.equal(pessoa.ganhos,undefined);
   const pdf = ctx.consultarHistoricoPessoa_({...periodoPessoa,pdf:'1',chave:pessoa.chave,revisao:pessoa.revisao});
   assert.match(Buffer.from(pdf.pdf,'base64').toString(),/Evento &lt;2&gt;/);
+});
+
+test('112 folhas, inclusive baixas em outra data, agregam por integrante sem misturar a ajuda de custo', () => {
+  const {ctx,abas} = ambienteHistorico();
+  ctx.agendaEhHomologacao_=()=>false;
+  ctx.statusFinanceiroNormalizado_=s=>s;
+  const livro = abas.MOVIMENTACOES_FINANCEIRAS;
+  livro[0].push('REFERENCIA','ID_DESPESA_ORIGEM');
+  const folhas = [];
+  for(let i=0;i<112;i++) {
+    const data = new Date(Date.UTC(2026,0,1+i)).toISOString().slice(0,10);
+    const evento = 'EV'+i;
+    const nomeEvento = 'Festa '+evento;
+    const id = 'FL'+i;
+    const integrante = {nome:'Artista Exemplo',id:i<93?'T01':'',total:250,funcao:'Baixo'};
+    abas.EVENTOS.push([evento,data,nomeEvento]);
+    folhas.push({id,data,nomeEvento,idEvento:i<103?evento:'',musicos:[integrante],
+      totalMusicos:250,custoTotal:250,resumo:'MÚSICOS (1):\n• Artista Exemplo (Baixo) – R$ 250,00'});
+    livro.push(['MOV'+i,'FOLHA_EVENTO','SAÍDA',evento,'28/04/2026',250,'PROCESSADO','','','','',i<103?'FOLHA_PROP:'+id:'']);
+  }
+  ctx.folhaCustosProxy=()=>({data:folhas});
+  const regra = {id:'R1',integrante:{id:'T01',nome:'Artista Exemplo'}};
+  abas.DESPESAS_BANDA = [['ID_REGISTRO','REGRA_JSON'],['R1',JSON.stringify(regra)]];
+  for (let i=1;i<=12;i++) {
+    livro.push(['D'+i,'DESPESA_BANDA','SAÍDA','','14/'+String(i).padStart(2,'0')+'/2026',100,
+      'PROCESSADO','Artista','','','','','R1']);
+  }
+  const periodo = {inicio:'2026-01-01',fim:'2026-12-28',base:'movimento'};
+  const consulta = ctx.consultarHistoricoPessoa_(periodo);
+  const integrantes = consulta.pessoas.filter(p=>p.perfil==='Integrante');
+  assert.equal(integrantes.length,1);
+  const pessoa = integrantes[0];
+  const apurado = pessoa.grupos.find(g=>g.titulo==='Apurado na folha');
+  const analise = ctx.construirAnaliseCustosFolhas_(folhas,{dataInicio:periodo.inicio,dataFim:periodo.fim});
+  assert.equal(apurado.itens.length,analise.folhasIncluidas);
+  assert.equal(apurado.total,analise.total);
+  assert.equal(apurado.itens.length,112);
+  assert.equal(pessoa.grupos.find(g=>g.titulo==='Despesas da banda').total,1200);
+  assert.equal(pessoa.ganhos,undefined);
+  const porEvento = ctx.consultarHistoricoPessoa_({...periodo,base:'evento'}).pessoas.find(p=>p.id==='T01');
+  assert.equal(porEvento.grupos.length,1);
+  assert.equal(porEvento.grupos[0].total,apurado.total);
+});
+
+test('homônimos com códigos diferentes não absorvem registros sem identificação', () => {
+  const {ctx} = ambienteHistorico();
+  const folhas = ['A','B',''].map((id,i)=>({id:'F'+i,data:'2026-12-22',musicos:[{id,nome:'Artista',total:200}]}));
+  const pessoas = ctx.montarHistoricoPessoas_(periodoPessoa,[],[],new Map(),new Map(),folhas);
+  assert.equal(pessoas.length,3);
+  assert.ok(pessoas.every(p=>p.grupos[0].total===200));
 });
