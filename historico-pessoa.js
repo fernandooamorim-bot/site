@@ -57,7 +57,8 @@ function indiceIntegrantesHistorico_(folhas, vinculos) {
     const chave = dashboardV2ChavePessoa_('', nome);
     if (!porNome.has(chave)) porNome.set(chave, new Set());
     porNome.get(chave).add(id);
-    porId.set(id, nome);
+    if (!porId.has(id)) porId.set(id, new Map());
+    porId.get(id).set(chave, nome);
   }
   for (const folha of folhas) {
     for (const item of normalizarItensAnaliseFolha_(folha.musicos)) registrar(item);
@@ -77,13 +78,18 @@ function montarHistoricoPessoas_(periodo, itens, fechamentos, datas, comprovante
   function adicionar(perfil, id, nome, grupo, item) {
     let pessoa = String(nome || '').trim();
     let identificador = String(id || '').trim();
+    let nomeNoCodigo = '';
     if (perfil === 'Integrante') {
-      const ids = integrantes.porNome.get(dashboardV2ChavePessoa_('', pessoa));
+      const chaveNome = dashboardV2ChavePessoa_('', pessoa);
+      const ids = integrantes.porNome.get(chaveNome);
       if (!identificador && ids?.size === 1) identificador = ids.values().next().value;
-      pessoa = integrantes.porId.get(identificador) || pessoa;
+      const nomes = integrantes.porId.get(identificador);
+      // Algumas folhas reutilizam o código da função para músicos diferentes.
+      if (nomes?.size > 1) nomeNoCodigo = ':' + chaveNome;
+      pessoa = nomes?.get(chaveNome) || pessoa;
     }
     if (!pessoa && !identificador) return;
-    const chave = perfil + ':' + dashboardV2ChavePessoa_(identificador, pessoa);
+    const chave = perfil + ':' + dashboardV2ChavePessoa_(identificador, pessoa) + nomeNoCodigo;
     if (!pessoas.has(chave)) {
       pessoas.set(chave, {chave, nome:pessoa || identificador, perfil, id:identificador, grupos:[]});
     }
@@ -111,14 +117,15 @@ function montarHistoricoPessoas_(periodo, itens, fechamentos, datas, comprovante
     if (fechamento) detalhes.push('Fechamento ' + fechamento);
     if (item.dataOriginal) detalhes.push('Data original do lançamento, sem data de fechamento');
     if (item.statusEvento === 'CANCELADO') detalhes.push('Evento cancelado');
-    const outraData = porEvento ? item.data : dataEvento;
-    if (outraData && !item.dataOriginal) {
+    // A ausência da data de fechamento só afeta a referência de pagamento.
+    const outraData = porEvento ? (item.dataOriginal ? '' : item.data) : dataEvento;
+    if (outraData) {
       const rotulo = porEvento ? 'Pagamento' : 'Evento';
       detalhes.push(rotulo + ' · ' + outraData.split('-').reverse().join('/'));
     }
     adicionar(perfil, integrante?.id || idPessoa, integrante?.nome || pessoa, grupo, {
       data:porEvento ? dataEvento : item.data, valor, descricao, detalhes, id, comprovante,
-      anoRelacionado: outraData && !item.dataOriginal ? outraData.slice(0, 4) : ''
+      anoRelacionado: outraData ? outraData.slice(0, 4) : ''
     });
   }
 
