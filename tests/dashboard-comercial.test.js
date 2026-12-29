@@ -145,6 +145,10 @@ test('ganhos por ano do evento e adicionais por baixa, sem deduzir parcelas de e
   assert.equal(p.mesesEncerrados, 2);
   assert.equal(p.mediaMensal, 5675);
   assert.equal(p.totais.comissoes, 350);
+  assert.equal(p.comissoesRegistradas.total, 1250.01);
+  assert.equal(p.comissoesRegistradas.semFechamento, 250);
+  assert.equal(p.comissoesRegistradas.origens.find(o=>o.ano===2025).valor,1000.01);
+  assert.equal(p.comissoesRegistradas.origens.find(o=>o.ano===2026).valor,250);
   assert.equal(p.meses[0].comissoes, 350);
   assert.equal(p.meses[1].comissoes, 0);
   assert.equal(p.totais.adicionais, 11000);

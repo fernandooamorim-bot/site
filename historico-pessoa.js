@@ -6,6 +6,8 @@ function consultarHistoricoPessoa_(params, email) {
   const base = String(params.base || '');
   if (inicio > fim || !['movimento', 'evento'].includes(base)) throw new Error('Período inválido.');
   const periodo = {inicio, fim, base};
+  const ano = Number(inicio.slice(0, 4));
+  const anoEncerrado = inicio === ano + '-01-01' && fim === ano + '-12-31' && ano < new Date().getFullYear();
   const ss = SpreadsheetApp.getActive();
   const eventos = linhasBanda_(ss.getSheetByName('EVENTOS'));
   const livro = linhasBanda_(ss.getSheetByName('MOVIMENTACOES_FINANCEIRAS'));
@@ -34,7 +36,7 @@ function consultarHistoricoPessoa_(params, email) {
       }
     }
   }
-  const pessoas = montarHistoricoPessoas_(periodo, historico.itens, fechamentos, datas, comprovantes, folhas, vinculos);
+  const pessoas = montarHistoricoPessoas_(periodo, historico.itens, fechamentos, datas, comprovantes, folhas, vinculos, anoEncerrado);
   const avisos = [];
   if (!folhasDisponiveis) avisos.push('Detalhes da Folha de Custos indisponíveis nesta consulta.');
   if (historico.semData || historico.semValor) avisos.push('Há lançamentos sem data ou valor válido fora da consulta.');
@@ -67,7 +69,15 @@ function indiceIntegrantesHistorico_(folhas, vinculos) {
   return {porNome, porId};
 }
 
-function montarHistoricoPessoas_(periodo, itens, fechamentos, datas, comprovantes, folhas, vinculos = new Map()) {
+function naturezaDespesaPessoa_(descricao) {
+  const titulo = String(descricao || '').split('•')[0].trim();
+  const tipo = dashboardV2TextoNormalizado_(titulo);
+  if (/^AJUDA DE CUSTO\b/.test(tipo)) return 'Ajuda de custo';
+  if (/^(BONUS|BONIFICACAO)\b/.test(tipo)) return 'Bônus';
+  return titulo || 'Despesas da banda';
+}
+
+function montarHistoricoPessoas_(periodo, itens, fechamentos, datas, comprovantes, folhas, vinculos = new Map(), anoEncerrado = false) {
   const integrantes = indiceIntegrantesHistorico_(folhas, vinculos);
   const pessoas = new Map();
   const vistos = new Set();
@@ -94,9 +104,9 @@ function montarHistoricoPessoas_(periodo, itens, fechamentos, datas, comprovante
       pessoas.set(chave, {chave, nome:pessoa || identificador, perfil, id:identificador, grupos:[]});
     }
     const grupos = pessoas.get(chave).grupos;
-    let secao = grupos.find(g => g.titulo === grupo);
+    let secao = grupos.find(g => g.titulo === grupo && g.categoria === item.categoria);
     if (!secao) {
-      secao = {titulo:grupo, itens:[], total:0};
+      secao = {titulo:grupo, categoria:item.categoria, itens:[], total:0};
       grupos.push(secao);
     }
     secao.itens.push(item);
@@ -111,11 +121,12 @@ function montarHistoricoPessoas_(periodo, itens, fechamentos, datas, comprovante
     const integrante = categoria === 'banda' && !idPessoa && vinculos.get(item.origem);
     const perfil = integrante ? 'Integrante' : categoria === 'bv' ? 'Parceiro' :
       (idPessoa || categoria === 'comissao' ? 'Vendedor' : 'Beneficiário');
-    const grupo = {comissao:'Comissões pagas', banda:'Despesas da banda', bv:'BV pago'}[categoria];
+    const grupo = categoria === 'banda' ? naturezaDespesaPessoa_(item.detalhe) :
+      (categoria === 'comissao' ? 'Comissões pagas' : 'BV pago');
     const descricao = categoria === 'banda' ? item.detalhe || 'Pagamento adicional' : evento || item.idEvento;
     const detalhes = [];
     if (fechamento) detalhes.push('Fechamento ' + fechamento);
-    if (item.dataOriginal) detalhes.push('Data original do lançamento, sem data de fechamento');
+    if (item.dataOriginal) detalhes.push('Data do lançamento · sem confirmação da data do pagamento');
     if (item.statusEvento === 'CANCELADO') detalhes.push('Evento cancelado');
     // A ausência da data de fechamento só afeta a referência de pagamento.
     const outraData = porEvento ? (item.dataOriginal ? '' : item.data) : dataEvento;
@@ -125,7 +136,8 @@ function montarHistoricoPessoas_(periodo, itens, fechamentos, datas, comprovante
     }
     adicionar(perfil, integrante?.id || idPessoa, integrante?.nome || pessoa, grupo, {
       data:porEvento ? dataEvento : item.data, valor, descricao, detalhes, id, comprovante,
-      anoRelacionado: outraData ? outraData.slice(0, 4) : ''
+      anoRelacionado: outraData ? outraData.slice(0, 4) : '',
+      categoria, dataOriginal:item.dataOriginal
     });
   }
 
@@ -142,7 +154,7 @@ function montarHistoricoPessoas_(periodo, itens, fechamentos, datas, comprovante
       ids.add(id);
       const link = comprovantes.get(id) || '';
       adicionar('Vendedor', vendedor, linha[f('NOME_VENDEDOR')], 'Líquido dos fechamentos', {
-        data:dataBanda_(data), valor, id, descricao:'Fechamento ' + id,
+        data:dataBanda_(data), valor, id, categoria:'fechamento', descricao:'Fechamento ' + id,
         detalhes:detalhesFechamentoPessoa_(linha, f),
         comprovante:/^https:\/\/[^\s<>"']+$/.test(link) ? link : ''
       });
@@ -159,27 +171,44 @@ function montarHistoricoPessoas_(periodo, itens, fechamentos, datas, comprovante
       const valor = valorIntegranteAnaliseFolha_(integrante);
       if (!Number.isFinite(valor) || valor <= 0) continue;
       adicionar('Integrante', integrante.id, integrante.nome, 'Apurado na folha', {
-        data, valor:centavos(valor) / 100, id:folha.id, descricao:folha.nomeEvento || folha.idEvento,
+        data, valor:centavos(valor) / 100, id:folha.id, categoria:'folha', descricao:folha.nomeEvento || folha.idEvento,
         detalhes:integrante.funcao ? [String(integrante.funcao)] : [], comprovante:''
       });
     }
   }
 
   return Array.from(pessoas.values()).map(pessoa => {
+    const meses = Array(12).fill(0);
     let ganhos = 0;
+    let semFechamento = 0;
     for (const grupo of pessoa.grupos) {
-      if (['Comissões pagas', 'Despesas da banda'].includes(grupo.titulo)) ganhos += grupo.total;
+      if (grupo.categoria !== 'fechamento') {
+        ganhos += grupo.total;
+        for (const item of grupo.itens) {
+          meses[Number(item.data.slice(5, 7)) - 1] += centavos(item.valor);
+          if (item.dataOriginal) semFechamento += centavos(item.valor);
+        }
+      }
       grupo.total /= 100;
       grupo.itens.sort((a,b) => b.data.localeCompare(a.data) || a.id.localeCompare(b.id));
     }
-    if (pessoa.perfil === 'Vendedor' && pessoa.grupos.some(g => g.titulo !== 'Líquido dos fechamentos')) {
+    if (pessoa.perfil === 'Vendedor' && pessoa.grupos.some(g => g.categoria !== 'fechamento')) {
       pessoa.ganhos = ganhos / 100;
     }
-    const comissoes = pessoa.grupos.find(g => g.titulo === 'Comissões pagas');
+    if (semFechamento) pessoa.semFechamento = semFechamento / 100;
+    if (anoEncerrado && ganhos && ['Vendedor','Integrante'].includes(pessoa.perfil)) {
+      const maior = Math.max(...meses);
+      pessoa.estatisticas = {
+        media:Math.round(ganhos / 12) / 100,
+        maior:maior / 100,
+        meses:meses.map((v,i) => v === maior ? i+1 : 0).filter(Boolean)
+      };
+    }
+    const comissoes = pessoa.grupos.find(g => g.categoria === 'comissao');
     if (comissoes) {
       const totais = new Map();
       for (const item of comissoes.itens) {
-        const ano = item.anoRelacionado || 'Sem data';
+        const ano = item.anoRelacionado || (porEvento ? 'Sem data de pagamento' : 'Sem data do evento');
         totais.set(ano, (totais.get(ano) || 0) + centavos(item.valor));
       }
       // Se o ano é o mesmo para todas as comissões, o subtotal já aparece no grupo.
@@ -215,11 +244,12 @@ function gerarPdfHistoricoPessoa_(pessoa, periodo) {
   const moeda = formatarMoedaRelatorio_;
   const data = iso => iso.split('-').reverse().join('/');
   const referencia = periodo.base === 'evento' ? 'Data do evento' : 'Data do pagamento';
+  const meses = ['janeiro','fevereiro','março','abril','maio','junho','julho','agosto','setembro','outubro','novembro','dezembro'];
   const secoes = pessoa.grupos.map(grupo => {
-    const nota = grupo.titulo === 'Apurado na folha'
-      ? 'Valores por data do evento. A folha não confirma o pagamento individual.'
-      : grupo.titulo === 'Líquido dos fechamentos'
-        ? 'Conferência após créditos e descontos. Este valor não é somado aos ganhos.' : '';
+    const nota = grupo.categoria === 'folha'
+      ? 'Valores por data do evento. A folha registra o custo individual e a baixa coletiva.'
+      : grupo.categoria === 'fechamento'
+        ? 'Fechamentos confirmados no período, após créditos e descontos. Valor de conferência, fora da soma dos ganhos.' : '';
     const linhas = grupo.itens.map(item => `<tr>
       <td>${data(item.data)}</td>
       <td>${texto(item.descricao)}<div>${item.detalhes.map(texto).join(' · ')}</div></td>
@@ -247,9 +277,16 @@ function gerarPdfHistoricoPessoa_(pessoa, periodo) {
     <p>${texto(pessoa.perfil)} · ${data(periodo.inicio)} a ${data(periodo.fim)} · ${referencia}</p>
     ${!pessoa.id ? '<p>Identificação pelo nome informado nos lançamentos.</p>' : ''}
     ${pessoa.ganhos != null ? `<div class="total">Total de ganhos · <b>${moeda(pessoa.ganhos)}</b></div>` : ''}
+    ${pessoa.estatisticas ? `<p>${pessoa.perfil === 'Integrante' ? 'Média mensal apurada' : 'Média mensal de ganhos'} ·
+      ${moeda(pessoa.estatisticas.media)} · 12 meses &nbsp; | &nbsp;
+      Maior valor mensal · ${pessoa.estatisticas.meses.map(m => meses[m-1]).join(', ')} ·
+      ${moeda(pessoa.estatisticas.maior)}</p>` : ''}
+    ${pessoa.semFechamento ? `<p>Comissões pela data do lançamento, sem confirmação da data do pagamento · ${moeda(pessoa.semFechamento)}</p>` : ''}
     ${pessoa.anos ? `<p>Comissões por ano ${periodo.base === 'evento' ? 'do pagamento' : 'do evento'} ·
       ${pessoa.anos.map(a => texto(a.ano) + ' · ' + moeda(a.valor)).join(' &nbsp; | &nbsp; ')}</p>` : ''}
-    ${periodo.base === 'evento' ? '<p>Despesas sem evento e fechamentos ficam fora deste recorte.</p>' : ''}
+    ${periodo.base === 'evento'
+      ? '<p>Eventos do período, inclusive com lançamentos em outro ano. Despesas avulsas e fechamentos ficam fora desta consulta.</p>'
+      : '<p>Comissões pela data do fechamento e despesas pela data da baixa. As folhas seguem a data do evento.</p>'}
     ${secoes}
     </body></html>`;
   const pdf = Utilities.newBlob(html, 'text/html', 'relatorio.html').getAs('application/pdf');
