@@ -189,3 +189,27 @@ test('homônimos com códigos diferentes não absorvem registros sem identifica�
   assert.equal(pessoas.length,3);
   assert.ok(pessoas.every(p=>p.grupos[0].total===200));
 });
+
+test('o código de uma função compartilhada mantém os valores individuais por nome', () => {
+  const {ctx} = ambienteHistorico();
+  const folhas = ['Ana','Bruno','Ana','Carla'].map((nome,i)=>({
+    id:'F'+i,data:'2026-12-22',musicos:[{id:i===2?'':'T1',nome,total:100+i}]
+  }));
+  const pessoas = ctx.montarHistoricoPessoas_(periodoPessoa,[],[],new Map(),new Map(),folhas);
+  assert.equal(pessoas.length,3);
+  assert.equal(pessoas.find(p=>p.nome==='Ana').grupos[0].total,202);
+  assert.equal(pessoas.find(p=>p.nome==='Bruno').grupos[0].total,101);
+  assert.equal(pessoas.find(p=>p.nome==='Carla').grupos[0].total,103);
+});
+
+test('comissão sem fechamento conserva o ano conhecido do evento', () => {
+  const {ctx,abas} = ambienteHistorico();
+  abas.MOVIMENTACOES_FINANCEIRAS.push(['M10','COMISSAO_GERADA','SAÍDA','E2','21/12/2026',50,'PROCESSADO','Vendedor','V']);
+  const pessoa = ctx.consultarHistoricoPessoa_(periodoPessoa).pessoas.find(p=>p.id==='V');
+  assert.equal(pessoa.anos.find(a=>a.ano==='2026').valor,50);
+  assert.equal(pessoa.anos.find(a=>a.ano==='2027').valor,300);
+  const pdf = ctx.consultarHistoricoPessoa_({...periodoPessoa,pdf:'1',chave:pessoa.chave,revisao:pessoa.revisao});
+  const html = Buffer.from(pdf.pdf,'base64').toString();
+  assert.doesNotMatch(html,/Sem data/);
+  assert.match(html,/Evento · 24\/12\/2026/);
+});
