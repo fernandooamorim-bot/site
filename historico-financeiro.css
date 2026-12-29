@@ -31,7 +31,8 @@ select:disabled { color:#65748a; background:#f4f6fa; opacity:1 }
 #resumo > div:last-child { background:#eaf3fc; border-color:#d5e6f8 }
 #resumo span { color:#506279; font-size:13px; font-weight:500 }
 #resumo strong { display:block; font-size:clamp(17px,2vw,22px); letter-spacing:-.03em; margin-top:5px }
-#nota { line-height:1.55 }
+#nota, #guiaHistorico { line-height:1.55 }
+#guiaHistorico { margin:0 0 12px }
 .abas { grid-template-columns:repeat(4,minmax(0,1fr)); gap:4px; border:1px solid #dde5f0; background:#fff; padding:5px; border-radius:14px; margin:18px 0 14px }
 #pessoas .filtros { grid-template-columns:repeat(4,minmax(0,1fr)) }
 #pessoas .pessoa-selecao { grid-column:span 2 }

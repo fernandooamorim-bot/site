@@ -16,7 +16,7 @@ window.HistoricoPessoa = (() => {
     const {texto, moeda, data} = window.HistoricoFinanceiro;
     const nota = {
       'Apurado na folha':'Por data do evento. A folha registra o custo, sem confirmar o pagamento individual.',
-      'Líquido dos fechamentos':'Conferência após créditos e descontos. O líquido fica fora da soma dos ganhos.'
+      'Líquido dos fechamentos':'Fechamentos confirmados no período, após créditos e descontos. Valor de conferência, fora da soma dos ganhos.'
     }[grupo.titulo] || '';
     const itens = grupo.itens.map(item => `<article class="movimento">
       <div class="linha">
@@ -66,18 +66,21 @@ window.HistoricoPessoa = (() => {
     el('Resultado').replaceChildren();
     if (!pessoa) return;
     const porEvento = periodo.base === 'evento';
-    const nota = porEvento
-      ? 'Por data do evento. Despesas sem evento e fechamentos ficam fora deste período.'
-      : 'Pagamentos por data da baixa ou do fechamento. Os valores da folha seguem a data do evento.';
+    const estatisticas = pessoa.estatisticas;
+    const meses = estatisticas?.meses.map(m => new Date(2000,m-1,1).toLocaleDateString('pt-BR',{month:'long'}));
     el('Resultado').innerHTML = `<div class="pessoa-cabecalho">
       <div><h2>${texto(pessoa.nome)}</h2>
         <p>${texto(pessoa.perfil)} · ${data(periodo.inicio)} a ${data(periodo.fim)}</p>
       </div>
       <button type="button" id="pessoaPdf">Gerar relatório individual em PDF</button>
     </div>
-    <p>${nota}</p>
     ${pessoa.id ? '' : '<p>Identificação pelo nome informado nos lançamentos. Confira possíveis homônimos.</p>'}
     ${pessoa.ganhos != null ? `<div class="pessoa-total"><span>Total de ganhos</span><strong>${moeda(pessoa.ganhos)}</strong></div>` : ''}
+    ${estatisticas ? `<div class="pessoa-anos">
+      <span>${pessoa.perfil === 'Integrante' ? 'Média mensal apurada' : 'Média mensal de ganhos'} · <strong>${moeda(estatisticas.media)}</strong> · 12 meses</span>
+      <span>Maior valor mensal · ${meses.join(', ')} · <strong>${moeda(estatisticas.maior)}</strong></span>
+    </div>` : ''}
+    ${pessoa.semFechamento ? `<p>Comissões pela data do lançamento, sem confirmação da data do pagamento · ${moeda(pessoa.semFechamento)}</p>` : ''}
     ${pessoa.anos ? `<div class="pessoa-anos">
       <p>Comissões por ano ${porEvento ? 'do pagamento' : 'do evento'}</p>
       ${pessoa.anos.map(a => `<span>${texto(a.ano)} · <strong>${moeda(a.valor)}</strong></span>`).join('')}
@@ -118,6 +121,7 @@ window.HistoricoPessoa = (() => {
   }
 
   async function carregar() {
+    window.HistoricoFinanceiro.orientarConsulta();
     const atual = ++consulta;
     const tipo = el('Periodo').value;
     const personalizado = tipo === 'intervalo';

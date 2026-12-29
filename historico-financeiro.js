@@ -85,6 +85,20 @@ window.HistoricoFinanceiro = (() => {
   let consulta = 0;
   const anoInicial = String(new Date().getFullYear());
 
+  function orientarConsulta() {
+    const porEvento = el(visao === 'pessoa' ? 'pessoaBase' : 'base').value === 'evento';
+    const notas = {
+      movimentos: 'Entradas, estornos e saídas processadas.',
+      pessoa: 'Comissões pelo fechamento, adicionais pela baixa e folhas pela data do evento.',
+      bv: 'Pagamentos agrupados por parceiro.',
+      nf: 'Notas fiscais registradas no cadastro do evento.'
+    };
+    const referencia = porEvento
+      ? 'Eventos do período, inclusive com lançamentos em outro ano. Despesas avulsas ficam fora da consulta.'
+      : notas[visao];
+    el('guiaHistorico').textContent = referencia;
+  }
+
   function renderizar() {
     if (!dados || visao === 'pessoa') return;
     const itens = filtrar(dados.itens, dados.base, el('mes').value, el('categoria').value, el('busca').value);
@@ -93,7 +107,7 @@ window.HistoricoFinanceiro = (() => {
     const pagina = lista.slice(0,limite);
     el('resumo').innerHTML = resumo(itens,visao,el('categoria').value);
     const notas = [];
-    if (dados.base === 'evento') notas.push('Por data do evento. Despesas sem vínculo com evento ficam fora deste recorte.');
+    if (dados.base === 'evento' && visao !== 'movimentos') notas.push(visao === 'bv' ? 'Pagamentos agrupados por parceiro.' : 'Notas fiscais registradas no cadastro do evento.');
     if (itens.some(i=>i.categoria === 'nf')) notas.push('A NF é registrada automaticamente no cadastro. O lançamento não comprova o pagamento do imposto.');
     if (itens.some(i=>i.dataOriginal)) notas.push('Comissões sem data de fechamento usam a data original do movimento.');
     if (dados.semData || dados.semValor) notas.push('Há registros sem data de referência ou valor válido fora do recorte.');
@@ -114,6 +128,7 @@ window.HistoricoFinanceiro = (() => {
   }
 
   async function carregar() {
+    orientarConsulta();
     const id = ++consulta;
     const ano = el('ano').value || anoInicial;
     const base = el('base').value;
@@ -139,6 +154,7 @@ window.HistoricoFinanceiro = (() => {
 
   function mudarVisao(nova) {
     visao = nova;
+    orientarConsulta();
     document.querySelectorAll('[data-visao]').forEach(b => b.setAttribute('aria-pressed',String(b.dataset.visao === visao)));
     el('movimentos').hidden = visao === 'pessoa';
     el('pessoas').hidden = visao !== 'pessoa';
@@ -178,5 +194,5 @@ window.HistoricoFinanceiro = (() => {
   }
 
   window.addEventListener('DOMContentLoaded',iniciar);
-  return {filtrar, agruparBV, movimento, resumo, texto, moeda, data};
+  return {filtrar, agruparBV, movimento, resumo, texto, moeda, data, orientarConsulta};
 })();

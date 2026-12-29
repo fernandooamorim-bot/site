@@ -92,11 +92,28 @@
     const itens = meses.flatMap(m => m.itens.filter(item => item.avulso).map(item => ({...item, mes: m.mes})));
     const box = el('composicaoLiquida');
     box.innerHTML = `
-      <div class="liquido-linha"><span>Fechamentos confirmados</span><strong>${money(liquidoFechamentos)}</strong></div>
+      <div class="liquido-linha"><span>Líquido dos fechamentos confirmados no período</span><strong>${money(liquidoFechamentos)}</strong></div>
       <div class="liquido-linha"><span>Pagamentos avulsos</span><strong>${money(avulsos)}</strong></div>
       ${itens.map(item => itemPagamento(item, item.mes)).join('')}
       <div class="liquido-linha liquido-total"><span>Total líquido registrado</span><strong>${money(totalLiquido)}</strong></div>`;
     preencherDescricoes(box, itens);
+  }
+
+  function detalharComissoesRegistradas(ano, registros) {
+    const box = el('comissoesRegistradas');
+    box.hidden = !registros?.total;
+    if (box.hidden) {
+      box.innerHTML = '';
+      return;
+    }
+    const linhas = registros.origens.map(item => {
+      const origem = item.ano ? 'Eventos de ' + item.ano : 'Evento sem data identificada';
+      return `<div class="liquido-linha"><span>${origem}</span><strong>${money(item.valor)}</strong></div>`;
+    }).join('');
+    box.innerHTML = `<summary>Comissões registradas em ${ano} · ${money(registros.total)}</summary>
+      <p class="sub">Por data do fechamento. Quando falta essa data, vale a data do lançamento.</p>
+      ${linhas}
+      ${registros.semFechamento ? `<p class="sub">Deste total, ${money(registros.semFechamento)} constam pela data do lançamento, sem confirmação da data do pagamento.</p>` : ''}`;
   }
 
   function renderPagamentos(data, month) {
@@ -107,8 +124,11 @@
       return;
     }
     const {totais, meses, mesesEncerrados, mediaMensal, conferir} = pagamentos;
+    const maior = Math.max(...meses.map(m => m.total));
+    const melhores = meses.filter(m => m.total === maior).map(m => monthName(m.mes));
     const mediaAnual = mesesEncerrados === 12
-      ? `<div class="media-ganhos">Média mensal do ano · ${money(mediaMensal)} · 12 meses</div>`
+      ? `<div class="media-ganhos">Média mensal de ganhos · ${money(mediaMensal)} · 12 meses</div>
+        ${maior > 0 ? `<div class="media-ganhos">Maior valor mensal · ${melhores.join(', ')} · ${money(maior)}</div>` : ''}`
       : '';
     const resumo = [
       ['Total de ganhos em ' + data.ano, totais.total],
@@ -121,6 +141,7 @@
         ${i === 0 ? mediaAnual : ''}
       </div>`
     ).join('');
+    detalharComissoesRegistradas(data.ano, pagamentos.comissoesRegistradas);
     renderLiquido(data.ano, pagamentos);
     text('avisoPagamentos', conferir ? 'Há lançamentos que precisam de conferência. Consulte o proprietário.' : '');
     const box = el('pagamentosMensais');
