@@ -37,6 +37,29 @@ window.HistoricoPessoa = (() => {
     </details>`;
   }
 
+  function listarPessoas(selecionada) {
+    const nome = el('Nome');
+    const categoria = el('Categoria').value;
+    const normalizar = s => s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').trim();
+    const busca = normalizar(el('Busca').value);
+    const filtradas = pessoas.filter(p => (!categoria || p.perfil === categoria) && normalizar(p.nome).includes(busca));
+    nome.replaceChildren(new Option(filtradas.length ? 'Selecione uma pessoa' : 'Nenhuma pessoa encontrada', ''));
+    for (const opcao of el('Categoria').options) {
+      if (!opcao.value) continue;
+      const grupo = document.createElement('optgroup');
+      grupo.label = opcao.text;
+      for (const pessoa of filtradas.filter(p => p.perfil === opcao.value)) {
+        const id = pessoa.id ? ' · ' + pessoa.id : ' · Por nome';
+        grupo.append(new Option(pessoa.nome + id, pessoa.chave));
+      }
+      if (grupo.children.length) nome.append(grupo);
+    }
+    nome.disabled = !filtradas.length;
+    if (filtradas.some(p => p.chave === selecionada)) nome.value = selecionada;
+    if (filtradas.length === 1) nome.value = filtradas[0].chave;
+    renderizar();
+  }
+
   function renderizar() {
     const pessoa = pessoas.find(p => p.chave === el('Nome').value);
     const {texto, moeda, data} = window.HistoricoFinanceiro;
@@ -55,6 +78,10 @@ window.HistoricoPessoa = (() => {
     <p>${nota}</p>
     ${pessoa.id ? '' : '<p>Identificação pelo nome informado nos lançamentos. Confira possíveis homônimos.</p>'}
     ${pessoa.ganhos != null ? `<div class="pessoa-total"><span>Total de ganhos</span><strong>${moeda(pessoa.ganhos)}</strong></div>` : ''}
+    ${pessoa.anos ? `<div class="pessoa-anos">
+      <p>Comissões por ano ${porEvento ? 'do pagamento' : 'do evento'}</p>
+      ${pessoa.anos.map(a => `<span>${texto(a.ano)} · <strong>${moeda(a.valor)}</strong></span>`).join('')}
+    </div>` : ''}
     ${pessoa.grupos.map(grupoHtml).join('')}
     <p id="pessoaPdfEstado" role="status"></p>`;
     el('Pdf').onclick = () => baixarPdf(pessoa);
@@ -116,15 +143,8 @@ window.HistoricoPessoa = (() => {
       if (atual !== consulta) return;
       if (!resposta?.sucesso || !Array.isArray(resposta.pessoas)) throw new Error('Consulta indisponível');
       pessoas = resposta.pessoas;
-      nome.replaceChildren(new Option('Selecione uma pessoa', ''));
-      for (const pessoa of pessoas) {
-        const id = pessoa.id ? ' · ' + pessoa.id : ' · Por nome';
-        nome.add(new Option(pessoa.nome + ' · ' + pessoa.perfil + id, pessoa.chave));
-      }
-      nome.disabled = !pessoas.length;
-      if (pessoas.some(p => p.chave === selecionada)) nome.value = selecionada;
+      listarPessoas(selecionada);
       el('Estado').textContent = [pessoas.length ? '' : 'Nenhuma pessoa encontrada neste período.', ...resposta.avisos].join(' ');
-      renderizar();
     } catch (_) {
       if (atual === consulta) el('Estado').textContent = 'Não foi possível consultar o período. Tente atualizar.';
     }
@@ -143,6 +163,7 @@ window.HistoricoPessoa = (() => {
     el('Fim').value = ano.value + '-12-31';
     for (const campo of ['Base','Periodo','Ano','Mes','Inicio','Fim']) el(campo).onchange = carregar;
     el('Nome').onchange = renderizar;
+    el('Categoria').onchange = el('Busca').oninput = () => listarPessoas(el('Nome').value);
     el('Atualizar').onclick = carregar;
     carregar();
   }

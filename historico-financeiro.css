@@ -34,7 +34,10 @@ select:disabled { color:#65748a; background:#f4f6fa; opacity:1 }
 #nota { line-height:1.55 }
 .abas { grid-template-columns:repeat(4,minmax(0,1fr)); gap:4px; border:1px solid #dde5f0; background:#fff; padding:5px; border-radius:14px; margin:18px 0 14px }
 #pessoas .filtros { grid-template-columns:repeat(4,minmax(0,1fr)) }
-#pessoas .busca { grid-column:1 / -2 }
+#pessoas .pessoa-selecao { grid-column:span 2 }
+.pessoa-anos { display:flex; gap:7px 18px; flex-wrap:wrap; margin:10px 0 18px; font-size:13px; color:#52667f }
+.pessoa-anos strong { color:#1b3453; font-weight:600 }
+#pessoaResultado .pessoa-anos p { flex-basis:100%; margin:0 }
 #pessoaAtualizar { align-self:end; background:#eaf1f9; border:0 }
 #pessoaEstado, #pessoaPdfEstado { margin-block:14px }
 .pessoa-cabecalho, .pessoa-total { display:flex; align-items:center; justify-content:space-between; gap:12px; flex-wrap:wrap; margin-block:16px }
@@ -72,7 +75,7 @@ dd { margin:0; font-weight:550 }
 #mais { width:100%; color:#23558b }
 @media(max-width:820px) {
   .filtros, #resumo, #pessoas .filtros, .abas { grid-template-columns:repeat(2,minmax(0,1fr)) }
-  #pessoas .busca { grid-column:1 / -1 }
+  #pessoas .pessoa-selecao { grid-column:1 / -1 }
   #pessoaAtualizar { grid-column:1 / -1 }
   .busca { grid-column:1 / -1 }
   #atualizar { grid-column:1 / -1 }
@@ -85,6 +88,8 @@ dd { margin:0; font-weight:550 }
   #movimentos .filtros label:first-child, #movimentos .filtros label:nth-child(4),
   #pessoas .filtros label:nth-child(-n+2) { grid-column:1 / -1 }
   #pessoaPdf { width:100% }
+  #pessoas .filtros label:has(input[type=search]) { grid-column:1 / -1 }
+  .pessoa-anos { display:grid; gap:5px }
   label input, label select { font-size:16px }
   #resumo > div { padding:11px }
   #resumo span { font-size:12px }
