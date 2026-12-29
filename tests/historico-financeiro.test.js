@@ -213,3 +213,31 @@ test('comissão sem fechamento conserva o ano conhecido do evento', () => {
   assert.doesNotMatch(html,/Sem data/);
   assert.match(html,/Evento · 24\/12\/2026/);
 });
+
+test('resumo anual inclui bônus e ajuda de custo uma vez e exclui a conferência líquida', () => {
+  const {ctx,abas} = ambienteHistorico();
+  const livro = abas.MOVIMENTACOES_FINANCEIRAS;
+  livro[0].push('OBSERVACOES');
+  livro[7][11] = 'Comercial • Ajuda de custo • 2026-12';
+  livro.push(['M10','DESPESA_BANDA','SAÍDA','','22/11/2026',1000,'PROCESSADO','Vendedor','V','','','Comercial • Bônus anual']);
+  abas.FECHAMENTOS_COMISSAO[0].push('ID_VENDEDOR','VALOR_FINAL');
+  abas.FECHAMENTOS_COMISSAO[1].push('V',700);
+  const periodo = {inicio:'2026-01-01',fim:'2026-12-31',base:'movimento'};
+  const dados = ctx.consultarHistoricoPessoa_(periodo);
+  const pessoa = dados.pessoas.find(p=>p.id==='V');
+  assert.equal(pessoa.ganhos,1800);
+  assert.equal(pessoa.grupos.find(g=>g.titulo==='Ajuda de custo').total,500);
+  assert.equal(pessoa.grupos.find(g=>g.titulo==='Bônus').total,1000);
+  const fechamento = ctx.montarHistoricoPessoas_(periodo,[
+    {id:'A',categoria:'banda',idPessoa:'V',pessoa:'Vendedor',valor:500,data:'2026-12-20',detalhe:'Ajuda de custo'},
+    {id:'B',categoria:'banda',idPessoa:'V',pessoa:'Vendedor',valor:1000,data:'2026-11-22',detalhe:'Bônus'},
+    {id:'C',categoria:'comissao',idPessoa:'V',pessoa:'Vendedor',valor:300,data:'2026-12-20',dataEvento:'2025-12-20'}
+  ],abas.FECHAMENTOS_COMISSAO,new Map([['F1',new Date(2026,11,20)]]),new Map(),[],new Map(),true)[0];
+  assert.equal(fechamento.estatisticas.media,150);
+  assert.equal(fechamento.estatisticas.maior,1000);
+  assert.equal(fechamento.estatisticas.meses[0],11);
+  const html = Buffer.from(ctx.gerarPdfHistoricoPessoa_(fechamento,periodo),'base64').toString();
+  assert.match(html,/Média mensal de ganhos/);
+  assert.match(html,/novembro/);
+  assert.match(html,/Ajuda de custo · R\$ 500,00/);
+});

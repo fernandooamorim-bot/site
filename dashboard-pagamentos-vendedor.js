@@ -1,6 +1,6 @@
 // Os ganhos usam a comissão paga por evento e cada despesa baixada para o vendedor.
 // O fechamento é uma conferência de caixa, pois já contém créditos e descontos.
-function pagamentosVendedorDashboard_(ss, movimentos, vendedor, ano, anos, comissoesPorMes, hoje) {
+function pagamentosVendedorDashboard_(ss, movimentos, vendedor, ano, anos, comissoesPorMes, hoje, eventos) {
   const m = dashboardV2Indice_(movimentos[0]);
   const texto = valor => String(valor || '').trim();
   const centavos = valor => {
@@ -67,6 +67,40 @@ function pagamentosVendedorDashboard_(ss, movimentos, vendedor, ano, anos, comis
     anos.add(data.getFullYear());
     if (data.getFullYear() === ano) liquido += final;
   }
+  const comissoesRegistradas = comissoesRegistradasVendedor_(eventos, movimentos, fechamentos, vendedor, ano);
   return {totais, meses, mesesEncerrados, mediaMensal, liquidoFechamentos: liquido / 100,
-    avulsos: avulsos / 100, totalLiquido: (liquido + avulsos) / 100, conferir};
+    avulsos: avulsos / 100, totalLiquido: (liquido + avulsos) / 100, conferir, comissoesRegistradas};
+}
+
+// Recorte independente da visão por evento. Só devolve totais do vendedor autenticado.
+function comissoesRegistradasVendedor_(eventos, movimentos, fechamentos, vendedor, ano) {
+  const anosEventos = new Map();
+  for (const evento of eventos.slice(1)) {
+    if (String(evento[COL.ID_VENDEDOR] || '').trim() !== vendedor) continue;
+    const data = dashboardV2Data_(evento[COL.DATA_EVENTO]);
+    if (data) anosEventos.set(String(evento[COL.ID_EVENTO]).trim(), data.getFullYear());
+  }
+  const datas = datasPagamentoComissoesBanda_(null, null, fechamentos);
+  const porAno = new Map();
+  const vistos = new Set();
+  let semFechamento = 0;
+  let total = 0;
+  for (const linha of movimentos.slice(1)) {
+    if (String(linha[9] || '').trim() !== vendedor || linha[1] !== 'COMISSAO_GERADA' ||
+        statusFinanceiroNormalizado_(linha[15]) !== 'PROCESSADO') continue;
+    const id = String(linha[0] || '').trim();
+    const fechamento = datas.get(linha[14]);
+    const data = fechamento || dashboardV2Data_(linha[5]);
+    const valor = normalizarNumeroEntrada_(linha[6], {allowZero:false});
+    if (!id || vistos.has(id) || !data || data.getFullYear() !== ano || valor === null) continue;
+    vistos.add(id);
+    const anoEvento = anosEventos.get(String(linha[3] || '').trim()) || 0;
+    const centavos = Math.round(valor * 100);
+    porAno.set(anoEvento, (porAno.get(anoEvento) || 0) + centavos);
+    if (!fechamento) semFechamento += centavos;
+    total += centavos;
+  }
+  const origens = Array.from(porAno, ([anoEvento, valor]) => ({ano:anoEvento, valor:valor / 100}))
+    .sort((a,b) => a.ano - b.ano);
+  return {total:total / 100, origens, semFechamento:semFechamento / 100};
 }
