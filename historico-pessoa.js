@@ -36,7 +36,7 @@ function consultarHistoricoPessoa_(params, email) {
       }
     }
   }
-  const pessoas = montarHistoricoPessoas_(periodo, historico.itens, fechamentos, datas, comprovantes, folhas, vinculos, anoEncerrado);
+  const pessoas = montarHistoricoPessoas_(periodo, historico.itens, folhas, vinculos, anoEncerrado);
   const avisos = [];
   if (!folhasDisponiveis) avisos.push('Detalhes da Folha de Custos indisponíveis nesta consulta.');
   if (historico.semData || historico.semValor) avisos.push('Há lançamentos sem data ou valor válido fora da consulta.');
@@ -77,7 +77,7 @@ function naturezaDespesaPessoa_(descricao) {
   return titulo || 'Despesas da banda';
 }
 
-function montarHistoricoPessoas_(periodo, itens, fechamentos, datas, comprovantes, folhas, vinculos = new Map(), anoEncerrado = false) {
+function montarHistoricoPessoas_(periodo, itens, folhas, vinculos = new Map(), anoEncerrado = false) {
   const integrantes = indiceIntegrantesHistorico_(folhas, vinculos);
   const pessoas = new Map();
   const vistos = new Set();
@@ -141,26 +141,6 @@ function montarHistoricoPessoas_(periodo, itens, fechamentos, datas, comprovante
     });
   }
 
-  if (!porEvento) {
-    const f = dashboardV2Indice_(fechamentos[0]);
-    const ids = new Set();
-    for (const linha of fechamentos.slice(1)) {
-      const id = String(linha[f('ID_FECHAMENTO')] || '').trim();
-      const vendedor = String(linha[f('ID_VENDEDOR')] || '').trim();
-      const data = datas.get(id);
-      const valor = normalizarNumeroEntrada_(linha[f('VALOR_FINAL')], {allowNegative:true});
-      if (!vendedor || !data || !emPeriodo(dataBanda_(data)) || ids.has(id) || valor === null ||
-          linha[f('STATUS')] !== 'CONFIRMADO') continue;
-      ids.add(id);
-      const link = comprovantes.get(id) || '';
-      adicionar('Vendedor', vendedor, linha[f('NOME_VENDEDOR')], 'Líquido dos fechamentos', {
-        data:dataBanda_(data), valor, id, categoria:'fechamento', descricao:'Fechamento ' + id,
-        detalhes:detalhesFechamentoPessoa_(linha, f),
-        comprovante:/^https:\/\/[^\s<>"']+$/.test(link) ? link : ''
-      });
-    }
-  }
-
   // A folha comprova o custo aprovado por evento. A baixa é coletiva.
   const folhasVistas = new Set();
   for (const folha of folhas) {
@@ -182,21 +162,19 @@ function montarHistoricoPessoas_(periodo, itens, fechamentos, datas, comprovante
     let ganhos = 0;
     let semFechamento = 0;
     for (const grupo of pessoa.grupos) {
-      if (grupo.categoria !== 'fechamento') {
-        ganhos += grupo.total;
-        for (const item of grupo.itens) {
-          meses[Number(item.data.slice(5, 7)) - 1] += centavos(item.valor);
-          if (item.dataOriginal) semFechamento += centavos(item.valor);
-        }
+      ganhos += grupo.total;
+      for (const item of grupo.itens) {
+        meses[Number(item.data.slice(5, 7)) - 1] += centavos(item.valor);
+        if (item.dataOriginal) semFechamento += centavos(item.valor);
       }
       grupo.total /= 100;
       grupo.itens.sort((a,b) => b.data.localeCompare(a.data) || a.id.localeCompare(b.id));
     }
-    if (pessoa.perfil === 'Vendedor' && pessoa.grupos.some(g => g.categoria !== 'fechamento')) {
+    if (['Vendedor','Integrante'].includes(pessoa.perfil)) {
       pessoa.ganhos = ganhos / 100;
     }
     if (semFechamento) pessoa.semFechamento = semFechamento / 100;
-    if (anoEncerrado && ganhos && ['Vendedor','Integrante'].includes(pessoa.perfil)) {
+    if (anoEncerrado && pessoa.ganhos) {
       const maior = Math.max(...meses);
       pessoa.estatisticas = {
         media:Math.round(ganhos / 12) / 100,
@@ -223,22 +201,6 @@ function montarHistoricoPessoas_(periodo, itens, fechamentos, datas, comprovante
   }).sort((a,b) => a.nome.localeCompare(b.nome, 'pt-BR') || a.chave.localeCompare(b.chave));
 }
 
-function detalhesFechamentoPessoa_(linha, f) {
-  const detalhes = [];
-  for (const [campo, rotulo] of [['TOTAL_COMISSAO','Comissões'], ['AJUSTE_CREDITO','Créditos'], ['AJUSTE_DEBITO','Descontos']]) {
-    const valor = normalizarNumeroEntrada_(linha[f(campo)], {allowNegative:true});
-    if (valor) detalhes.push(rotulo + ' · ' + formatarMoedaRelatorio_(valor));
-  }
-  let snapshot;
-  try { snapshot = JSON.parse(String(linha[f('SNAPSHOT_FECHAMENTO')] || '{}')); } catch (_) { return detalhes; }
-  if (!Array.isArray(snapshot?.ajustesDetalhados)) return detalhes;
-  for (const ajuste of snapshot.ajustesDetalhados) {
-    if (ajuste?.tipo !== 'DEBITO' || !ajuste.descricao || !Number.isFinite(Number(ajuste.valor))) continue;
-    detalhes.push(String(ajuste.descricao) + ' · ' + formatarMoedaRelatorio_(ajuste.valor));
-  }
-  return detalhes;
-}
-
 function gerarPdfHistoricoPessoa_(pessoa, periodo) {
   const texto = escaparAtributoRelatorio_;
   const moeda = formatarMoedaRelatorio_;
@@ -248,8 +210,7 @@ function gerarPdfHistoricoPessoa_(pessoa, periodo) {
   const secoes = pessoa.grupos.map(grupo => {
     const nota = grupo.categoria === 'folha'
       ? 'Valores por data do evento. A folha registra o custo individual e a baixa coletiva.'
-      : grupo.categoria === 'fechamento'
-        ? 'Fechamentos confirmados no período, após créditos e descontos. Valor de conferência, fora da soma dos ganhos.' : '';
+      : '';
     const linhas = grupo.itens.map(item => `<tr>
       <td>${data(item.data)}</td>
       <td>${texto(item.descricao)}<div>${item.detalhes.map(texto).join(' · ')}</div></td>
@@ -277,7 +238,8 @@ function gerarPdfHistoricoPessoa_(pessoa, periodo) {
     <p>${texto(pessoa.perfil)} · ${data(periodo.inicio)} a ${data(periodo.fim)} · ${referencia}</p>
     ${!pessoa.id ? '<p>Identificação pelo nome informado nos lançamentos.</p>' : ''}
     ${pessoa.ganhos != null ? `<div class="total">Total de ganhos · <b>${moeda(pessoa.ganhos)}</b></div>` : ''}
-    ${pessoa.estatisticas ? `<p>${pessoa.perfil === 'Integrante' ? 'Média mensal apurada' : 'Média mensal de ganhos'} ·
+    ${pessoa.grupos.some(g => g.categoria === 'folha') ? '<p>O total inclui os valores apurados na folha por data do evento. A folha não confirma o pagamento individual.</p>' : ''}
+    ${pessoa.estatisticas ? `<p>Média mensal de ganhos ·
       ${moeda(pessoa.estatisticas.media)} · 12 meses &nbsp; | &nbsp;
       Maior valor mensal · ${pessoa.estatisticas.meses.map(m => meses[m-1]).join(', ')} ·
       ${moeda(pessoa.estatisticas.maior)}</p>` : ''}
@@ -285,8 +247,8 @@ function gerarPdfHistoricoPessoa_(pessoa, periodo) {
     ${pessoa.anos ? `<p>Comissões por ano ${periodo.base === 'evento' ? 'do pagamento' : 'do evento'} ·
       ${pessoa.anos.map(a => texto(a.ano) + ' · ' + moeda(a.valor)).join(' &nbsp; | &nbsp; ')}</p>` : ''}
     ${periodo.base === 'evento'
-      ? '<p>Eventos do período, inclusive com lançamentos em outro ano. Despesas avulsas e fechamentos ficam fora desta consulta.</p>'
-      : '<p>Comissões pela data do fechamento e despesas pela data da baixa. As folhas seguem a data do evento.</p>'}
+      ? '<p>Eventos do período, inclusive com lançamentos em outro ano. Despesas avulsas ficam fora desta consulta.</p>'
+      : '<p>Comissões pela data do fechamento e despesas pela data da baixa. A folha entra pela data do evento e registra o valor apurado.</p>'}
     ${secoes}
     </body></html>`;
   const pdf = Utilities.newBlob(html, 'text/html', 'relatorio.html').getAs('application/pdf');
