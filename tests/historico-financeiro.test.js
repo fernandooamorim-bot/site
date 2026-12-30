@@ -104,14 +104,13 @@ test('pagamentos, créditos e descontos atravessam o ano sem repetir o fechament
   assert.equal(pessoa.anos[0].ano,'2027');
   assert.equal(pessoa.anos[0].valor,300);
   assert.equal(consulta.pessoas.find(p=>p.id==='V2').ganhos,400);
-  const liquido = pessoa.grupos.find(g=>g.titulo==='Líquido dos fechamentos');
-  assert.equal(liquido.total,700);
-  assert.match(liquido.itens[0].detalhes.join(' '),/Empréstimo · parcela 2/);
+  assert.ok(pessoa.grupos.every(g=>g.categoria!=='fechamento'));
+  assert.doesNotMatch(JSON.stringify(pessoa),/Empréstimo|Líquido dos fechamentos/);
   const pedido = {...periodoPessoa,pdf:'1',chave:pessoa.chave,revisao:pessoa.revisao};
   const html = Buffer.from(ctx.consultarHistoricoPessoa_(pedido).pdf,'base64').toString();
   assert.match(html,/800,01/);
   assert.match(html,/Comissões por ano do evento/);
-  assert.doesNotMatch(html,/400,00|V2|https:\/\//);
+  assert.doesNotMatch(html,/Empréstimo|Líquido dos fechamentos|700,00|400,00|V2|https:\/\//);
   livro[7][5] = 501;
   assert.equal(ctx.consultarHistoricoPessoa_(pedido).atualizar,true);
   const porEvento = ctx.consultarHistoricoPessoa_({inicio:'2027-01-01',fim:'2027-01-31',base:'evento'});
@@ -135,7 +134,7 @@ test('somente folhas aplicadas entram como custo apurado, sem criar pagamento in
   const pessoa = consulta.pessoas.find(p=>p.id==='M1');
   assert.equal(pessoa.grupos[0].total,550);
   assert.equal(pessoa.grupos[0].titulo,'Apurado na folha');
-  assert.equal(pessoa.ganhos,undefined);
+  assert.equal(pessoa.ganhos,550);
   const pdf = ctx.consultarHistoricoPessoa_({...periodoPessoa,pdf:'1',chave:pessoa.chave,revisao:pessoa.revisao});
   assert.match(Buffer.from(pdf.pdf,'base64').toString(),/Evento &lt;2&gt;/);
 });
@@ -176,8 +175,23 @@ test('112 folhas, inclusive baixas em outra data, agregam por integrante sem mis
   assert.equal(apurado.total,analise.total);
   assert.equal(apurado.itens.length,112);
   assert.equal(pessoa.grupos.find(g=>g.titulo==='Despesas da banda').total,1200);
-  assert.equal(pessoa.ganhos,undefined);
+  assert.equal(pessoa.ganhos,29200);
+  assert.equal(pessoa.estatisticas,undefined);
+  const anual = ctx.consultarHistoricoPessoa_({...periodo,fim:'2026-12-31'}).pessoas.find(p=>p.id==='T01');
+  assert.equal(anual.ganhos,29200);
+  const encerrado = ctx.montarHistoricoPessoas_({...periodo,fim:'2026-12-31'},[
+    {id:'D1',categoria:'banda',origem:'R1',pessoa:'Artista',valor:100,data:'2026-12-14',detalhe:'Ajuda de custo'}
+  ],[{id:'L1',data:'2026-12-20',musicos:[{id:'T01',nome:'Artista Exemplo',total:500}]}],
+  new Map([['R1',regra.integrante]]),true)[0];
+  assert.equal(encerrado.ganhos,600);
+  assert.equal(encerrado.estatisticas.media,50);
+  assert.equal(encerrado.estatisticas.maior,600);
+  const html = Buffer.from(ctx.gerarPdfHistoricoPessoa_(encerrado,periodo),'base64').toString();
+  assert.match(html,/Total de ganhos · <b>R\$ 600,00/);
+  assert.match(html,/Média mensal de ganhos/);
+  assert.match(html,/dezembro/);
   const porEvento = ctx.consultarHistoricoPessoa_({...periodo,base:'evento'}).pessoas.find(p=>p.id==='T01');
+  assert.equal(porEvento.ganhos,28000);
   assert.equal(porEvento.grupos.length,1);
   assert.equal(porEvento.grupos[0].total,apurado.total);
 });
@@ -185,7 +199,7 @@ test('112 folhas, inclusive baixas em outra data, agregam por integrante sem mis
 test('homônimos com códigos diferentes não absorvem registros sem identificação', () => {
   const {ctx} = ambienteHistorico();
   const folhas = ['A','B',''].map((id,i)=>({id:'F'+i,data:'2026-12-22',musicos:[{id,nome:'Artista',total:200}]}));
-  const pessoas = ctx.montarHistoricoPessoas_(periodoPessoa,[],[],new Map(),new Map(),folhas);
+  const pessoas = ctx.montarHistoricoPessoas_(periodoPessoa,[],folhas);
   assert.equal(pessoas.length,3);
   assert.ok(pessoas.every(p=>p.grupos[0].total===200));
 });
@@ -195,7 +209,7 @@ test('o código de uma função compartilhada mantém os valores individuais por
   const folhas = ['Ana','Bruno','Ana','Carla'].map((nome,i)=>({
     id:'F'+i,data:'2026-12-22',musicos:[{id:i===2?'':'T1',nome,total:100+i}]
   }));
-  const pessoas = ctx.montarHistoricoPessoas_(periodoPessoa,[],[],new Map(),new Map(),folhas);
+  const pessoas = ctx.montarHistoricoPessoas_(periodoPessoa,[],folhas);
   assert.equal(pessoas.length,3);
   assert.equal(pessoas.find(p=>p.nome==='Ana').grupos[0].total,202);
   assert.equal(pessoas.find(p=>p.nome==='Bruno').grupos[0].total,101);
@@ -228,15 +242,15 @@ test('resumo anual inclui bônus e ajuda de custo uma vez e exclui a conferênci
   assert.equal(pessoa.ganhos,1800);
   assert.equal(pessoa.grupos.find(g=>g.titulo==='Ajuda de custo').total,500);
   assert.equal(pessoa.grupos.find(g=>g.titulo==='Bônus').total,1000);
-  const fechamento = ctx.montarHistoricoPessoas_(periodo,[
+  const resumo = ctx.montarHistoricoPessoas_(periodo,[
     {id:'A',categoria:'banda',idPessoa:'V',pessoa:'Vendedor',valor:500,data:'2026-12-20',detalhe:'Ajuda de custo'},
     {id:'B',categoria:'banda',idPessoa:'V',pessoa:'Vendedor',valor:1000,data:'2026-11-22',detalhe:'Bônus'},
     {id:'C',categoria:'comissao',idPessoa:'V',pessoa:'Vendedor',valor:300,data:'2026-12-20',dataEvento:'2025-12-20'}
-  ],abas.FECHAMENTOS_COMISSAO,new Map([['F1',new Date(2026,11,20)]]),new Map(),[],new Map(),true)[0];
-  assert.equal(fechamento.estatisticas.media,150);
-  assert.equal(fechamento.estatisticas.maior,1000);
-  assert.equal(fechamento.estatisticas.meses[0],11);
-  const html = Buffer.from(ctx.gerarPdfHistoricoPessoa_(fechamento,periodo),'base64').toString();
+  ],[],new Map(),true)[0];
+  assert.equal(resumo.estatisticas.media,150);
+  assert.equal(resumo.estatisticas.maior,1000);
+  assert.equal(resumo.estatisticas.meses[0],11);
+  const html = Buffer.from(ctx.gerarPdfHistoricoPessoa_(resumo,periodo),'base64').toString();
   assert.match(html,/Média mensal de ganhos/);
   assert.match(html,/novembro/);
   assert.match(html,/Ajuda de custo · R\$ 500,00/);
