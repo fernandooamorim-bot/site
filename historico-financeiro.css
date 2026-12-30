@@ -47,6 +47,10 @@ select:disabled { color:#65748a; background:#f4f6fa; opacity:1 }
 #pessoaPdf:disabled { opacity:.65; cursor:wait }
 .pessoa-total { background:#eaf3fc; padding:16px 18px; border-radius:12px; font-weight:600 }
 .pessoa-total strong { font-size:20px }
+.pessoa-categorias { padding-inline: 4px; font-size:14px }
+.pessoa-comparacao { display:flex; justify-content:space-between; gap:8px; flex-wrap:wrap; font-weight:600; padding-top:12px; border-top:1px solid #dce5ef }
+.pessoa-comparacao strong { white-space:nowrap }
+.pessoa-nota { font-size:13px; color:#52667f }
 #pessoaResultado > p { margin-block:10px }
 #pessoaResultado .grupo > p { margin-block:8px }
 .abas button { border:0; font-size:13px }

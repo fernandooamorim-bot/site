@@ -89,12 +89,13 @@ window.HistoricoFinanceiro = (() => {
     const porEvento = el(visao === 'pessoa' ? 'pessoaBase' : 'base').value === 'evento';
     const notas = {
       movimentos: 'Entradas, estornos e saídas processadas.',
-      pessoa: 'Comissões pelo fechamento, adicionais pela baixa e folhas pela data do evento.',
+      pessoa: 'Ganhos do período, incluindo os adicionais.',
       bv: 'Pagamentos agrupados por parceiro.',
       nf: 'Notas fiscais registradas no cadastro do evento.'
     };
     const referencia = porEvento
-      ? 'Eventos do período, inclusive com lançamentos em outro ano. Despesas avulsas ficam fora da consulta.'
+      ? (visao === 'pessoa' ? 'Ganhos dos eventos do período, independentemente da data de pagamento.' :
+        'Eventos do período, inclusive com lançamentos em outro ano. Despesas avulsas ficam fora da consulta.')
       : notas[visao];
     el('guiaHistorico').textContent = referencia;
   }
