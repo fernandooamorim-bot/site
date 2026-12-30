@@ -14,10 +14,8 @@ window.HistoricoPessoa = (() => {
 
   function grupoHtml(grupo) {
     const {texto, moeda, data} = window.HistoricoFinanceiro;
-    const nota = {
-      'Apurado na folha':'Por data do evento. A folha registra o custo, sem confirmar o pagamento individual.',
-      'Líquido dos fechamentos':'Fechamentos confirmados no período, após créditos e descontos. Valor de conferência, fora da soma dos ganhos.'
-    }[grupo.titulo] || '';
+    const nota = grupo.titulo === 'Apurado na folha'
+      ? 'Por data do evento. A folha registra o custo, sem confirmar o pagamento individual.' : '';
     const itens = grupo.itens.map(item => `<article class="movimento">
       <div class="linha">
         <time datetime="${texto(item.data)}">${data(item.data)}</time>
@@ -76,8 +74,9 @@ window.HistoricoPessoa = (() => {
     </div>
     ${pessoa.id ? '' : '<p>Identificação pelo nome informado nos lançamentos. Confira possíveis homônimos.</p>'}
     ${pessoa.ganhos != null ? `<div class="pessoa-total"><span>Total de ganhos</span><strong>${moeda(pessoa.ganhos)}</strong></div>` : ''}
+    ${pessoa.grupos.some(g => g.categoria === 'folha') ? '<p>O total inclui os valores apurados na folha por data do evento. A folha não confirma o pagamento individual.</p>' : ''}
     ${estatisticas ? `<div class="pessoa-anos">
-      <span>${pessoa.perfil === 'Integrante' ? 'Média mensal apurada' : 'Média mensal de ganhos'} · <strong>${moeda(estatisticas.media)}</strong> · 12 meses</span>
+      <span>Média mensal de ganhos · <strong>${moeda(estatisticas.media)}</strong> · 12 meses</span>
       <span>Maior valor mensal · ${meses.join(', ')} · <strong>${moeda(estatisticas.maior)}</strong></span>
     </div>` : ''}
     ${pessoa.semFechamento ? `<p>Comissões pela data do lançamento, sem confirmação da data do pagamento · ${moeda(pessoa.semFechamento)}</p>` : ''}
@@ -85,7 +84,7 @@ window.HistoricoPessoa = (() => {
       <p>Comissões por ano ${porEvento ? 'do pagamento' : 'do evento'}</p>
       ${pessoa.anos.map(a => `<span>${texto(a.ano)} · <strong>${moeda(a.valor)}</strong></span>`).join('')}
     </div>` : ''}
-    ${pessoa.grupos.map(grupoHtml).join('')}
+    ${pessoa.grupos.filter(g => g.categoria !== 'fechamento').map(grupoHtml).join('')}
     <p id="pessoaPdfEstado" role="status"></p>`;
     el('Pdf').onclick = () => baixarPdf(pessoa);
   }
