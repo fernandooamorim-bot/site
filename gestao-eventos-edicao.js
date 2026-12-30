@@ -203,7 +203,31 @@ function buscarEventoPorPeriodo(periodo, email) {
    EDIÇÃO
 ========================= */
 
-function buscarEventoParaEdicao(idEvento, email) {
+function carregarReferenciasEdicao_(email) {
+  const referencias = {};
+  // Uma lista indisponível não deve impedir a edição dos demais campos.
+  const fontes = {
+    cerimonialistas: () => listarCerimonialistas({}),
+    vendedores: () => listarVendedores(),
+    parceirosBV: () => listarParceirosBV({}),
+    tiposEvento: () => listarTiposEvento(),
+    tiposCompromisso: () => listarTiposCompromisso(email),
+    duracoes: () => listarDuracoesPadrao(),
+    projetos: () => listarProjetosSugeridos(),
+    motivosReuniao: () => obterConfigPublica('REUNIAO_MOTIVOS_PADRAO') || '',
+    motivosReserva: () => obterConfigPublica('RESERVA_MOTIVOS_PADRAO') || ''
+  };
+  for (const [chave, carregar] of Object.entries(fontes)) {
+    try {
+      referencias[chave] = carregar();
+    } catch (_) {
+      referencias[chave] = null;
+    }
+  }
+  return referencias;
+}
+
+function buscarEventoParaEdicao(idEvento, email, incluirVinculos) {
   exigirAcao('eventos:editar');
   const user = requireUserByEmail(email || getUsuarioAtual().EMAIL || getUsuarioAtual().email);
   Logger.log('═══════════════════════════════════════════════');
@@ -304,11 +328,23 @@ function buscarEventoParaEdicao(idEvento, email) {
   numeroOrcamentoOrigem: String(l[COL.NUM_ORCAMENTO_ORIGEM] || '').trim()
 };
 
-      return {
-  sucesso: true,
-  evento: evento,
-  statusFinanceiro: calcularStatusFinanceiro(l)
-};
+      const resultado = { sucesso: true, evento, statusFinanceiro: calcularStatusFinanceiro(l) };
+      if (incluirVinculos && ['Evento', 'Reserva'].includes(evento.tipoRegistro)) {
+        // Uma falha no índice deve permitir a busca normal por termo.
+        resultado.vinculos = {};
+        for (const [campo, tipo, chave] of [
+          ['idContratante', 'contratante', 'contratantes'],
+          ['idEndereco', 'local', 'locais']
+        ]) {
+          if (evento[campo]) continue;
+          try {
+            resultado.vinculos[chave] = buscarCadastrosVinculo_(tipo, { indice:true });
+          } catch (_) {
+            resultado.vinculos[chave] = null;
+          }
+        }
+      }
+      return resultado;
     }
 
     return { sucesso: false, mensagem: 'Evento não encontrado' };

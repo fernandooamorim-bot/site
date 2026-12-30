@@ -36,6 +36,10 @@ function ambienteVinculos() {
 test('busca e cadastro de local usam a mesma grafia normalizada e preservam o endereço', () => {
   const {c,linhas} = ambienteVinculos();
   assert.equal(c.buscarEnderecosVinculo({q:'e'}).length,0);
+  const indice = c.buscarEnderecosVinculo({indice:true});
+  assert.equal(indice.length,1);
+  assert.equal(indice[0].id,7);
+  assert.equal(c.buscarEnderecosVinculo({indice:'true'}).length,0);
   const lista = c.buscarEnderecosVinculo({q:'espaco  sol'});
   assert.equal(lista[0].id,7);
   assert.equal(lista[0].exato,true);
@@ -63,4 +67,11 @@ test('cadastro rápido de contratante é repetível e exige escolha entre homôn
   assert.equal(c.buscarContratantesVinculo({q:'joao'}).length,2);
   assert.equal(c.regularizarContratante({nome:'João Teste'}).sucesso,false);
   assert.equal(linhas.length,3);
+});
+
+test('índice de cadastros grandes usa a busca por termo', () => {
+  const {c,linhas} = ambienteVinculos();
+  for (let i=0; i<2000; i++) linhas.push([i+10,'Outro '+i]);
+  assert.equal(c.buscarEnderecosVinculo({indice:true}),null);
+  assert.equal(c.buscarEnderecosVinculo({q:'Espaço Sol'})[0].id,7);
 });
