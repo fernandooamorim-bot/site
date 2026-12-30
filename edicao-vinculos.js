@@ -1,6 +1,31 @@
 // A busca é acionada pela digitação. Selecionar um resultado só altera o formulário.
 window.EdicaoVinculos = (() => {
   const campos = [];
+  const indices = new Map();
+
+  function normalizar(texto) {
+    return texto.normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/\s+/g, ' ').trim().toLowerCase();
+  }
+
+  function carregar(vinculos) {
+    indices.clear();
+    for (const [acao, lista] of [
+      ['buscarContratantesVinculo', vinculos?.contratantes],
+      ['buscarEnderecosVinculo', vinculos?.locais]
+    ]) {
+      if (Array.isArray(lista)) indices.set(acao, lista.map(item => ({item, chave:normalizar(item.nome)})));
+    }
+  }
+
+  function consultar(acao, nome, limit) {
+    const indice = indices.get(acao);
+    if (!indice) return Auth.apiCall(acao, {q:nome, limit});
+    const termo = normalizar(nome);
+    return indice.filter(r => r.chave.includes(termo))
+      .map(r => ({...r.item, exato:r.chave === termo}))
+      .sort((a,b) => Number(b.exato) - Number(a.exato))
+      .slice(0, limit);
+  }
   const porId = id => document.getElementById(id);
 
   function configurar({campo, acao, selecionar, criar, completar}) {
@@ -71,11 +96,15 @@ window.EdicaoVinculos = (() => {
         mensagem('Digite mais uma letra para buscar.');
         return;
       }
+      if (indices.has(acao)) {
+        mostrar(nome, consultar(acao, nome, 12));
+        return;
+      }
       mensagem('Buscando…');
       const atual = sequencia;
       timer = setTimeout(async () => {
         try {
-          const resultados = await Auth.apiCall(acao, {q:nome, limit:12});
+          const resultados = await consultar(acao, nome, 12);
           if (atual !== sequencia || input.value.trim() !== nome || input.readOnly) return;
           if (!Array.isArray(resultados)) throw new Error('Busca indisponível');
           mostrar(nome, resultados);
@@ -115,5 +144,5 @@ window.EdicaoVinculos = (() => {
     });
   }
 
-  return {configurar, fechar:() => campos.forEach(fechar => fechar())};
+  return {configurar, carregar, consultar, invalidar:acao => indices.delete(acao), fechar:() => campos.forEach(fechar => fechar())};
 })();

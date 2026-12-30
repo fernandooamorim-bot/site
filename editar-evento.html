@@ -4,7 +4,7 @@
  <script src="https://accounts.google.com/gsi/client" async defer></script>
 <script src="duracoes-agenda.js?v=1"></script>
 <script src="edicao-validacao.js?v=5"></script>
-<script src="edicao-vinculos.js?v=1"></script>
+<script src="edicao-vinculos.js?v=2"></script>
 <script src="auth.js"></script>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
@@ -3586,7 +3586,7 @@ function buscarOpcoesTrocaContratante() {
     const box = document.getElementById('resultadoTrocaContratante');
     if (box) box.innerHTML = '<div class="troca-estado"><span class="troca-spinner"></span>Buscando contratantes...</div>';
     try {
-      const lista = await Auth.apiCall('buscarContratantesVinculo', { q: termo, limit: 20 });
+      const lista = await EdicaoVinculos.consultar('buscarContratantesVinculo', termo, 20);
       if (seq !== buscaTrocaContratanteSeq) return;
       const arr = Array.isArray(lista) ? lista : [];
       if (!arr.length) {
@@ -3615,7 +3615,7 @@ function buscarOpcoesTrocaLocal() {
     const box = document.getElementById('resultadoTrocaLocal');
     if (box) box.innerHTML = '<div class="troca-estado"><span class="troca-spinner"></span>Buscando locais...</div>';
     try {
-      const lista = await Auth.apiCall('buscarEnderecosVinculo', { q: termo, limit: 20 });
+      const lista = await EdicaoVinculos.consultar('buscarEnderecosVinculo', termo, 20);
       if (seq !== buscaTrocaLocalSeq) return;
       const arr = Array.isArray(lista) ? lista : [];
       if (!arr.length) {
@@ -3676,6 +3676,7 @@ async function confirmarTrocaContratante() {
     const idNovo = String(criado.id || '').trim();
     if (!idNovo) throw new Error('ID do contratante não retornado.');
 
+    EdicaoVinculos.invalidar('buscarContratantesVinculo');
     aplicarVinculoContratanteNoFormulario_(idNovo, nome);
     fecharModalTrocaContratante();
     mostrarAlerta('Novo contratante criado e vinculado com sucesso.', 'success');
@@ -3721,6 +3722,7 @@ async function confirmarTrocaLocal() {
     const idNovo = String(criado.id || '').trim();
     if (!idNovo) throw new Error('ID do local não retornado.');
 
+    EdicaoVinculos.invalidar('buscarEnderecosVinculo');
     aplicarVinculoLocalNoFormulario_(idNovo, nome);
     fecharModalTrocaLocal();
     mostrarAlerta('Novo local criado e vinculado com sucesso.', 'success');
@@ -3805,6 +3807,7 @@ function configurarVinculosEdicao_() {
           const res = await Auth.apiCall(regularizar, {nome});
           if (!res?.sucesso || !res.id) throw new Error(res?.mensagem || 'Não foi possível vincular.');
           if (evento !== eventoOriginal || input.value.trim() !== nome) return;
+          EdicaoVinculos.invalidar(buscar);
           aplicar(res.id, res.nome || nome);
           mostrarAlerta(res.acao === 'criado' ? 'Cadastro criado e vinculado.' : 'Cadastro existente vinculado.', 'success');
         } catch (err) {
@@ -3883,6 +3886,7 @@ async function salvarCadastroContratanteEdicao() {
     mostrarLoadingGlobal('Atualizando contratante...');
     const res = await Auth.apiCall('atualizarContratante', { id, nome, telefone, email, cpfCnpj, tipoPessoa, representanteLegal, enderecoCompleto });
     if (!res?.sucesso) throw new Error(res?.mensagem || 'Falha ao atualizar contratante.');
+    EdicaoVinculos.invalidar('buscarContratantesVinculo');
     document.getElementById('nomeContratante').value = String(res.nome || nome);
     atualizacaoMestreEmEdicao.contratante = true;
     atualizarAcoesContextuaisCadastro();
@@ -3953,6 +3957,7 @@ async function salvarCadastroLocalEdicao() {
       observacoes
     });
     if (!res?.sucesso) throw new Error(res?.mensagem || 'Falha ao atualizar local.');
+    EdicaoVinculos.invalidar('buscarEnderecosVinculo');
     document.getElementById('nomeLocal').value = String(res.nome || nome);
     atualizacaoMestreEmEdicao.local = true;
     atualizarAcoesContextuaisCadastro();
@@ -4447,14 +4452,13 @@ async function iniciarEditarEvento() {
 
 // Helper para carregar evento por id (usado na inicialização por URL)
 async function carregarEventoPorId(idEvento) {
-  const response = await Auth.apiCall('buscarEventoParaEdicao', {
-    idEvento: idEvento
-  });
+  const response = await Auth.apiCall('buscarEventoParaEdicao', {idEvento, incluirVinculos: true});
 
   if (!response || !response.sucesso) {
     throw new Error(response?.mensagem || 'Evento não encontrado');
   }
 
+  EdicaoVinculos.carregar(response.vinculos);
   return response.evento;
 }
     
@@ -4795,17 +4799,8 @@ function mostrarResultados(eventos) {
       // ============================
       // FASE 2 — BUSCA BACKEND
       // ============================
-      const resultado = await Auth.apiCall('buscarEventoParaEdicao', {
-        idEvento: idEvento
-      });
-
-      if (!resultado || !resultado.sucesso) {
-        throw new Error(resultado?.mensagem || 'Erro ao carregar evento');
-      }
-
-      // snapshot seguro
-      eventoAtual = resultado.evento;
-      eventoOriginal = JSON.parse(JSON.stringify(resultado.evento));
+      eventoAtual = await carregarEventoPorId(idEvento);
+      eventoOriginal = JSON.parse(JSON.stringify(eventoAtual));
       prepararContratoEventoEdicao_();
       modoConversaoReserva = false;
 
@@ -4858,77 +4853,28 @@ async function validarImpactoFinanceiroAntesSalvar(dados) {
     async function carregarDropdowns(opts = {}) {
       const autoFill = opts.autoFill !== false;
 
-      const [
-        resCerimonialistas,
-        resVendedores,
-        resParceiros,
-        resTipos,
-        resTiposCompromisso,
-        resDuracoes,
-        resProjetos,
-        resMotivosReuniao,
-        resMotivosReserva
-      ] = await Promise.allSettled([
-        carregarComCache('cerimonialistas', async () => {
-          const resposta = await Auth.apiCall('listarCerimonialistas', {});
-          if (resposta && resposta.error) throw new Error(resposta.error);
-          return Array.isArray(resposta) ? resposta : [];
-        }),
-        carregarComCache('vendedores', async () => {
-          const resposta = await Auth.apiCall('listarVendedores', {});
-          if (resposta && resposta.error) throw new Error(resposta.error);
-          return Array.isArray(resposta) ? resposta : [];
-        }),
-        carregarComCache('parceirosBV', async () => {
-          const resposta = await Auth.apiCall('listarParceirosBV', {});
-          if (resposta && resposta.error) throw new Error(resposta.error);
-          return Array.isArray(resposta) ? resposta : [];
-        }),
-        carregarComCache('tiposEvento', async () => {
-          const resposta = await Auth.apiCall('listarTiposEvento', {});
-          if (resposta && resposta.error) throw new Error(resposta.error);
-          return Array.isArray(resposta) ? resposta : [];
-        }),
-        carregarComCache('tiposCompromisso', async () => {
-          const resposta = await Auth.apiCall('listarTiposCompromisso', {});
-          if (resposta && resposta.error) throw new Error(resposta.error);
-          return Array.isArray(resposta) ? resposta : [];
-        }),
-        carregarComCache('duracoes', async () => {
-          const resposta = await Auth.apiCall('listarDuracoesPadrao', {});
-          if (resposta && resposta.error) throw new Error(resposta.error);
-          return Array.isArray(resposta) ? resposta : [];
-        }),
-        carregarComCache('projetos', async () => {
-          const resposta = await Auth.apiCall('listarProjetosSugeridos', {});
-          if (resposta && resposta.error) throw new Error(resposta.error);
-          return Array.isArray(resposta) ? resposta : [];
-        }),
-        carregarComCache('motivosReuniao', async () => {
-          const resposta = await Auth.apiCall('obterConfig', { chave: 'REUNIAO_MOTIVOS_PADRAO' });
-          return parseListaConfigEdicao_(resposta);
-        }),
-        carregarComCache('motivosReserva', async () => {
-          const resposta = await Auth.apiCall('obterConfig', { chave: 'RESERVA_MOTIVOS_PADRAO' });
-          return parseListaConfigEdicao_(resposta);
-        })
-      ]);
+      const referencias = await carregarComCache('referenciasEdicao', async () => {
+        const dados = await Auth.apiCall('carregarReferenciasEdicao');
+        if (!dados || !Array.isArray(dados.vendedores)) throw new Error('Não foi possível carregar os cadastros.');
+        return dados;
+      });
+      const {cerimonialistas, vendedores, parceirosBV, tiposEvento, tiposCompromisso, duracoes, projetos} = referencias;
 
-      if (resCerimonialistas.status === 'fulfilled') {
-        popularDropdown('idCerimonialista', resCerimonialistas.value, true);
+      if (Array.isArray(cerimonialistas)) {
+        popularDropdown('idCerimonialista', cerimonialistas, true);
       }
 
-      if (resVendedores.status === 'fulfilled') {
-        popularDropdown('idVendedor', resVendedores.value, true, 'Selecione...');
+      if (Array.isArray(vendedores)) {
+        popularDropdown('idVendedor', vendedores, true, 'Selecione...');
       }
 
       Auth.apiCall('obterPercentualNF').then(EventoFinanceiro.atualizarNF).catch(() => {});
-      if (resParceiros.status === 'fulfilled') {
-        popularDropdown('idBV', resParceiros.value, true);
+      if (Array.isArray(parceirosBV)) {
+        popularDropdown('idBV', parceirosBV, true);
       }
 
-      if (resTipos.status === 'fulfilled') {
-        const tipos = resTipos.value;
+      if (Array.isArray(tiposEvento)) {
+        const tipos = tiposEvento;
         window.__tiposEventoEdicao = tipos;
         const sel = document.getElementById('tipoEvento');
         if (sel) {
@@ -4942,16 +4888,16 @@ async function validarImpactoFinanceiroAntesSalvar(dados) {
           __dropdownsProntos.tipoEvento = true;
         }
       }
-      if (resTiposCompromisso.status === 'fulfilled') {
-        window.__tiposCompromissoEdicao = resTiposCompromisso.value;
+      if (Array.isArray(tiposCompromisso)) {
+        window.__tiposCompromissoEdicao = tiposCompromisso;
       }
 
       {
-        const duracoes = DuracoesAgenda.opcoes(resDuracoes.value);
+        const opcoesDuracao = DuracoesAgenda.opcoes(duracoes);
         const sel = document.getElementById('duracao');
         if (sel) {
           sel.innerHTML = '<option value="">Selecione...</option>';
-          duracoes.forEach(minutos => {
+          opcoesDuracao.forEach(minutos => {
             const h = Math.floor(minutos / 60);
             const m = minutos % 60;
             const label = m > 0 ? `${h}h${m}` : `${h}h`;
@@ -4965,8 +4911,7 @@ async function validarImpactoFinanceiroAntesSalvar(dados) {
         }
       }
 
-      if (resProjetos.status === 'fulfilled') {
-        const projetos = resProjetos.value;
+      if (Array.isArray(projetos)) {
         const sel = document.getElementById('projeto');
         if (sel) {
           sel.innerHTML = '<option value="">Selecione...</option>';
@@ -4981,14 +4926,10 @@ async function validarImpactoFinanceiroAntesSalvar(dados) {
         }
       }
 
-      if (resMotivosReuniao.status === 'fulfilled') {
-        const lista = Array.isArray(resMotivosReuniao.value) ? resMotivosReuniao.value : [];
-        if (lista.length) motivosReuniaoPadraoEdicao = lista;
-      }
-      if (resMotivosReserva.status === 'fulfilled') {
-        const lista = Array.isArray(resMotivosReserva.value) ? resMotivosReserva.value : [];
-        if (lista.length) motivosReservaPadraoEdicao = lista;
-      }
+      const reuniao = parseListaConfigEdicao_(referencias.motivosReuniao);
+      const reserva = parseListaConfigEdicao_(referencias.motivosReserva);
+      motivosReuniaoPadraoEdicao = reuniao.length ? reuniao : [...MOTIVOS_REUNIAO_PADRAO_FALLBACK_EDICAO];
+      motivosReservaPadraoEdicao = reserva.length ? reserva : [...MOTIVOS_RESERVA_PADRAO_FALLBACK_EDICAO];
       popularMotivosReuniaoEdicao_(document.getElementById('motivoRegistro')?.value || '');
       popularMotivosReservaEdicao_(document.getElementById('motivoRegistro')?.value || '');
 
