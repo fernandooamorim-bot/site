@@ -24,6 +24,8 @@ function montarHistoricoFinanceiro_(eventos, livro, datas, comprovantes, ano, ba
   const porEvento = new Map();
   const anos = new Set([ano]);
   const itens = [];
+  const comparacao = [];
+  const noPeriodo = data => data && data >= periodo.inicio && data <= periodo.fim;
   const tipos = {
     RECEBIMENTO_CLIENTE: 'entrada', ESTORNO_RECEBIMENTO: 'estorno',
     COMISSAO_GERADA: 'comissao', BV_EVENTO: 'bv', NF_EVENTO: 'nf',
@@ -55,12 +57,12 @@ function montarHistoricoFinanceiro_(eventos, livro, datas, comprovantes, ano, ba
     const data = iso(dataFechamento || linha[m('DATA_MOVIMENTACAO')]);
     const dataEvento = evento?.data || '';
     const referencia = base === 'evento' ? dataEvento : data;
-    if (!referencia) {
-      if (base === 'movimento' || idEvento) semData++;
-      continue;
-    }
-    anos.add(referencia.slice(0, 4));
-    if (periodo ? referencia < periodo.inicio || referencia > periodo.fim : !referencia.startsWith(ano)) continue;
+    if (referencia) anos.add(referencia.slice(0, 4));
+    else if (base === 'movimento' || idEvento) semData++;
+    const principal = periodo ? noPeriodo(referencia) : referencia.startsWith(ano);
+    // Na consulta individual, a segunda referência usa o mesmo livro e os mesmos filtros.
+    const secundario = periodo && noPeriodo(base === 'evento' ? data : dataEvento);
+    if (!principal && !secundario) continue;
     const nome = String(linha[m('CONTRAPARTE')] || '').trim();
     const idPessoa = String(linha[m('ID_CONTRAPARTE')] || '').trim();
     // O cerimonialista do cadastro não comprova quem recebeu a baixa histórica.
@@ -89,8 +91,9 @@ function montarHistoricoFinanceiro_(eventos, livro, datas, comprovantes, ano, ba
         item.origem = String(linha[m('ID_DESPESA_ORIGEM')] || '').trim();
       }
     }
-    itens.push(item);
+    if (principal) itens.push(item);
+    if (secundario) comparacao.push(item);
   }
   itens.sort((a,b) => b.data.localeCompare(a.data) || b.id.localeCompare(a.id, 'pt-BR', {numeric:true}));
-  return {sucesso:true, ano, base, anos:[...anos].sort().reverse(), itens, semData, semValor};
+  return {sucesso:true, ano, base, anos:[...anos].sort().reverse(), itens, semData, semValor, ...(periodo ? {comparacao} : {})};
 }

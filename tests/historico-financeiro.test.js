@@ -176,6 +176,8 @@ test('112 folhas, inclusive baixas em outra data, agregam por integrante sem mis
   assert.equal(apurado.itens.length,112);
   assert.equal(pessoa.grupos.find(g=>g.titulo==='Despesas da banda').total,1200);
   assert.equal(pessoa.ganhos,29200);
+  assert.equal(pessoa.resumo.total,28000);
+  assert.deepEqual(Array.from(pessoa.resumo.categorias,c=>c.titulo),['Despesas da banda','Folha de custos']);
   assert.equal(pessoa.estatisticas,undefined);
   const anual = ctx.consultarHistoricoPessoa_({...periodo,fim:'2026-12-31'}).pessoas.find(p=>p.id==='T01');
   assert.equal(anual.ganhos,29200);
@@ -187,11 +189,12 @@ test('112 folhas, inclusive baixas em outra data, agregam por integrante sem mis
   assert.equal(encerrado.estatisticas.media,50);
   assert.equal(encerrado.estatisticas.maior,600);
   const html = Buffer.from(ctx.gerarPdfHistoricoPessoa_(encerrado,periodo),'base64').toString();
-  assert.match(html,/Total de ganhos · <b>R\$ 600,00/);
+  assert.match(html,/Total de ganhos registrados em 2026 · <b>R\$ 600,00/);
   assert.match(html,/Média mensal de ganhos/);
   assert.match(html,/dezembro/);
   const porEvento = ctx.consultarHistoricoPessoa_({...periodo,base:'evento'}).pessoas.find(p=>p.id==='T01');
   assert.equal(porEvento.ganhos,28000);
+  assert.equal(porEvento.resumo.total,29200);
   assert.equal(porEvento.grupos.length,1);
   assert.equal(porEvento.grupos[0].total,apurado.total);
 });
@@ -240,6 +243,7 @@ test('resumo anual inclui bônus e ajuda de custo uma vez e exclui a conferênci
   const dados = ctx.consultarHistoricoPessoa_(periodo);
   const pessoa = dados.pessoas.find(p=>p.id==='V');
   assert.equal(pessoa.ganhos,1800);
+  assert.deepEqual(Array.from(pessoa.grupos,g=>g.titulo),['Bônus','Ajuda de custo','Comissões pagas']);
   assert.equal(pessoa.grupos.find(g=>g.titulo==='Ajuda de custo').total,500);
   assert.equal(pessoa.grupos.find(g=>g.titulo==='Bônus').total,1000);
   const resumo = ctx.montarHistoricoPessoas_(periodo,[
@@ -254,4 +258,37 @@ test('resumo anual inclui bônus e ajuda de custo uma vez e exclui a conferênci
   assert.match(html,/Média mensal de ganhos/);
   assert.match(html,/novembro/);
   assert.match(html,/Ajuda de custo · R\$ 500,00/);
+});
+
+test('as duas referências usam o mesmo período e mantêm separados os ganhos e os eventos', () => {
+  const {ctx,abas,leituras} = ambienteHistorico();
+  const livro = abas.MOVIMENTACOES_FINANCEIRAS;
+  abas.EVENTOS[0].push('STATUS_GERAL');
+  abas.EVENTOS[2].push('CANCELADO');
+  livro.push(['M10','COMISSAO_GERADA','SAÍDA','E2','10/11/2025',150,'PROCESSADO','Vendedor','V']);
+  livro.push(['M11','COMISSAO_GERADA','SAÍDA','E2','21/12/2026',50,'PROCESSADO','Vendedor','V']);
+  livro.push(['M12','COMISSAO_GERADA','SAÍDA','E2','21/12/2026',60,'PENDENTE','Vendedor','V']);
+  livro.push(livro[10]);
+  const periodo = {inicio:'2026-01-01',fim:'2026-12-31',base:'movimento'};
+  const consulta = ctx.consultarHistoricoPessoa_(periodo);
+  assert.equal(leituras.length,3);
+  const pessoa = consulta.pessoas.find(p=>p.id==='V');
+  assert.equal(pessoa.ganhos,850);
+  assert.equal(pessoa.resumo.total,200);
+  assert.equal(pessoa.semFechamento,50);
+  assert.match(pessoa.resumo.aviso,/R\$ 50,00/);
+  const pedido = {...periodo,pdf:'1',chave:pessoa.chave,revisao:pessoa.revisao};
+  const html = Buffer.from(ctx.consultarHistoricoPessoa_(pedido).pdf,'base64').toString();
+  assert.match(html,/Comissões pagas dos eventos de 2026 · <b>R\$ 200,00/);
+  assert.match(html,/independentemente da data de pagamento/);
+  assert.ok(html.indexOf('Comissões · <b>R$ 350,00') < html.indexOf('<h2>'));
+  assert.ok(html.indexOf('data do pagamento não consta') > html.lastIndexOf('</table>'));
+  const evento = ctx.consultarHistoricoPessoa_({...periodo,base:'evento'}).pessoas.find(p=>p.id==='V');
+  assert.equal(evento.ganhos,200);
+  assert.equal(evento.resumo.total,850);
+  assert.equal(evento.grupos.length,1);
+  assert.equal(evento.grupos[0].itens.length,2);
+  assert.match(evento.grupos[0].itens[0].detalhes.join(' '),/Evento cancelado/);
+  livro[10][5] = 151;
+  assert.equal(ctx.consultarHistoricoPessoa_(pedido).atualizar,true);
 });
