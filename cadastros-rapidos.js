@@ -197,52 +197,53 @@ function reativarCadastroMestre(dados) {
 }
 
 function cadastrarContratanteRapido(dados) {
+  return cadastrarVinculoRapido_('contratante', dados, false);
+}
+
+function cadastrarVinculoRapido_(tipo, dados, vincular) {
+  const info = CADASTROS_MESTRES_INFO_[tipo];
+  const contratante = tipo === 'contratante';
+  const nome = String((contratante ? dados.nome : dados.nomeLocal) || '').trim();
+  if (!nome) return { sucesso: false, mensagem: 'Informe o nome.' };
+  const lock = LockService.getScriptLock();
+  if (!lock.tryLock(10000)) return { sucesso: false, mensagem: 'Cadastro em andamento. Tente novamente.' };
   try {
-    const ss = SpreadsheetApp.getActiveSpreadsheet();
-    const sheet = ss.getSheetByName('CONTRATANTES');
-
-    if (!sheet) {
-      return { sucesso: false, mensagem: 'Aba CONTRATANTES não encontrada' };
-    }
-    const camposComplementares = garantirCamposComplementaresContratante_(sheet);
-
-    const ultimaLinha = sheet.getLastRow();
-    const novoId = ultimaLinha > 1 ? sheet.getRange(ultimaLinha, 1).getValue() + 1 : 1;
-
-    const data = sheet.getDataRange().getValues();
-    for (let i = 1; i < data.length; i++) {
-      if (String(data[i][1]).toLowerCase() === String(dados.nome || '').toLowerCase()) {
-        return {
-          sucesso: false,
-          mensagem: 'Contratante "' + dados.nome + '" já existe!',
-          idExistente: data[i][0]
-        };
-      }
+    const sheet = SpreadsheetApp.getActiveSpreadsheet().getSheetByName(info.sheet);
+    if (!sheet) return { sucesso: false, mensagem: 'Aba ' + info.sheet + ' não encontrada' };
+    const ultima = sheet.getLastRow();
+    const registros = ultima > 1 ? sheet.getRange(2, 1, ultima - 1, info.statusCol).getValues() : [];
+    const chave = normalizarCadastroTexto_(nome);
+    const iguais = registros.filter(r => normalizarCadastroTexto_(r[1]) === chave);
+    if (iguais.length) {
+      const ativos = iguais.filter(r => incluirRegistroInativo_(r[info.statusCol - 1], false));
+      if (!ativos.length) return { sucesso: false, mensagem: 'Cadastro inativo. Verifique o cadastro antes de vincular.' };
+      if (ativos.length > 1) return { sucesso: false, mensagem: 'Há mais de um cadastro com esse nome. Selecione uma opção na busca.' };
+      const [id, nomeExistente] = ativos[0];
+      if (!id) return { sucesso: false, mensagem: 'Cadastro sem código. Verifique o registro.' };
+      if (vincular) return { sucesso: true, id: String(id), nome: nomeExistente, acao: 'vinculado' };
+      return { sucesso: false, mensagem: info.label + ' já existe. Selecione o cadastro existente.', idExistente: id };
     }
 
-    sheet.appendRow([
-      novoId,
-      dados.nome,
-      dados.telefone || '',
-      dados.email || '',
-      dados.cpfCnpj || '',
-      new Date()
-    ]);
-    sheet.getRange(sheet.getLastRow(), CADASTROS_MESTRES_INFO_.contratante.statusCol).setValue('ATIVO');
-    const linhaNova = sheet.getLastRow();
-    if (dados.tipoPessoa !== undefined) sheet.getRange(linhaNova, camposComplementares.TIPO_PESSOA).setValue(normalizarTipoPessoaContratante_(dados.tipoPessoa));
-    if (dados.enderecoCompleto !== undefined) sheet.getRange(linhaNova, camposComplementares.ENDERECO_COMPLETO).setValue(String(dados.enderecoCompleto || '').trim());
-    if (dados.representanteLegal !== undefined) sheet.getRange(linhaNova, camposComplementares.REPRESENTANTE_LEGAL).setValue(String(dados.representanteLegal || '').trim());
-
-    return {
-      sucesso: true,
-      id: novoId,
-      nome: dados.nome,
-      mensagem: 'Contratante cadastrado!'
-    };
-
+    const novoId = registros.reduce((max, r) => Math.max(max, Number(r[0]) || 0), 0) + 1;
+    const linha = contratante
+      ? [novoId, nome, dados.telefone || '', dados.email || '', dados.cpfCnpj || '', new Date(), 'ATIVO']
+      : [novoId, nome, dados.enderecoCompleto || '', dados.linkMaps || '', dados.observacoes || '',
+        new Date(), dados.cidade || '', dados.estado || '', 'ATIVO'];
+    if (contratante) {
+      const colunas = garantirCamposComplementaresContratante_(sheet);
+      if (dados.tipoPessoa !== undefined) linha[colunas.TIPO_PESSOA - 1] = normalizarTipoPessoaContratante_(dados.tipoPessoa);
+      if (dados.enderecoCompleto !== undefined) linha[colunas.ENDERECO_COMPLETO - 1] = String(dados.enderecoCompleto || '').trim();
+      if (dados.representanteLegal !== undefined) linha[colunas.REPRESENTANTE_LEGAL - 1] = String(dados.representanteLegal || '').trim();
+    }
+    sheet.appendRow(Array.from(linha, v => v ?? ''));
+    SpreadsheetApp.flush();
+    return vincular
+      ? { sucesso: true, id: String(novoId), nome, acao: 'criado' }
+      : { sucesso: true, id: novoId, nome, mensagem: contratante ? 'Contratante cadastrado!' : 'Local cadastrado!' };
   } catch (erro) {
     return { sucesso: false, mensagem: 'Erro: ' + erro.message };
+  } finally {
+    lock.releaseLock();
   }
 }
 
@@ -291,50 +292,7 @@ function cadastrarCerimonialistaRapido(dados) {
 }
 
 function cadastrarEnderecoRapido(dados) {
-  try {
-    const ss = SpreadsheetApp.getActiveSpreadsheet();
-    const sheet = ss.getSheetByName('ENDERECOS');
-
-    if (!sheet) {
-      return { sucesso: false, mensagem: 'Aba ENDERECOS não encontrada' };
-    }
-
-    const ultimaLinha = sheet.getLastRow();
-    const novoId = ultimaLinha > 1 ? sheet.getRange(ultimaLinha, 1).getValue() + 1 : 1;
-
-    const data = sheet.getDataRange().getValues();
-    for (let i = 1; i < data.length; i++) {
-      if (String(data[i][1]).toLowerCase() === String(dados.nomeLocal || '').toLowerCase()) {
-        return {
-          sucesso: false,
-          mensagem: 'Local já existe!',
-          idExistente: data[i][0]
-        };
-      }
-    }
-
-    sheet.appendRow([
-      novoId,
-      dados.nomeLocal,
-      dados.enderecoCompleto || '',
-      dados.linkMaps || '',
-      dados.observacoes || '',
-      new Date(),
-      dados.cidade || '',
-      dados.estado || ''
-    ]);
-    sheet.getRange(sheet.getLastRow(), CADASTROS_MESTRES_INFO_.local.statusCol).setValue('ATIVO');
-
-    return {
-      sucesso: true,
-      id: novoId,
-      nome: dados.nomeLocal,
-      mensagem: 'Local cadastrado!'
-    };
-
-  } catch (erro) {
-    return { sucesso: false, mensagem: 'Erro: ' + erro.message };
-  }
+  return cadastrarVinculoRapido_('local', dados, false);
 }
 
 function cadastrarParceiroBVRapido(dados) {
@@ -390,23 +348,6 @@ function normalizarCadastroTexto_(valor) {
     .toLowerCase();
 }
 
-function localizarRegistroPorNome_(sheet, nome) {
-  const alvo = normalizarCadastroTexto_(nome);
-  if (!alvo) return null;
-  const data = sheet.getDataRange().getValues();
-  for (let i = 1; i < data.length; i++) {
-    if (normalizarCadastroTexto_(data[i][1]) === alvo) {
-      return {
-        linha: i + 1,
-        id: String(data[i][0] || '').trim(),
-        nome: String(data[i][1] || '').trim(),
-        raw: data[i]
-      };
-    }
-  }
-  return null;
-}
-
 function localizarRegistroPorId_(sheet, id) {
   const alvoId = String(id || '').trim();
   if (!alvoId) return null;
@@ -425,45 +366,11 @@ function localizarRegistroPorId_(sheet, id) {
 }
 
 function regularizarContratante(dados) {
-  try {
-    const nome = String((dados && dados.nome) || '').trim();
-    if (!nome) return { sucesso: false, mensagem: 'Nome do contratante é obrigatório.' };
-
-    const sheet = SpreadsheetApp.getActiveSpreadsheet().getSheetByName('CONTRATANTES');
-    if (!sheet) return { sucesso: false, mensagem: 'Aba CONTRATANTES não encontrada' };
-
-    const existente = localizarRegistroPorNome_(sheet, nome);
-    if (existente) {
-      return { sucesso: true, id: existente.id, nome: existente.nome, acao: 'vinculado' };
-    }
-
-    const criado = cadastrarContratanteRapido({ nome: nome });
-    if (!criado || !criado.sucesso) return criado || { sucesso: false, mensagem: 'Falha ao criar contratante.' };
-    return { sucesso: true, id: String(criado.id), nome: String(criado.nome || nome), acao: 'criado' };
-  } catch (erro) {
-    return { sucesso: false, mensagem: 'Erro: ' + erro.message };
-  }
+  return cadastrarVinculoRapido_('contratante', { nome: dados?.nome }, true);
 }
 
 function regularizarLocal(dados) {
-  try {
-    const nome = String((dados && (dados.nome || dados.nomeLocal)) || '').trim();
-    if (!nome) return { sucesso: false, mensagem: 'Nome do local é obrigatório.' };
-
-    const sheet = SpreadsheetApp.getActiveSpreadsheet().getSheetByName('ENDERECOS');
-    if (!sheet) return { sucesso: false, mensagem: 'Aba ENDERECOS não encontrada' };
-
-    const existente = localizarRegistroPorNome_(sheet, nome);
-    if (existente) {
-      return { sucesso: true, id: existente.id, nome: existente.nome, acao: 'vinculado' };
-    }
-
-    const criado = cadastrarEnderecoRapido({ nomeLocal: nome });
-    if (!criado || !criado.sucesso) return criado || { sucesso: false, mensagem: 'Falha ao criar local.' };
-    return { sucesso: true, id: String(criado.id), nome: String(criado.nome || nome), acao: 'criado' };
-  } catch (erro) {
-    return { sucesso: false, mensagem: 'Erro: ' + erro.message };
-  }
+  return cadastrarVinculoRapido_('local', { nomeLocal: dados?.nome || dados?.nomeLocal }, true);
 }
 
 function atualizarContratante(dados) {
