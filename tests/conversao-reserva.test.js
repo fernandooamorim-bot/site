@@ -116,3 +116,15 @@ test('NF da CONFIG na edição, com base anterior preservada e comissão conform
   c.obterConfig = () => null;
   assert.throws(() => c.validarAlteracoesEvento('TST',dados), /percentual da nota fiscal/);
 });
+
+test('referências de edição tratam motivos ausentes e preservam configurações válidas', () => {
+  const c = ambienteConversao({});
+  c.obterConfigPublica = chave => chave === 'REUNIAO_MOTIVOS_PADRAO' ? null : 'Pré-Reserva;Em negociação';
+  c.listarVendedores = () => [{id:1,nome:'Vendedor'}];
+  c.listarCerimonialistas = () => { throw new Error('Aba indisponível'); };
+  const dados = c.carregarReferenciasEdicao_('teste');
+  assert.equal(dados.motivosReuniao,'');
+  assert.equal(dados.motivosReserva,'Pré-Reserva;Em negociação');
+  assert.equal(dados.vendedores.length,1);
+  assert.equal(dados.cerimonialistas,null);
+});

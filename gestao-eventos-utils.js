@@ -619,58 +619,37 @@ function listarEnderecos(dados) {
   return lista;
 }
 
-function normalizarBuscaCadastro_(valor) {
-  return String(valor || '')
-    .normalize('NFD')
-    .replace(/[\u0300-\u036f]/g, '')
-    .trim()
-    .toLowerCase();
-}
-
 function buscarContratantesVinculo(dados) {
-  const termo = normalizarBuscaCadastro_((dados && dados.q) || '');
-  const limite = Math.max(1, Math.min(50, Number((dados && dados.limit) || 20) || 20));
-  if (termo.length < 2) return [];
-
-  const ss = SpreadsheetApp.getActiveSpreadsheet();
-  const sheet = ss.getSheetByName('CONTRATANTES');
-  if (!sheet) return [];
-  const data = sheet.getDataRange().getValues();
-  const lista = [];
-
-  for (let i = 1; i < data.length; i++) {
-    if (!incluirRegistroInativo_(data[i][6], false)) continue;
-    const nome = String(data[i][1] || '');
-    if (!nome) continue;
-    if (!normalizarBuscaCadastro_(nome).includes(termo)) continue;
-    lista.push({ id: data[i][0], nome: nome });
-  }
-
-  lista.sort((a, b) => String(a.nome || '').localeCompare(String(b.nome || ''), 'pt-BR'));
-  return lista.slice(0, limite);
+  return buscarCadastrosVinculo_('contratante', dados);
 }
 
 function buscarEnderecosVinculo(dados) {
-  const termo = normalizarBuscaCadastro_((dados && dados.q) || '');
-  const limite = Math.max(1, Math.min(50, Number((dados && dados.limit) || 20) || 20));
-  if (termo.length < 2) return [];
+  return buscarCadastrosVinculo_('local', dados);
+}
 
-  const ss = SpreadsheetApp.getActiveSpreadsheet();
-  const sheet = ss.getSheetByName('ENDERECOS');
-  if (!sheet) return [];
-  const data = sheet.getDataRange().getValues();
+function buscarCadastrosVinculo_(tipo, dados) {
+  const termo = normalizarCadastroTexto_(dados?.q);
+  const indice = dados?.indice === true;
+  if (!indice && termo.length < 2) return [];
+  const limite = Math.max(1, Math.min(50, Number(dados?.limit) || 20));
+  const info = CADASTROS_MESTRES_INFO_[tipo];
+  const sheet = SpreadsheetApp.getActiveSpreadsheet().getSheetByName(info.sheet);
+  const linhas = sheet ? sheet.getLastRow() - 1 : 0;
+  if (linhas < 1) return [];
+  // Em cadastros maiores, a busca continua por termo no servidor.
+  if (indice && linhas > 2000) return null;
+  const registros = sheet.getRange(2, 1, linhas, info.statusCol).getValues();
   const lista = [];
-
-  for (let i = 1; i < data.length; i++) {
-    if (!incluirRegistroInativo_(data[i][8], false)) continue;
-    const nome = String(data[i][1] || '');
-    if (!nome) continue;
-    if (!normalizarBuscaCadastro_(nome).includes(termo)) continue;
-    lista.push({ id: data[i][0], nome: nome });
+  for (const r of registros) {
+    if (!r[0] || !incluirRegistroInativo_(r[info.statusCol - 1], false)) continue;
+    const nome = String(r[1] || '').trim();
+    const chave = normalizarCadastroTexto_(nome);
+    if (!chave || !chave.includes(termo)) continue;
+    const detalhe = tipo === 'local' ? [r[6], r[7], r[2]].filter(Boolean).join(' · ') : '';
+    lista.push(indice ? { id: r[0], nome, detalhe } : { id: r[0], nome, detalhe, exato: chave === termo });
   }
-
-  lista.sort((a, b) => String(a.nome || '').localeCompare(String(b.nome || ''), 'pt-BR'));
-  return lista.slice(0, limite);
+  lista.sort((a,b) => Number(b.exato) - Number(a.exato) || a.nome.localeCompare(b.nome, 'pt-BR'));
+  return indice ? lista : lista.slice(0, limite);
 }
 
 function listarParceirosBV(dados) {

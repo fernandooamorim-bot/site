@@ -365,9 +365,14 @@ if (raw && raw.startsWith('{')) {
     // 10. EDIÇÃO DE EVENTO — FRONTEND EXTERNO
     // ======================================================
 
+    if (action === 'carregarReferenciasEdicao') {
+      exigirAcao('eventos:editar');
+      return json(carregarReferenciasEdicao_(emailAutenticado));
+    }
+
     if (action === 'buscarEventoParaEdicao') {
       exigirAcao('eventos:editar');
-      return json(buscarEventoParaEdicao(params.idEvento, emailAutenticado));
+      return json(buscarEventoParaEdicao(params.idEvento, emailAutenticado, paramBool_(params.incluirVinculos)));
     }
 
     if (action === 'buscarEventoPorID') {
