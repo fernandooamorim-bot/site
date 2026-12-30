@@ -9,8 +9,8 @@ window.EdicaoValidacao = (() => {
     if (!(Number(dados.duracao) > 0)) pedir('duracao','Selecione a duração.');
     if (conversao) {
       if (!dados.tipoEvento) pedir('tipoEvento','Selecione o tipo de evento.');
-      if (!dados.idContratante) pedir('nomeContratante','Informe e regularize o contratante.');
-      if (!dados.idEndereco) pedir('nomeLocal','Informe e regularize o local.');
+      if (!dados.idContratante) pedir('nomeContratante','Selecione ou cadastre o contratante.');
+      if (!dados.idEndereco) pedir('nomeLocal','Selecione ou cadastre o local.');
       if (!(Number(dados.valorTotal) > 0)) pedir('valorTotal','Informe o valor total maior que zero.');
       if (!dados.idVendedor) pedir('idVendedor','Selecione o vendedor.');
     }
@@ -135,5 +135,18 @@ window.EdicaoValidacao = (() => {
     return resultado;
   }
 
-  return { pendencias, exibir, limpar, resolver, falha, conferirImpacto };
+  function validarVinculosAlterados(dados, original, faltantes) {
+    // Registros antigos podem conservar o texto original sem vínculo.
+    for (const [campo, id, rotulo] of [
+      ['nomeContratante', 'idContratante', 'contratante'],
+      ['nomeLocal', 'idEndereco', 'local']
+    ]) {
+      const nome = String(dados[campo] || '').trim();
+      if (nome && !dados[id] && nome !== String(original[campo + 'Atual'] || '').trim()) {
+        faltantes.push({id:campo, mensagem:'Selecione ou cadastre o ' + rotulo + '.'});
+      }
+    }
+  }
+
+  return { pendencias, validarVinculosAlterados, exibir, limpar, resolver, falha, conferirImpacto };
 })();
