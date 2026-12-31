@@ -560,80 +560,53 @@
       display: block;
     }
 
+    .historico-recorte-info button {
+      background:transparent;
+      border:0;
+      color:var(--navy-600);
+      padding:6px;
+      font:inherit;
+      font-weight:700;
+      cursor:pointer;
+    }
+    .header-left #agendaCalendarioTopo {
+      display:inline-flex;
+      align-items:center;
+      justify-content:center;
+      width:44px;
+      height:44px;
+      color:#f5cf86;
+      background:transparent;
+      border-radius:11px;
+      border:1px solid #8295aa55;
+      cursor:pointer;
+    }
+    #agendaCalendarioTopo svg { width:21px; height:21px; }
+    #agendaCalendarioTopo:disabled { opacity:.55; }
+    .filters-quick #abrirCalendarioAgenda {
+      color:var(--navy-600);
+      min-height:36px;
+      padding:8px 14px;
+      border-radius:var(--radius-full);
+      flex-shrink:0;
+    }
+    .filters-quick #abrirCalendarioAgenda[aria-pressed="true"] {
+      background:var(--navy-600);
+      color:white;
+    }
+    .filters-quick #abrirCalendarioAgenda svg { width:16px; height:16px; color:#aa781e; }
+    .filters-quick #abrirCalendarioAgenda[aria-pressed="true"] svg { color:#f5cf86; }
+    @media (max-width:767px) {
+      .filters-container .toggle-filters, .filters-quick [data-filter="hoje"] { display:none; }
+    }
     .filters-quick::-webkit-scrollbar {
       display: none;
     }
 
-    .mobile-more-options {
-      display: none;
-      align-items: center;
-      justify-content: center;
-      gap: 8px;
-      width: 100%;
-      padding: 10px 16px;
-      border: none;
-      border-top: 1px solid var(--gray-200);
-      background: var(--bg-card);
-      color: var(--navy-600);
-      font-family: var(--font);
-      font-size: 13px;
-      font-weight: 700;
-      cursor: pointer;
-      transition: var(--transition);
-    }
-
-    .mobile-more-options:hover {
-      background: var(--gray-50);
-      color: var(--navy-700);
-    }
-
-    .view-toolbar {
-      display: none;
-      align-items: center;
-      justify-content: space-between;
-      gap: 10px;
-      padding: 10px 16px 12px;
-      border-top: 1px solid var(--gray-200);
-      background: var(--gray-50);
-    }
-
-    .view-toolbar.show {
-      display: flex;
-    }
-
-    .view-mode {
-      display: inline-flex;
-      background: var(--bg-card);
-      border: 1.5px solid var(--gray-300);
-      border-radius: var(--radius-full);
-      padding: 2px;
-      gap: 2px;
-    }
-
-    .view-mode-btn {
-      border: none;
-      background: transparent;
-      color: var(--gray-600);
-      border-radius: var(--radius-full);
-      padding: 7px 12px;
-      font-size: 12px;
-      font-weight: 700;
-      font-family: var(--font);
-      display: inline-flex;
-      align-items: center;
-      gap: 6px;
-      cursor: pointer;
-      transition: var(--transition);
-    }
-
-    .view-mode-btn.active {
-      background: var(--navy-600);
-      color: #fff;
-      box-shadow: 0 2px 8px rgba(30,58,95,0.2);
-    }
-
+    .view-actions[hidden] { display:none; }
     .view-actions {
       display: inline-flex;
+      margin-top:14px;
       align-items: center;
       gap: 8px;
     }
@@ -702,6 +675,7 @@
       display: block;
     }
 
+    .filtros-cabecalho { display:none; }
     .filters-grid {
       display: grid;
       grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
@@ -709,6 +683,7 @@
     }
 
     .filter-group {
+      min-width:0;
       display: flex;
       flex-direction: column;
       gap: 6px;
@@ -735,6 +710,23 @@
       width: 100%;
     }
 
+    .filters-advanced :is(input, select) {
+      box-sizing:border-box;
+      min-width:0;
+      max-width:100%;
+      min-height:44px;
+    }
+    .filters-advanced .filtro-busca { grid-column:1 / -1; }
+    .filters-advanced input[type="date"] {
+      display:block;
+      appearance:none;
+      -webkit-appearance:none;
+    }
+    .filters-advanced input[type="date"]::-webkit-date-and-time-value {
+      min-width:0;
+      margin:0;
+      text-align:left;
+    }
     .filter-input:focus,
     .filter-select:focus {
       outline: none;
@@ -1735,42 +1727,6 @@
         top: 0;
       }
 
-      .mobile-more-options {
-        display: inline-flex;
-      }
-
-      .filters-container.mobile-secondary-collapsed .view-toolbar,
-      .filters-container.mobile-secondary-collapsed .toggle-filters,
-      .filters-container.mobile-secondary-collapsed .filters-advanced {
-        display: none !important;
-      }
-
-      .filters-container.mobile-secondary-open .view-toolbar.show {
-        display: flex !important;
-      }
-
-      .filters-container.mobile-secondary-open .toggle-filters {
-        display: flex !important;
-      }
-
-      .filters-container.mobile-secondary-open .filters-advanced.show {
-        display: block !important;
-      }
-
-      .view-toolbar {
-        flex-direction: column;
-        align-items: stretch;
-      }
-
-      .view-mode {
-        width: 100%;
-      }
-
-      .view-mode-btn {
-        flex: 1;
-        justify-content: center;
-      }
-
       .view-actions {
         width: 100%;
       }
@@ -1838,6 +1794,66 @@
       }
     }
 
+    @media (max-width:767px) {
+      html:has(#filtersAdvanced.show), body:has(#filtersAdvanced.show) { overflow:hidden; }
+      .filters-container:has(#filtersAdvanced.show) { z-index:120; }
+      body:has(> #avisoEspelho) { --aviso-espelho:48px; }
+      body:has(#filtersAdvanced.show) > #avisoEspelho {
+        width:100%;
+        height:var(--aviso-espelho);
+        display:grid;
+        place-items:center;
+        line-height:1.25;
+      }
+      .filters-advanced.show {
+        position:fixed;
+        inset:0 0 calc(var(--fa-nav-altura) + var(--aviso-espelho, 0px));
+        display:flex;
+        flex-direction:column;
+        border:0;
+        padding:0;
+        overflow:hidden;
+        background:var(--gray-50);
+      }
+      .filtros-cabecalho {
+        display:flex;
+        align-items:center;
+        justify-content:space-between;
+        background:var(--bg-header);
+        color:white;
+        padding:8px 16px;
+        padding-top:calc(8px + env(safe-area-inset-top, 0px));
+        flex-shrink:0;
+      }
+      .filtros-cabecalho button {
+        min-height:44px;
+        padding:0 12px;
+        background:transparent;
+        color:white;
+        font:inherit;
+        font-weight:600;
+        border:1px solid #8295aa55;
+        border-radius:10px;
+      }
+      .filtros-campos {
+        min-height:0;
+        flex:1;
+        overflow-y:auto;
+        overflow-x:hidden;
+        overscroll-behavior:contain;
+        padding:16px;
+      }
+      .filters-grid { grid-template-columns:minmax(0,1fr); }
+      .filters-advanced :is(input, select) { font-size:16px; }
+      .filter-actions {
+        flex-shrink:0;
+        padding:12px 16px;
+        margin:0;
+        background:white;
+        border-top:1px solid var(--gray-200);
+      }
+      .filter-actions button { min-height:46px; }
+    }
     @media (min-width: 768px) {
       .footer-nav {
         display: none;
@@ -1856,11 +1872,19 @@
       }
     }
 
+    #agendaImpressao { display:none; }
     @media print {
+      #agendaImpressao { display:block; }
+      body:has(#agendaImpressao .agenda-planilha) #eventosContainer { display:none; }
+      .planilha-scroll { overflow:visible; }
+      .planilha-table { min-width:0; width:100%; }
+      .planilha-table th:last-child, .planilha-table td:last-child { display:none; }
+      .planilha-table th, .planilha-table td { padding:4px; font-size:9px; white-space:normal; overflow-wrap:anywhere; }
+
       .header,
       .filters-container,
       .footer-nav,
-      .view-toolbar,
+      .agenda-status-bar,
       .evento-actions,
       .planilha-acoes {
         display: none !important;
@@ -1908,7 +1932,8 @@
   <script src="header-profile.js?v=20260728c" defer></script>
   <link rel="stylesheet" href="agenda-calendario.css?v=4">
   <script src="agenda-calendario.js?v=2" defer></script>
-  <script src="agenda-controles.js?v=1" defer></script>
+  <script src="agenda-filtros.js?v=1" defer></script>
+  <script src="agenda-controles.js?v=2" defer></script>
   <link rel="stylesheet" href="navegacao-fa.css?v=2">
   <script src="navegacao-fa.js?v=2" defer></script>
 </head>
@@ -1919,11 +1944,10 @@
     <div class="header-content">
       <div class="header-left">
         <a class="fa-menu-desktop" href="./?menu=1">Menu</a>
-        <button id="abrirCalendarioAgenda" type="button" disabled aria-label="Escolher data no calendário" title="Escolher data">
+        <button type="button" id="agendaCalendarioTopo" class="header-home-btn" aria-label="Abrir calendário da Agenda" aria-controls="agendaCalendario" disabled>
           <i data-lucide="calendar-days" aria-hidden="true"></i>
         </button>
         <h1>
-
           <span class="agenda-title-full">Agenda de Eventos</span>
           <span class="agenda-title-short">Agenda</span>
         </h1>
@@ -1950,7 +1974,6 @@
     </div>
     <div class="agenda-status-meta">
       <span class="agenda-status-chip" id="agendaFilterSummary">Próximos</span>
-      <span class="agenda-status-chip" id="agendaViewSummary">Cards</span>
       <details class="agenda-count-details" id="agendaCountDetails">
         <summary class="agenda-status-count" aria-label="Ver composição dos registros">
           <span id="eventoCount">-</span>
@@ -1978,103 +2001,98 @@
     <!-- Filtros rápidos -->
     <div class="filters-quick" id="filtersQuick">
       <button class="filter-btn" data-filter="proximos">Próximos</button>
+      <button class="filter-btn" id="abrirCalendarioAgenda" type="button" disabled aria-label="Escolher data no calendário">
+        <i data-lucide="calendar-days" aria-hidden="true"></i>Calendário
+      </button>
       <button class="filter-btn" data-filter="hoje">Hoje</button>
       <button class="filter-btn" data-filter="proximos7">Próximos 7 dias</button>
       <button class="filter-btn" data-filter="mesAtual">Mês Atual</button>
-      <button class="filter-btn" data-filter="todos">Todos</button>
+      <button class="filter-btn" data-filter="todos">Todos do período</button>
       <button class="filter-btn" data-filter="novidades" id="btnFiltroNovidades" style="display:none">Novidades</button>
     </div>
-    <div class="historico-recorte-info" id="historicoRecorteInfo"></div>
-
-    <button class="mobile-more-options" id="mobileMoreOptions" aria-expanded="false">
-      <i data-lucide="sliders-horizontal" style="width:14px;height:14px"></i>
-      <span id="mobileMoreOptionsText">Mais opções</span>
-    </button>
-
-    <div class="view-toolbar" id="viewToolbar">
-      <div class="view-mode">
-        <button class="view-mode-btn active" id="btnModoCards" data-view-mode="cards">
-          <i data-lucide="layout-grid" style="width:14px;height:14px"></i>
-          Cards
-        </button>
-        <button class="view-mode-btn" id="btnModoPlanilha" data-view-mode="planilha">
-          <i data-lucide="table-2" style="width:14px;height:14px"></i>
-          Planilha
-        </button>
-      </div>
-
-      <div class="view-actions">
-        <button class="btn-export" id="btnExportarCsv" title="Exportar visão atual para CSV">
-          <i data-lucide="file-spreadsheet" style="width:14px;height:14px"></i>
-          CSV
-        </button>
-        <button class="btn-export" id="btnExportarPdf" title="Exportar visão atual para PDF">
-          <i data-lucide="file-text" style="width:14px;height:14px"></i>
-          PDF
-        </button>
-      </div>
+    <div class="historico-recorte-info" id="historicoRecorteInfo" role="status">
+      <span id="historicoTexto"></span>
+      <button id="consultarDataAntiga" type="button">Consultar outra data</button>
     </div>
 
     <!-- Toggle filtros avançados -->
-    <button class="toggle-filters" id="toggleAdvanced">
+    <button class="toggle-filters" id="toggleAdvanced" aria-controls="filtersAdvanced">
       <span id="toggleIcon">▼</span>
       <span id="toggleText">Filtros Avançados</span>
     </button>
 
     <!-- Filtros avançados -->
     <div class="filters-advanced" id="filtersAdvanced">
-      <div class="filters-grid">
-        <div class="filter-group">
-          <label class="filter-label">Data Início</label>
-          <input type="date" class="filter-input" id="filterDataInicio">
+      <div class="filtros-cabecalho">
+        <strong>Filtros</strong>
+        <span id="filtrosContagem" role="status"></span>
+        <button type="button" id="fecharFiltros">Fechar</button>
+      </div>
+      <div class="filtros-campos">
+        <div class="filters-grid">
+          <div class="filter-group filtro-busca">
+            <label class="filter-label" for="filterBusca">Buscar</label>
+            <input type="search" class="filter-input" id="filterBusca" enterkeyhint="search" placeholder="Evento, contratante, local ou ID">
+          </div>
+          <div class="filter-group">
+            <label class="filter-label" for="filterDataInicio">Data Início</label>
+            <input type="date" class="filter-input" id="filterDataInicio">
+          </div>
+          <div class="filter-group">
+            <label class="filter-label" for="filterDataFim">Data Fim</label>
+            <input type="date" class="filter-input" id="filterDataFim">
+          </div>
+          <div class="filter-group" id="filterTipoRegistroGroup" style="display: none;">
+            <label class="filter-label" for="filterTipoRegistro">Tipo de Registro</label>
+            <select class="filter-select" id="filterTipoRegistro">
+              <option value="">Todos os tipos</option>
+              <option value="Evento">Eventos</option>
+              <option value="Reserva">Reservas</option>
+              <option value="Bloqueio">Bloqueios</option>
+              <option value="Reunião">Reuniões</option>
+              <option value="Compromisso">Compromissos</option>
+            </select>
+          </div>
+          <div class="filter-group">
+            <label class="filter-label" for="filterTipoEvento">Tipo de Evento</label>
+            <select class="filter-select" id="filterTipoEvento">
+              <option value="">Todos os tipos</option>
+            </select>
+          </div>
+          <div class="filter-group">
+            <label class="filter-label" for="filterLocal">Local</label>
+            <select class="filter-select" id="filterLocal">
+              <option value="">Todos os locais</option>
+              <option value="__SEM_LOCAL__">Sem local</option>
+            </select>
+          </div>
+          <div class="filter-group" id="filterStatusGeralGroup" style="display: none;">
+            <label class="filter-label" for="filterStatusGeral">Situação do Registro</label>
+            <select class="filter-select" id="filterStatusGeral">
+              <option value="">Ativos (padrão)</option>
+              <option value="CANCELADO">Cancelados</option>
+            </select>
+          </div>
+          <div class="filter-group">
+            <label class="filter-label" for="filterStatus">Status do recebimento</label>
+            <select class="filter-select" id="filterStatus">
+              <option value="">Todos os status</option>
+              <option value="EM_ABERTO">Em aberto</option>
+              <option value="PARCIAL">Parcial</option>
+              <option value="QUITADO">Quitado</option>
+              <option value="N/A">Não se aplica</option>
+            </select>
+          </div>
         </div>
-        <div class="filter-group">
-          <label class="filter-label">Data Fim</label>
-          <input type="date" class="filter-input" id="filterDataFim">
-        </div>
-        <div class="filter-group">
-          <label class="filter-label">Tipo de Evento</label>
-          <select class="filter-select" id="filterTipoEvento">
-            <option value="">Todos os tipos</option>
-          </select>
-        </div>
-        <div class="filter-group">
-          <label class="filter-label">Status</label>
-          <select class="filter-select" id="filterStatus">
-            <option value="">Todos os status</option>
-            <option value="EM_ABERTO">Em aberto</option>
-            <option value="PARCIAL">Parcial</option>
-            <option value="QUITADO">Quitado</option>
-            <option value="N/A">Não se aplica</option>
-          </select>
-        </div>
-        <div class="filter-group">
-          <label class="filter-label">Local</label>
-          <select class="filter-select" id="filterLocal">
-            <option value="">Todos os locais</option>
-          </select>
-        </div>
-        <div class="filter-group" id="filterTipoRegistroGroup" style="display: none;">
-          <label class="filter-label">Tipo de Registro</label>
-          <select class="filter-select" id="filterTipoRegistro">
-            <option value="">Todos os tipos</option>
-            <option value="Evento">Eventos</option>
-            <option value="Reserva">Reservas</option>
-            <option value="Bloqueio">Bloqueios</option>
-            <option value="Reunião">Reuniões</option>
-            <option value="Compromisso">Compromissos</option>
-          </select>
-        </div>
-        <div class="filter-group" id="filterStatusGeralGroup" style="display: none;">
-          <label class="filter-label">Situação do Registro</label>
-          <select class="filter-select" id="filterStatusGeral">
-            <option value="">Ativos (padrão)</option>
-            <option value="CANCELADO">Cancelados</option>
-          </select>
-        </div>
-        <div class="filter-group">
-          <label class="filter-label">Buscar</label>
-          <input type="text" class="filter-input" id="filterBusca" placeholder="Nome, contratante...">
+        <div class="view-actions">
+          <button class="btn-export" id="btnExportarCsv" title="Exportar visão atual para CSV">
+            <i data-lucide="file-spreadsheet" style="width:14px;height:14px"></i>
+            CSV
+          </button>
+          <button class="btn-export" id="btnExportarPdf" title="Exportar visão atual para PDF">
+            <i data-lucide="file-text" style="width:14px;height:14px"></i>
+            PDF
+          </button>
         </div>
       </div>
       <div class="filter-actions">
@@ -2088,6 +2106,7 @@
     </div>
   </div>
 
+  <div id="agendaImpressao"></div>
   <!-- Container de eventos -->
   <div class="eventos-container" id="eventosContainer">
     <div class="loading-container">
@@ -2115,7 +2134,7 @@
       </div>
       <div class="cal-grade" id="agendaDias"></div>
       <div class="cal-linha cal-rodape">
-        <span class="cal-legenda">Dias com registros</span>
+        <span class="cal-legenda">Dias com registros carregados</span>
         <button type="button" id="agendaCalendarioHoje">Hoje</button>
       </div>
     </section>
@@ -2196,12 +2215,11 @@ if (!AUTH.email || !AUTH.session) {
       eventosFiltrados: [],
       todosLimiteAtual: 0,
       usuario: null,
-      modoVisualizacao: 'cards',
       filtroAtivo: 'todos',
       diaSelecionado: '',
+      consultaHistorica: null,
       ultimaAtualizacao: null,
       loading: false,
-      mobileSecondaryOpen: false,
       syncEmAndamento: false,
       syncRunId: 0,
       offlineAtivo: false,
@@ -2404,10 +2422,6 @@ if (!AUTH.email || !AUTH.session) {
         return;
       }
       aplicarFallbackLucideAgenda_();
-    }
-
-    function isMobileAgenda_() {
-      return window.matchMedia('(max-width: 640px)').matches;
     }
 
     function perfilExibicaoAgenda_(perfil) {
@@ -2882,44 +2896,26 @@ calcularDiasIntervalo(dataInicio, dataFim) {
         const el = document.getElementById('historicoRecorteInfo');
         if (!el) return;
         const filtro = String(filtroAtivo || '').trim();
-        if (filtro !== 'todos') {
-          el.classList.remove('show');
-          el.textContent = '';
+        const consulta = AppState.consultaHistorica;
+        const texto = document.getElementById('historicoTexto');
+        const outraData = document.getElementById('consultarDataAntiga');
+        const mostrar = filtro === 'todos' || filtro === 'personalizado' || !!consulta;
+        document.querySelector('.view-actions').hidden = !!consulta;
+        el.classList.toggle('show', mostrar);
+        if (!mostrar) return;
+        outraData.hidden = !isGestorAgenda();
+        if (consulta) {
+          texto.textContent = consulta.mensagem || 'Consulta por data · ' + consulta.dia.split('-').reverse().join('/');
           return;
         }
-        const diasRaw = Number(String(AppState.config?.AGENDA_PASSADO_DIAS_BOOT || '').trim());
-        const dias = (!isNaN(diasRaw) && diasRaw >= 0 && diasRaw <= 3650) ? Math.floor(diasRaw) : 90;
-        el.textContent = `Agenda mostra eventos passados até ${dias} dias.`;
-        el.classList.add('show');
-      },
-
-      atualizarEstadoControlesMobile_() {
-        const container = document.querySelector('.filters-container');
-        const btn = document.getElementById('mobileMoreOptions');
-        const txt = document.getElementById('mobileMoreOptionsText');
-        if (!container || !btn) return;
-
-        if (!isGestorAgenda() || !isMobileAgenda_()) {
-          container.classList.remove('mobile-secondary-open', 'mobile-secondary-collapsed');
-          btn.style.display = isGestorAgenda() ? '' : 'none';
-          btn.setAttribute('aria-expanded', 'false');
-          if (txt) txt.textContent = 'Mais opções';
-          return;
-        }
-
-        container.classList.toggle('mobile-secondary-open', !!AppState.mobileSecondaryOpen);
-        container.classList.toggle('mobile-secondary-collapsed', !AppState.mobileSecondaryOpen);
-        btn.setAttribute('aria-expanded', AppState.mobileSecondaryOpen ? 'true' : 'false');
-        if (txt) txt.textContent = AppState.mobileSecondaryOpen ? 'Ocultar opções' : 'Mais opções';
-      },
-
-      alternarControlesMobile_() {
-        AppState.mobileSecondaryOpen = !AppState.mobileSecondaryOpen;
-        UI.atualizarEstadoControlesMobile_();
+        const inicio = AgendaFiltros.inicioHistorico(AppState.config);
+        texto.textContent =
+          'Registros desde ' + inicio.toLocaleDateString('pt-BR') + '.';
       },
 
       atualizarHeader() {
         const count = AppState.eventosFiltrados.length;
+        document.getElementById('filtrosContagem').textContent = count + (count === 1 ? ' registro' : ' registros');
         const countEl = document.getElementById('eventoCount');
         if (countEl) {
           const limiteTodos = Math.max(
@@ -3017,19 +3013,16 @@ calcularDiasIntervalo(dataInicio, dataFim) {
         const filtroResumoEl = document.getElementById('agendaFilterSummary');
         if (filtroResumoEl) {
           const filtro = String(AppState.filtroAtivo || 'todos');
+          const resumo = {proximos:'Próximos',proximos7:'Próximos 7 dias',mesAtual:'Mês atual',
+            todos:'Todos do período',personalizado:'Filtros',hoje:'Hoje',novidades:'Novidades'};
           filtroResumoEl.classList.toggle('fa-data-ativa', filtro === 'dia');
           filtroResumoEl.textContent = filtro === 'dia'
             ? AppState.diaSelecionado.split('-').reverse().join('/')
-            : filtro.charAt(0).toUpperCase() + filtro.slice(1);
+            : resumo[filtro] || filtro.replace('ano_', '');
           document.getElementById('abrirCalendarioAgenda')?.setAttribute('aria-pressed', String(filtro === 'dia'));
           document.getElementById('faHoje')?.setAttribute('aria-pressed', String(filtro === 'hoje'));
         }
 
-        const modoResumoEl = document.getElementById('agendaViewSummary');
-        if (modoResumoEl) {
-          modoResumoEl.textContent = AppState.modoVisualizacao === 'planilha' ? 'Planilha' : 'Cards';
-          modoResumoEl.style.display = isGestorAgenda() ? '' : 'none';
-        }
       },
 
        renderizarEventos(eventos) {
@@ -3037,6 +3030,10 @@ calcularDiasIntervalo(dataInicio, dataFim) {
 
     const container = document.getElementById('eventosContainer');
 
+    if (AppState.consultaHistorica?.mensagem) {
+      container.replaceChildren();
+      return;
+    }
     if (!eventos || eventos.length === 0) {
       container.innerHTML = `
         <div class="empty-state">
@@ -3045,12 +3042,6 @@ calcularDiasIntervalo(dataInicio, dataFim) {
           <div class="empty-text">Tente ajustar os filtros ou adicionar novos eventos.</div>
         </div>
       `;
-      return;
-    }
-
-    if (AppState.modoVisualizacao === 'planilha' && isGestorAgenda()) {
-      this.renderizarEventosPlanilha(eventos);
-      document.getElementById('eventoCount').textContent = `${eventos.length} registro${eventos.length !== 1 ? 's' : ''}`;
       return;
     }
 
@@ -3185,8 +3176,7 @@ calcularDiasIntervalo(dataInicio, dataFim) {
         `;
       },
 
-      renderizarEventosPlanilha(eventos) {
-        const container = document.getElementById('eventosContainer');
+      renderizarEventosPlanilha(eventos, container) {
         const grupos = {};
 
         eventos.forEach(evento => {
@@ -3260,12 +3250,12 @@ calcularDiasIntervalo(dataInicio, dataFim) {
 
 criarCardEvento(evento) {
   const classificacao = Utils.classificarEvento(evento.data);
-  const podeVerValor = AppState.usuario && ehPerfilGestorAgenda_(AppState.usuario.perfil);
+  const podeVerValor = !evento.consultaHistorica && AppState.usuario && ehPerfilGestorAgenda_(AppState.usuario.perfil);
   const podeVerObservacaoInterna = AppState.usuario && ehPerfilGestorAgenda_(AppState.usuario.perfil);
   const podeEditar = AppState.usuario && ehPerfilGestorAgenda_(AppState.usuario.perfil);
   const statusGeral = String(evento.statusGeral || 'ATIVO').trim().toUpperCase();
   const ehCancelado = statusGeral === 'CANCELADO';
-  const podeEditarRegistro = !!podeEditar && !ehCancelado && !evento.compromissoPessoalOcupado;
+  const podeEditarRegistro = !!podeEditar && !ehCancelado && !evento.compromissoPessoalOcupado && !evento.consultaHistorica;
 
   let classeExtra = '';
   let iconeLucide = 'music-2';
@@ -3784,12 +3774,12 @@ renderizarEventosDentro(evento) {
           }
 
           // Locais únicos
-          const locais = [...new Set(AppState.eventos.map(e => e.local))].filter(Boolean).sort();
+          const locais = [...new Set(AppState.eventos.map(e => e.local))].filter(l => String(l || '').trim()).sort();
           const selectLocal = document.getElementById('filterLocal');
           if (selectLocal) {
             // Limpa opções existentes (exceto a primeira)
-            while (selectLocal.options.length > 1) {
-              selectLocal.remove(1);
+            while (selectLocal.options.length > 2) {
+              selectLocal.remove(2);
             }
             // Adiciona novas opções
             locais.forEach(local => {
@@ -3861,12 +3851,6 @@ renderizarEventosDentro(evento) {
     if (ehPerfilGestorAgenda_(perfil)) {
       Utils.log('Gestor: mostrando todos os eventos');
 
-      // Mostra filtro de tipo de registro
-      const filterGroup = document.getElementById('filterTipoRegistroGroup');
-      if (filterGroup) {
-        filterGroup.style.display = 'flex';
-      }
-
       return eventos;
     }
 
@@ -3888,7 +3872,7 @@ renderizarEventosDentro(evento) {
     Utils.log('Músico: filtrando apenas tipo Evento');
     return eventos.filter(e => e.tipo === 'Evento');
   },
-      aplicarFiltroRapido(tipo) {
+      aplicarFiltroRapido(tipo, {fechar = true} = {}) {
         Utils.log('Aplicando filtro rápido:', tipo);
 
         if (isMusico() && tipo === 'todos') {
@@ -3899,84 +3883,32 @@ renderizarEventosDentro(evento) {
         }
 
         AppState.filtroAtivo = tipo;
-        if (tipo !== 'dia') AppState.diaSelecionado = '';
+        if (fechar) clearTimeout(AgendaController.searchTimeout);
+        if (tipo !== 'dia') {
+          AppState.diaSelecionado = '';
+          AppState.consultaHistorica = null;
+        }
+        if (fechar && tipo !== 'personalizado') FiltroManager.fecharFiltrosAvancados();
         AppState.todosLimiteAtual = 0;
 
         const hoje = new Date();
         hoje.setHours(0, 0, 0, 0);
 
-        let eventosFiltrados = [...AppState.eventos];
-
+        const historico = AppState.consultaHistorica;
+        let eventosFiltrados = historico?.dia === AppState.diaSelecionado
+          ? historico.eventos : AppState.eventos;
         eventosFiltrados = eventosFiltrados.filter(e =>
           String(e.statusGeral || 'ATIVO').trim().toUpperCase() !== 'CANCELADO'
         );
 
-        switch (tipo) {
-          case 'todos':
-            // "Todos" mantém o conjunto completo. O frontend exibe os registros
-            // em lotes, começando pelos mais recentes, sem descartar resultados.
-            break;
-
-          case 'dia':
-            eventosFiltrados = eventosFiltrados.filter(e =>
-              AgendaCalendario.incluiDia(e, AppState.diaSelecionado, data => Utils.parseData(data)));
-            break;
-          case 'hoje':
-            eventosFiltrados = eventosFiltrados.filter(e => {
-              const data = Utils.parseData(e.data);
-              if (!data) return false;
-              data.setHours(0, 0, 0, 0);
-              return data.getTime() === hoje.getTime();
-            });
-            break;
-
-          case 'proximos7':
-            const proximos7 = new Date(hoje);
-            proximos7.setDate(hoje.getDate() + 7);
-            eventosFiltrados = eventosFiltrados.filter(e => {
-              const data = Utils.parseData(e.data);
-              if (!data) return false;
-              data.setHours(0, 0, 0, 0);
-              return data >= hoje && data <= proximos7;
-            });
-            break;
-
-          case 'mesAtual':
-            const mesAtual = hoje.getMonth();
-            const anoAtual = hoje.getFullYear();
-            eventosFiltrados = eventosFiltrados.filter(e => {
-              const data = Utils.parseData(e.data);
-              if (!data) return false;
-              return data.getMonth() === mesAtual && data.getFullYear() === anoAtual;
-            });
-            break;
-
-          case 'proximos':
-            eventosFiltrados = eventosFiltrados.filter(e => {
-              const data = Utils.parseData(e.data);
-              if (!data) return false;
-              data.setHours(0, 0, 0, 0);
-              return data >= hoje;
-            });
-            break;
-
-          case 'novidades':
-            eventosFiltrados = eventosFiltrados.filter(e => {
-              const id = String((e && e.id) || '').trim();
-              return !!(id && AppState.novidades && AppState.novidades.ids && AppState.novidades.ids[id]);
-            });
-            break;
-
-          default:
-            if (typeof tipo === 'string' && /^ano_\d{4}$/.test(tipo)) {
-              const anoAlvo = Number(tipo.replace('ano_', ''));
-              eventosFiltrados = eventosFiltrados.filter(e => {
-                const data = Utils.parseData(e.data);
-                if (!data) return false;
-                return data.getFullYear() === anoAlvo;
-              });
-            }
-            break;
+        const periodo = AgendaFiltros.periodo(tipo, hoje);
+        if (periodo) {
+          eventosFiltrados = eventosFiltrados.filter(e => AgendaFiltros.intervalo(e, ...periodo, Utils.parseData));
+        } else if (tipo === 'dia') {
+          eventosFiltrados = eventosFiltrados.filter(e =>
+            AgendaCalendario.incluiDia(e, AppState.diaSelecionado, Utils.parseData));
+        } else if (tipo === 'novidades') {
+          eventosFiltrados = eventosFiltrados.filter(e => AppState.novidades?.ids?.[String(e.id || '').trim()]);
         }
 
         if (isMusico()) {
@@ -3993,10 +3925,7 @@ renderizarEventosDentro(evento) {
         }
         if (isProducao()) {
           eventosFiltrados = eventosFiltrados.filter(e => {
-            const data = Utils.parseData(e.data);
-            if (!data) return false;
-            data.setHours(0, 0, 0, 0);
-            return data >= hoje;
+            return AgendaFiltros.intervalo(e, hoje, null, Utils.parseData);
           });
         }
 
@@ -4009,8 +3938,9 @@ renderizarEventosDentro(evento) {
         UI.atualizarHeader();
       },
 
-      aplicarFiltrosAvancados() {
+      aplicarFiltrosAvancados({fechar = true} = {}) {
         Utils.log('Aplicando filtros avançados...');
+        clearTimeout(AgendaController.searchTimeout);
 
         try {
           const dataInicio = document.getElementById('filterDataInicio')?.value || '';
@@ -4020,7 +3950,7 @@ renderizarEventosDentro(evento) {
           const status = document.getElementById('filterStatus')?.value || '';
           const statusGeral = document.getElementById('filterStatusGeral')?.value || '';
           const local = document.getElementById('filterLocal')?.value || '';
-          const busca = (document.getElementById('filterBusca')?.value || '').toLowerCase();
+          const busca = AgendaFiltros.normalizar(document.getElementById('filterBusca')?.value);
 
           let eventosFiltrados = [...AppState.eventos];
           if (statusGeral === 'CANCELADO') {
@@ -4033,22 +3963,10 @@ renderizarEventosDentro(evento) {
             );
           }
 
-          // Filtro de data início
-          if (dataInicio) {
-            const dataInicioObj = new Date(dataInicio + 'T00:00:00');
-            eventosFiltrados = eventosFiltrados.filter(e => {
-              const data = Utils.parseData(e.data);
-              return data >= dataInicioObj;
-            });
-          }
-
-          // Filtro de data fim
-          if (dataFim) {
-            const dataFimObj = new Date(dataFim + 'T23:59:59');
-            eventosFiltrados = eventosFiltrados.filter(e => {
-              const data = Utils.parseData(e.data);
-              return data <= dataFimObj;
-            });
+          if (dataInicio || dataFim) {
+            const inicio = dataInicio ? new Date(dataInicio + 'T00:00:00') : null;
+            const fim = dataFim ? new Date(dataFim + 'T23:59:59') : null;
+            eventosFiltrados = eventosFiltrados.filter(e => AgendaFiltros.intervalo(e, inicio, fim, Utils.parseData));
           }
 
           // Filtro de tipo
@@ -4068,43 +3986,35 @@ renderizarEventosDentro(evento) {
 
           // Filtro de local
           if (local) {
-            eventosFiltrados = eventosFiltrados.filter(e => e.local === local);
+            eventosFiltrados = eventosFiltrados.filter(e => local === '__SEM_LOCAL__'
+              ? !String(e.local || '').trim() : e.local === local);
           }
 
-          // Busca textual
-          if (busca) {
-            eventosFiltrados = eventosFiltrados.filter(e => {
-              const texto = `${e.nomeEvento || ''} ${e.tipoEvento} ${e.contratante} ${e.local} ${e.projeto}`.toLowerCase();
-              return texto.includes(busca);
-            });
-          }
+          if (busca) eventosFiltrados = eventosFiltrados.filter(e => AgendaFiltros.pesquisar(e, busca));
 
           Utils.log('Eventos filtrados (avançado):', eventosFiltrados.length);
 
           const eventosOrdenados = this.ordenarEventosAgenda(eventosFiltrados);
+          AppState.consultaHistorica = null;
           AppState.filtroAtivo = 'personalizado';
+          document.querySelectorAll('.filter-btn.active').forEach(el => el.classList.remove('active'));
           AppState.diaSelecionado = '';
           AppState.eventosFiltrados = eventosOrdenados;
           UI.renderizarEventos(eventosOrdenados);
+          if (fechar) FiltroManager.fecharFiltrosAvancados();
           UI.atualizarAvisoRecorteHistorico_('personalizado');
           UI.atualizarHeader();
 
-          // Fecha filtros avançados
-          const filtersAdvanced = document.getElementById('filtersAdvanced');
-          if (filtersAdvanced) {
-            filtersAdvanced.classList.remove('show');
-          }
-          const toggleIcon = document.getElementById('toggleIcon');
-          if (toggleIcon) {
-            toggleIcon.textContent = '▼';
-          }
-          const toggleText = document.getElementById('toggleText');
-          if (toggleText) {
-            toggleText.textContent = 'Filtros Avançados';
-          }
         } catch (e) {
           Utils.error('Erro ao aplicar filtros avançados:', e);
         }
+      },
+
+      fecharFiltrosAvancados() {
+        document.getElementById('filtersAdvanced').classList.remove('show');
+        document.getElementById('toggleIcon').textContent = '▼';
+        document.getElementById('toggleText').textContent = 'Filtros Avançados';
+        document.getElementById('btnToggleFilters')?.setAttribute('aria-expanded', 'false');
       },
 
       limparFiltros() {
@@ -4129,6 +4039,7 @@ renderizarEventosDentro(evento) {
         });
 
         FiltroManager.aplicarFiltroRapido('todos');
+        AgendaController.ativarBotaoFiltro('todos');
       }
     };
 
@@ -4185,6 +4096,7 @@ renderizarEventosDentro(evento) {
           AgendaController.ativarBotaoFiltro(filtroPadrao);
           restaurarNavegacaoAgenda_();
           document.getElementById('abrirCalendarioAgenda').disabled = false;
+          document.getElementById('agendaCalendarioTopo').disabled = false;
           document.querySelectorAll('[data-atualizar-agenda]').forEach(botao => { botao.disabled = false; });
 
           Utils.log('✅ Agenda Visual inicializada com sucesso!');
@@ -4271,7 +4183,6 @@ renderizarEventosDentro(evento) {
       atualizarVisibilidadeBotaoNovidades_() {
         const btn = document.getElementById('btnFiltroNovidades');
         if (!btn) return;
-        btn.style.display = isProprietarioAgenda() ? '' : 'none';
         this.atualizarBotaoNovidades_();
       },
 
@@ -4279,7 +4190,8 @@ renderizarEventosDentro(evento) {
         const btn = document.getElementById('btnFiltroNovidades');
         if (!btn) return;
         const total = Number(AppState.novidades?.total || 0);
-        btn.textContent = total > 0 ? `Novidades (${total})` : 'Novidades';
+        btn.style.display = isProprietarioAgenda() && total > 0 ? '' : 'none';
+        btn.textContent = `Novidades (${total})`;
       },
 
       calcularNovidadesEntreSnapshots_(antes, depois) {
@@ -4360,20 +4272,15 @@ renderizarEventosDentro(evento) {
       },
 
       aplicarRestricoesPerfil() {
-        const viewToolbar = document.getElementById('viewToolbar');
-        const btnMobileMore = document.getElementById('mobileMoreOptions');
         const filterStatusGeralGroup = document.getElementById('filterStatusGeralGroup');
+        document.getElementById('filterTipoRegistroGroup').style.display = isGestorAgenda() ? 'flex' : 'none';
         this.atualizarVisibilidadeBotaoNovidades_();
         if (isGestorAgenda()) {
           if (filterStatusGeralGroup) filterStatusGeralGroup.style.display = 'flex';
-          if (viewToolbar) viewToolbar.classList.add('show');
-          UI.atualizarEstadoControlesMobile_();
           return;
         }
         if (filterStatusGeralGroup) filterStatusGeralGroup.style.display = 'none';
 
-        AppState.modoVisualizacao = 'cards';
-        if (viewToolbar) viewToolbar.classList.remove('show');
         if (!isPerfilRestritoAgenda()) return;
 
         const botaoTodos = document.querySelector('[data-filter="todos"]');
@@ -4385,26 +4292,47 @@ renderizarEventosDentro(evento) {
         const filtrosAdvanced = document.getElementById('filtersAdvanced');
         if (filtrosAdvanced) filtrosAdvanced.style.display = 'none';
 
-        if (btnMobileMore) btnMobileMore.style.display = 'none';
-
         const btnToggleFilters = document.getElementById('btnToggleFilters');
         if (btnToggleFilters) btnToggleFilters.hidden = true;
       },
 
-      alternarModoVisualizacao(modo) {
-        if (!isGestorAgenda()) return;
-        AppState.modoVisualizacao = modo === 'planilha' ? 'planilha' : 'cards';
-
-        const btnCards = document.getElementById('btnModoCards');
-        const btnPlanilha = document.getElementById('btnModoPlanilha');
-        if (btnCards) btnCards.classList.toggle('active', AppState.modoVisualizacao === 'cards');
-        if (btnPlanilha) btnPlanilha.classList.toggle('active', AppState.modoVisualizacao === 'planilha');
-
-        UI.renderizarEventos(AppState.eventosFiltrados || []);
-        UI.atualizarHeader();
+      async selecionarDia(dia) {
+        AppState.diaSelecionado = dia;
+        AppState.consultaHistorica = null;
+        this.ativarBotaoFiltro('dia');
+        const inicio = AgendaFiltros.inicioHistorico(AppState.config);
+        if (isGestorAgenda() && Utils.parseData(dia) < inicio) {
+          if (AppState.offlineAtivo || !navigator.onLine) {
+            AppState.consultaHistorica = {dia, eventos:[], mensagem:'Conecte-se para consultar esta data.'};
+            FiltroManager.aplicarFiltroRapido('dia');
+            return;
+          }
+          const consulta = {dia, eventos:[], mensagem:'Consultando a data…'};
+          AppState.consultaHistorica = consulta;
+          FiltroManager.aplicarFiltroRapido('dia');
+          try {
+            const eventos = await AgendaFiltros.consultarDia(dia, Auth.apiCall);
+            if (AppState.consultaHistorica !== consulta) return;
+            consulta.eventos = eventos.map(e => ({
+              ...e, nomeEvento:escaparHtmlAuditoriaAgenda_(e.nomeEvento),
+              nomeEventoProprio:escaparHtmlAuditoriaAgenda_(e.nomeEventoProprio),
+              contratante:escaparHtmlAuditoriaAgenda_(e.contratante),
+              local:escaparHtmlAuditoriaAgenda_(e.local),
+              observacoes:escaparHtmlAuditoriaAgenda_(e.observacoes),
+              tipoEvento:escaparHtmlAuditoriaAgenda_(e.tipoEvento)
+            }));
+            consulta.mensagem = '';
+          } catch (e) {
+            if (AppState.consultaHistorica !== consulta) return;
+            consulta.mensagem = 'Não foi possível consultar esta data. Tente novamente.';
+          }
+        }
+        FiltroManager.aplicarFiltroRapido('dia');
+        document.querySelector('.filters-container').scrollIntoView({block:'start'});
       },
 
       exportarCsvAtual() {
+        if (AppState.consultaHistorica) return;
         try {
           const eventos = AppState.eventosFiltrados || [];
           if (!eventos.length) {
@@ -4474,13 +4402,9 @@ renderizarEventosDentro(evento) {
       },
 
       exportarPdfAtual() {
-        if (!isGestorAgenda()) return;
-        const modoAnterior = AppState.modoVisualizacao;
-        if (modoAnterior !== 'planilha') {
-          this.alternarModoVisualizacao('planilha');
-          setTimeout(() => window.print(), 120);
-          return;
-        }
+        if (!isGestorAgenda() || AppState.consultaHistorica || !AppState.eventosFiltrados.length) return;
+        const impressao = document.getElementById('agendaImpressao');
+        UI.renderizarEventosPlanilha(AppState.eventosFiltrados, impressao);
         window.print();
       },
 
@@ -4821,16 +4745,9 @@ renderizarEventosDentro(evento) {
       if (filtro === 'personalizado') {
         const advanced = document.getElementById('filtersAdvanced');
         const estavaAberto = !!(advanced && advanced.classList.contains('show'));
-        FiltroManager.aplicarFiltrosAvancados();
-        if (estavaAberto && advanced) {
-          advanced.classList.add('show');
-          const icon = document.getElementById('toggleIcon');
-          const text = document.getElementById('toggleText');
-          if (icon) icon.textContent = '▲';
-          if (text) text.textContent = 'Ocultar Filtros';
-        }
+        FiltroManager.aplicarFiltrosAvancados({fechar:!estavaAberto});
       } else {
-        FiltroManager.aplicarFiltroRapido(filtro);
+        FiltroManager.aplicarFiltroRapido(filtro, {fechar:false});
       }
       if (abertoAntes) {
         const aberto = Array.from(document.querySelectorAll('.evento-card')).find(el => el.dataset.eventoId === abertoAntes);
@@ -5036,22 +4953,9 @@ renderizarEventosDentro(evento) {
             return;
           }
 
-          const btnModoCards = document.getElementById('btnModoCards');
-          const btnModoPlanilha = document.getElementById('btnModoPlanilha');
+          window.addEventListener('afterprint', () => document.getElementById('agendaImpressao').replaceChildren());
           const btnExportarCsv = document.getElementById('btnExportarCsv');
           const btnExportarPdf = document.getElementById('btnExportarPdf');
-
-          if (btnModoCards) {
-            btnModoCards.addEventListener('click', () => {
-              AgendaController.alternarModoVisualizacao('cards');
-            });
-          }
-
-          if (btnModoPlanilha) {
-            btnModoPlanilha.addEventListener('click', () => {
-              AgendaController.alternarModoVisualizacao('planilha');
-            });
-          }
 
           if (btnExportarCsv) {
             btnExportarCsv.addEventListener('click', () => {
@@ -5089,36 +4993,22 @@ renderizarEventosDentro(evento) {
               const icon = document.getElementById('toggleIcon');
               const text = document.getElementById('toggleText');
 
-              if (advanced && icon && text) {
-                if (advanced.classList.contains('show')) {
-                  advanced.classList.remove('show');
-                  icon.textContent = '▼';
-                  text.textContent = 'Filtros Avançados';
-                } else {
-                  if (!AppState.filtrosAvancadosPopulados) {
-                    UI.popularFiltrosAvancados();
-                    AppState.filtrosAvancadosPopulados = true;
-                  }
-                  advanced.classList.add('show');
-                  icon.textContent = '▲';
-                  text.textContent = 'Ocultar Filtros';
-                }
+              if (advanced.classList.contains('show')) {
+                FiltroManager.fecharFiltrosAvancados();
+                return;
               }
+              if (!AppState.filtrosAvancadosPopulados) {
+                UI.popularFiltrosAvancados();
+                AppState.filtrosAvancadosPopulados = true;
+              }
+              advanced.classList.add('show');
+              icon.textContent = '▲';
+              text.textContent = 'Ocultar Filtros';
+              document.getElementById('btnToggleFilters')?.setAttribute('aria-expanded', 'true');
             });
           }
 
-          // Toggle opções extras no mobile
-          const btnMobileMore = document.getElementById('mobileMoreOptions');
-          if (btnMobileMore) {
-            btnMobileMore.addEventListener('click', () => {
-              UI.alternarControlesMobile_();
-            });
-          }
-
-          window.addEventListener('resize', () => {
-            UI.atualizarEstadoControlesMobile_();
-          });
-
+          document.getElementById('fecharFiltros').onclick = () => FiltroManager.fecharFiltrosAvancados();
           // Botão aplicar filtros
           const btnAplicar = document.getElementById('btnAplicarFiltros');
           if (btnAplicar) {
@@ -5143,26 +5033,23 @@ renderizarEventosDentro(evento) {
             perfil: () => normalizarPerfilAgenda_(AppState.usuario.perfil),
             parse: data => Utils.parseData(data),
             diaAtual: () => AppState.diaSelecionado,
-            escolher: dia => {
-              AppState.diaSelecionado = dia;
-              FiltroManager.aplicarFiltroRapido('dia');
-              AgendaController.ativarBotaoFiltro('dia');
-              document.getElementById('eventosContainer').scrollIntoView({block:'start'});
-            }
+            escolher: dia => AgendaController.selecionarDia(dia)
           });
+          document.getElementById('agendaCalendarioTopo').onclick = () =>
+            document.getElementById('abrirCalendarioAgenda').click();
+          document.getElementById('consultarDataAntiga').onclick = () =>
+            document.getElementById('abrirCalendarioAgenda').click();
 
           // Botão toggle filtros no footer
           const btnToggleFilters = document.getElementById('btnToggleFilters');
           if (btnToggleFilters) {
+            btnToggleFilters.setAttribute('aria-controls', 'filtersAdvanced');
+            btnToggleFilters.setAttribute('aria-expanded', 'false');
             btnToggleFilters.addEventListener('click', () => {
-              if (isMobileAgenda_() && !AppState.mobileSecondaryOpen && isGestorAgenda()) {
-                AppState.mobileSecondaryOpen = true;
-                UI.atualizarEstadoControlesMobile_();
-              }
               const toggleBtn = document.getElementById('toggleAdvanced');
-              if (toggleBtn) {
+              if (toggleBtn && !document.getElementById('filtersAdvanced').classList.contains('show')) {
                 toggleBtn.click();
-                document.querySelector('.filters-container')?.scrollIntoView({block:'start'});
+                document.querySelector('.filtros-campos').scrollTop = 0;
               }
             });
           }
@@ -5170,15 +5057,12 @@ renderizarEventosDentro(evento) {
           // Busca em tempo real
           const inputBusca = document.getElementById('filterBusca');
           if (inputBusca) {
-            inputBusca.addEventListener('input', (e) => {
+            inputBusca.addEventListener('input', () => {
               // Debounce
               clearTimeout(AgendaController.searchTimeout);
               AgendaController.searchTimeout = setTimeout(() => {
-                if (e.target.value.length >= 3 || e.target.value.length === 0) {
-                  Utils.log('Busca:', e.target.value);
-                  FiltroManager.aplicarFiltrosAvancados();
-                }
-              }, 500);
+                FiltroManager.aplicarFiltrosAvancados({fechar:false});
+              }, 300);
             });
           }
 
@@ -5291,7 +5175,7 @@ renderizarEventosDentro(evento) {
     let retornoAgenda_ = null;
     document.addEventListener('DOMContentLoaded', () => {
       FaNav.contexto(() => ({
-        filtro:AppState.filtroAtivo, dia:AppState.diaSelecionado, modo:AppState.modoVisualizacao,
+        filtro:AppState.filtroAtivo, dia:AppState.diaSelecionado,
         aberto:document.querySelector('.evento-card.open')?.dataset.eventoId,
         posicao:window.scrollY, limite:AppState.todosLimiteAtual,
         campos:AppState.filtroAtivo === 'personalizado'
@@ -5304,8 +5188,14 @@ renderizarEventosDentro(evento) {
       const volta = retornoAgenda_;
       retornoAgenda_ = null;
       if (!volta) return;
-      if (volta.modo === 'planilha' && isGestorAgenda()) AgendaController.alternarModoVisualizacao('planilha');
+      if (volta.filtro === 'dia' && volta.dia && isGestorAgenda() &&
+          Utils.parseData(volta.dia) < AgendaFiltros.inicioHistorico(AppState.config)) {
+        AgendaController.selecionarDia(volta.dia);
+        return;
+      }
       if (volta.filtro === 'personalizado' && isGestorAgenda()) {
+        UI.popularFiltrosAvancados();
+        AppState.filtrosAvancadosPopulados = true;
         for (const [id, valor] of volta.campos) {
           const campo = document.getElementById(id);
           if (campo && campo.closest('#filtersAdvanced')) campo.value = valor;
