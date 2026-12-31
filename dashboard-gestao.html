@@ -553,6 +553,8 @@
   <script src="dashboard-comercial.js?v=8" defer></script>
   <link rel="stylesheet" href="dashboard-comercial.css?v=6">
   <script src="saidas-mensais.js?v=1" defer></script>
+  <link rel="stylesheet" href="navegacao-fa.css?v=1">
+  <script src="navegacao-fa.js?v=1" defer></script>
 </head>
 <body>
   <div class="header">
@@ -939,12 +941,7 @@
     </div>
   </div>
 
-  <nav class="bottom-nav">
-    <button class="bnav" onclick="location.href='index.html?menu=1'"><i data-lucide="layout-grid"></i><span>Início</span></button>
-    <button class="bnav active"><i data-lucide="layout-dashboard"></i><span>Dashboard</span></button>
-    <button class="bnav hidden" id="navHistoricoFinanceiro" onclick="location.href='./historico-financeiro.html'"><i data-lucide="history"></i><span>Histórico</span></button>
-    <button class="bnav" onclick="location.href='central-financeira.html?mode=fiscalizacao'"><i data-lucide="shield-check"></i><span>Fiscalizar</span></button>
-  </nav>
+  <nav class="fa-nav" aria-label="Atalhos do módulo"></nav>
 
   <script>
     let dashboardData = null;

@@ -1484,6 +1484,8 @@
 <script src="despesas-banda.js?v=5" defer></script>
   <link rel="stylesheet" href="central-fiscalizacao.css?v=10">
   <link rel="stylesheet" href="central-resumo.css?v=2">
+  <link rel="stylesheet" href="navegacao-fa.css?v=1">
+  <script src="navegacao-fa.js?v=1" defer></script>
 </head>
 <body>
   <dialog id="acoesFiscal" aria-labelledby="tituloAcoesFiscal"></dialog>
@@ -1815,6 +1817,8 @@ function atualizarBadgeFiscalizacao_(lista) {
     badge.style.display = 'none';
   }
 
+  const navBadge = document.getElementById('faFiscalBadge');
+  if (navBadge) navBadge.textContent = criticos ? String(criticos) : '';
   if (aux) {
     aux.textContent = criticos === 1 ? '1 evento com alerta ou divergência' :
       criticos > 1 ? `${criticos} eventos com alertas ou divergências` : '';
@@ -2089,6 +2093,7 @@ function possuiDadosNaoProcessadosNoModoAtual_() {
 function ativarModoCentral_(novoModo) {
   Object.keys(comprovantesSelecionados_).forEach(id => removerComprovanteSelecionado_(id));
   mode = novoModo;
+  document.getElementById('faFiscalizacao')?.setAttribute('aria-pressed', String(novoModo === 'fiscalizacao'));
   document.querySelector('.main')?.classList.remove('fiscal-em-tabela');
   buttons.forEach(x=>x.classList.remove('active'));
   const btn = document.querySelector(`.intent button[data-mode="${novoModo}"]`);
@@ -2249,9 +2254,19 @@ async function obterEventosFinanceiros_(opts) {
   return eventos;
 }
 
+let contextoCentral_ = null;
+document.addEventListener('DOMContentLoaded', () => {
+  FaNav.contexto(() => ({mode, id:eventoSelecionado || document.getElementById('filtroFiscalBusca')?.value || ''}),
+    dados => { contextoCentral_ = dados; });
+});
+
 async function aplicarRotaInicialFinanceira_() {
   try {
     const qs = new URLSearchParams(window.location.search || '');
+    if (contextoCentral_) {
+      qs.set('mode', contextoCentral_.mode);
+      qs.set('idEvento', contextoCentral_.id || '');
+    }
     const modoRaw = String(qs.get('mode') || '').trim().toLowerCase();
     const acaoRaw = String(qs.get('acao') || '').trim().toLowerCase();
     const idEvento = String(qs.get('idEvento') || '').trim();
@@ -6307,28 +6322,7 @@ async function executarFechamentoV2(){
 </div>
 
   <!-- Bottom Navigation — Padrão Global -->
-  <nav class="bottom-nav">
-    <button class="bnav-item" onclick="window.location.href='index.html?menu=1'">
-      <i data-lucide="layout-grid"></i>
-      <span>Início</span>
-    </button>
-    <button class="bnav-item" onclick="window.location.href='agenda.html'">
-      <i data-lucide="calendar-days"></i>
-      <span>Agenda</span>
-    </button>
-    <button class="bnav-item" onclick="window.location.href='cadastro-evento.html'">
-      <i data-lucide="plus-circle"></i>
-      <span>Novo</span>
-    </button>
-    <button class="bnav-item" onclick="window.location.href='editar-evento.html'">
-      <i data-lucide="pencil-line"></i>
-      <span>Editar</span>
-    </button>
-    <button class="bnav-item active">
-      <i data-lucide="dollar-sign"></i>
-      <span>Financeiro</span>
-    </button>
-  </nav>
+  <nav class="fa-nav" aria-label="Atalhos do módulo"></nav>
 
   <script>
   // Inicializa Lucide icons e header do usuário

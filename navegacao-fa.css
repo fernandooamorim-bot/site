@@ -1,0 +1,182 @@
+/* A barra ocupa a área segura do aparelho e reserva espaço no fim da página. */
+:root { --fa-nav-altura: calc(72px + env(safe-area-inset-bottom, 0px)); }
+.fa-nav, .fa-menu-desktop, .fa-atualizar-topo { display:none; }
+.fa-nav [hidden], .fa-profile-menu [hidden] { display:none !important; }
+.fa-nav, .fa-nav *, .fa-menu-desktop, .fa-atualizar-topo, #agendaCalendario, #agendaCalendario * {
+  box-sizing:border-box;
+}
+.fa-menu-desktop {
+  align-items:center;
+  color:#fff;
+  min-height:44px;
+  padding:0 14px;
+  text-decoration:none;
+  border-radius:10px;
+  font:600 14px Inter,system-ui,sans-serif;
+}
+.fa-menu-desktop:hover { background:#ffffff14; }
+.fa-atualizar-topo, #abrirCalendarioAgenda {
+  align-items:center;
+  justify-content:center;
+  gap:7px;
+  min-width:44px;
+  min-height:44px;
+  padding:0 10px;
+  color:inherit;
+  background:transparent;
+  border:1px solid #8295aa55;
+  border-radius:11px;
+  font:600 13px Inter,system-ui,sans-serif;
+  cursor:pointer;
+}
+#abrirCalendarioAgenda { display:inline-flex; color:#f5cf86; }
+#abrirCalendarioAgenda svg, .fa-atualizar-topo svg { width:21px; height:21px; }
+.fa-atualizar-topo:hover { background:#eaf1fb; }
+.fa-atualizar-topo[aria-busy=true] svg, .fa-nav [aria-busy=true] svg { animation:fa-girar 1s linear infinite; }
+@keyframes fa-girar { to { transform:rotate(360deg); } }
+.fa-nav-item:focus-visible, .fa-menu-desktop:focus-visible, #abrirCalendarioAgenda:focus-visible {
+  outline:2px solid #f4c56e;
+  outline-offset:-2px;
+}
+body[data-fa-pagina] :is(.global-header-brand,.header .brand,.topbar .brand,.header-left[role=link],header a[role=link],.mobile-brand) {
+  min-height:44px;
+  cursor:pointer;
+}
+body[data-fa-pagina] :is(.global-header-back,.back,.header-back) { min-width:44px; min-height:44px; }
+body[data-fa-pagina] :is(.global-header-brand,.header .brand,.topbar .brand,.header-left[role=link]) { min-width:0; }
+body[data-fa-pagina] .fa-system-header .header-title, body[data-fa-pagina] .fa-system-header .global-header-title {
+  min-width:0;
+}
+body[data-fa-pagina] .fa-system-header .header-title span, body[data-fa-pagina] .fa-system-header .global-header-title span {
+  white-space:nowrap;
+  overflow:hidden;
+  text-overflow:ellipsis;
+}
+body[data-fa-pagina="historico-financeiro"] header nav { gap:10px; }
+body[data-fa-pagina="historico-financeiro"] header nav a:first-child { min-width:44px; }
+body[data-fa-pagina="historico-financeiro"] header nav a:last-child { margin-left:auto; }
+body[data-fa-pagina="dashboard-v2"] .mobile-nav {
+  grid-template-columns:repeat(5,minmax(0,1fr));
+  inset:auto 0 0;
+  padding:6px 4px calc(6px + env(safe-area-inset-bottom,0px));
+  height:var(--fa-nav-altura);
+  border-radius:0;
+  background:#0f1a2e;
+  color:#f0f4fb;
+}
+body[data-fa-pagina="dashboard-v2"] .mobile-nav a { gap:4px; min-height:52px; }
+body[data-fa-pagina="dashboard-v2"] .mobile-nav a small { font-size:12px; font-weight:600; }
+body[data-fa-pagina="dashboard-v2"] .mobile-nav a span { font-size:20px; line-height:22px; }
+body[data-fa-pagina="dashboard-v2"] .mobile-nav a svg { width:22px; height:22px; }
+body[data-fa-pagina="dashboard-v2"] .mobile-nav a.active { color:#f6cf80; background:#f6cf8026; }
+@media (min-width:768px) {
+  .fa-menu-desktop, .fa-atualizar-topo { display:inline-flex; }
+  .fa-menu-desktop { margin-inline:8px auto; }
+  .fa-atualizar-topo { color:#1b3453; }
+  body[data-fa-pagina="dashboard-v2"] .fa-menu-desktop { display:none; }
+}
+@media (max-width:767px) {
+  body[data-fa-pagina]:has(.fa-nav) { padding-bottom:calc(var(--fa-nav-altura) + 20px) !important; }
+  .fa-nav, body[data-fa-pagina="index"] .bottom-nav {
+    display:flex;
+    position:fixed;
+    inset:auto 0 0;
+    height:var(--fa-nav-altura);
+    align-items:center;
+    gap:2px;
+    padding:6px max(5px,env(safe-area-inset-right)) calc(6px + env(safe-area-inset-bottom)) max(5px,env(safe-area-inset-left));
+    background:#0f1a2e;
+    color:#f4f7fd;
+    border-top:1px solid #314059;
+    box-shadow:0 -3px 12px #0f1a2e12;
+    z-index:90;
+    font:600 12px/1.2 Inter,system-ui,sans-serif;
+  }
+  .fa-nav .fa-nav-item, body[data-fa-pagina="index"] .bottom-nav .bnav-item {
+    display:flex;
+    flex:1 1 0;
+    flex-direction:column;
+    align-items:center;
+    justify-content:center;
+    gap:5px;
+    position:relative;
+    min-width:0;
+    min-height:52px;
+    height:100%;
+    padding:2px 0;
+    border:none;
+    border-radius:12px;
+    cursor:pointer;
+    background:transparent;
+    color:inherit;
+    font:inherit;
+    text-transform:none;
+    -webkit-tap-highlight-color:transparent;
+  }
+  .fa-nav .fa-nav-item[hidden] { display:none; }
+  .fa-nav .fa-nav-item svg, body[data-fa-pagina="index"] .bottom-nav .bnav-item svg {
+    width:22px;
+    height:22px;
+    flex-shrink:0;
+    color:inherit;
+  }
+  .fa-nav .fa-nav-item span, body[data-fa-pagina="index"] .bottom-nav .bnav-item span {
+    font:inherit;
+    color:inherit;
+    letter-spacing:0;
+    white-space:nowrap;
+  }
+  .fa-nav .fa-nav-item[aria-pressed=true], .fa-nav .fa-nav-item:active,
+  body[data-fa-pagina="index"] .bottom-nav .bnav-item:active {
+    background:#f6cf8026;
+    color:#f6cf80;
+  }
+  .fa-nav .fa-nav-item:disabled { opacity:.6; }
+  .fa-nav b:not(:empty) {
+    position:absolute;
+    top:2px;
+    left:calc(50% + 8px);
+    padding:2px 5px;
+    border-radius:12px;
+    background:#f6cf80;
+    color:#0f1a2e;
+    font-size:11px;
+  }
+  body[data-fa-pagina="central-financeira"] .intent > [data-mode="fiscalizacao"] { display:none; }
+  body[data-fa-pagina="historico-financeiro"] header nav > a:last-child { display:none; }
+  body[data-fa-pagina="historico-financeiro"] header nav::after { content:'Histórico Financeiro'; font-weight:700; }
+  body[data-fa-pagina="historico-financeiro"] header nav a:first-child { font-size:0; }
+  body[data-fa-pagina="historico-financeiro"] main h1 { position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%); }
+  body[data-fa-pagina="index"] .bottom-nav { z-index:90; }
+  body[data-fa-pagina="index"] .bottom-nav [hidden] { display:none; }
+  body[data-fa-pagina="index"] main { padding-bottom:calc(var(--fa-nav-altura) + 18px); }
+  body[data-fa-pagina] :is(#formEvento,#formEdicao) > .actions {
+    position:sticky;
+    bottom:var(--fa-nav-altura);
+    z-index:25;
+    background:#fff;
+    padding:10px 0;
+    border-top:1px solid #dce4ef;
+    box-shadow:0 -6px 14px #12253a0a;
+  }
+  body[data-fa-pagina] :is(#formEvento,#formEdicao) > .actions button { min-height:44px; }
+  body[data-fa-pagina] :is(#formEvento,#formEdicao) :is(input,select,textarea) { scroll-margin-bottom:calc(var(--fa-nav-altura) + 110px); }
+  body[data-fa-pagina="dashboard-v2"] .mobile-nav a small { font-size:clamp(11px,3vw,13px); }
+  body[data-fa-pagina="dashboard-v2"] .main-content { padding-bottom:calc(var(--fa-nav-altura) + 16px); }
+  body[data-fa-pagina="dashboard-v2"] .toast { bottom:calc(var(--fa-nav-altura) + 8px); }
+  body[data-fa-pagina="dashboard-v2"] .mobile-brand { font-size:14px; }
+  body[data-fa-pagina] .fa-system-header .global-header-title, body[data-fa-pagina] .fa-system-header .header-title { font-size:14px !important; }
+}
+@media (max-width:365px) {
+  .fa-nav, body[data-fa-pagina="index"] .bottom-nav { font-size:11px; }
+  body[data-fa-pagina] .fa-system-header .global-header-title > svg { display:none; }
+  body[data-fa-pagina="agenda"] .header-left { gap:6px; }
+}
+@media (max-height:490px) {
+  body[data-fa-pagina] :is(#formEvento,#formEdicao) > .actions { position:static; }
+}
+@media print { .fa-nav, .fa-menu-desktop, .fa-atualizar-topo, #abrirCalendarioAgenda { display:none !important; } }
+@media (prefers-reduced-motion:reduce) { .fa-nav [aria-busy=true] svg, .fa-atualizar-topo[aria-busy=true] svg { animation:none; } }
+
+#eventosContainer, .filters-container, #historyCard { scroll-margin-top:135px; }
+#abrirCalendarioAgenda[aria-pressed=true] { background:#f6cf8026; }

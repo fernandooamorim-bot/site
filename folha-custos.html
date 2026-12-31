@@ -229,6 +229,8 @@
   </style>
   <link rel="stylesheet" href="header-profile.css?v=20260728c"/>
   <script src="header-profile.js?v=20260728c" defer></script>
+  <link rel="stylesheet" href="navegacao-fa.css?v=1">
+  <script src="navegacao-fa.js?v=1" defer></script>
 </head>
 <body>
   <div class="global-header">
@@ -736,28 +738,7 @@
     </div>
   </div>
 
-  <nav class="bottom-nav">
-    <button class="bnav-item" onclick="window.location.href='index.html?menu=1'">
-      <i data-lucide="layout-grid"></i>
-      <span>Início</span>
-    </button>
-    <button class="bnav-item" onclick="window.location.href='agenda.html'">
-      <i data-lucide="calendar-days"></i>
-      <span>Agenda</span>
-    </button>
-    <button class="bnav-item" onclick="window.location.href='cadastro-evento.html'">
-      <i data-lucide="plus-circle"></i>
-      <span>Novo</span>
-    </button>
-    <button class="bnav-item active">
-      <i data-lucide="calculator"></i>
-      <span>Folha</span>
-    </button>
-    <button class="bnav-item" onclick="window.location.href='central-financeira.html'">
-      <i data-lucide="landmark"></i>
-      <span>Financeiro</span>
-    </button>
-  </nav>
+  <nav class="fa-nav" aria-label="Atalhos do módulo"></nav>
 
   <span id="user-email" style="display:none"></span>
   <!-- Scripts -->

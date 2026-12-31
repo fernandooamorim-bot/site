@@ -1,0 +1,77 @@
+#agendaCalendario {
+  width:min(400px,calc(100% - 24px));
+  max-height:calc(100dvh - 32px);
+  margin:auto;
+  padding:0;
+  border:0;
+  border-radius:20px;
+  background:white;
+  color:#1b3453;
+  box-shadow:0 16px 60px #08142540;
+  font:600 14px/1.4 Inter,system-ui,sans-serif;
+}
+#agendaCalendario::backdrop { background:#0b1935a6; }
+#agendaCalendario section { padding:16px; }
+#agendaCalendario .cal-linha { display:flex; align-items:center; justify-content:space-between; gap:8px; }
+#agendaCalendario h2 { font-size:17px; margin:0; }
+#agendaCalendario button {
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  appearance:none;
+  background:transparent;
+  color:inherit;
+  min-width:44px;
+  min-height:44px;
+  border:0;
+  border-radius:11px;
+  cursor:pointer;
+  font:inherit;
+}
+#agendaCalendario button:disabled { opacity:.3; cursor:default; }
+#agendaCalendario button:hover:not(:disabled) { background:#eef4fd; }
+#agendaCalendario button:focus-visible { outline:2px solid #3370b8; outline-offset:-2px; }
+#agendaCalendario svg { width:20px; height:20px; }
+#agendaMes { font-size:16px; text-transform:capitalize; }
+#agendaCalendario .cal-grade { display:grid; grid-template-columns:repeat(7,minmax(0,1fr)); gap:3px; }
+#agendaCalendario .cal-grade span { text-align:center; font-size:12px; color:#50637c; padding:10px 0; }
+#agendaDias button { min-width:0; position:relative; }
+#agendaDias button[aria-current=date] { box-shadow:inset 0 0 0 1.5px #1b3453; }
+#agendaDias .tem-registros::after, #agendaCalendario .cal-legenda::before {
+  content:'';
+  display:inline-block;
+  width:6px; height:6px;
+  border-radius:50%;
+  background:#b47c22;
+}
+#agendaDias .tem-registros::after { position:absolute; bottom:6px; }
+#agendaDias button.selecionado, #agendaCalendarioHoje { background:#1b3453; color:#fff; }
+#agendaDias button.selecionado:hover, #agendaCalendario #agendaCalendarioHoje:hover { background:#284d76; }
+#agendaDias .selecionado.tem-registros::after { background:#f4cf81; }
+#agendaCalendario .cal-legenda { font-size:12px; color:#52667f; }
+#agendaCalendario .cal-legenda::before { margin-right:6px; }
+#agendaCalendario .cal-rodape { margin-top:12px; border-top:1px solid #dce5ef; padding-top:10px; }
+#agendaCalendarioHoje { padding:0 16px; }
+#agendaPuxar {
+  position:fixed;
+  z-index:105;
+  top:calc(8px + env(safe-area-inset-top));
+  left:50%;
+  transform:translate(-50%,calc(40px * var(--progresso)));
+  padding:10px 16px;
+  background:#fff;
+  border-radius:20px;
+  color:#173757;
+  box-shadow:0 4px 22px #1a345933;
+  border-bottom:3px solid #d4a853;
+  white-space:nowrap;
+  font-size:13px;
+  pointer-events:none;
+}
+html.agenda-standalone { overscroll-behavior-y:contain; }
+@media (max-width:365px) {
+  #agendaCalendario { width:calc(100% - 4px); }
+  #agendaCalendario section { padding:4px; }
+  #agendaCalendario .cal-grade { gap:0; }
+}
+@media (prefers-reduced-motion:reduce) { #agendaPuxar { transform:translateX(-50%); } }

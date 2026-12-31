@@ -1184,6 +1184,8 @@
   <link rel="stylesheet" href="evento-financeiro.css?v=6">
   <script src="edicao-validacao.js?v=4"></script>
   <script src="evento-financeiro.js?v=3"></script>
+  <link rel="stylesheet" href="navegacao-fa.css?v=1">
+  <script src="navegacao-fa.js?v=1" defer></script>
 </head>
 <body>
   <!-- Global Header -->
@@ -1508,7 +1510,7 @@
         <div id="pendenciasEdicao" role="alert"></div>
         <div id="erroSalvamento" role="alert"></div>
         <div class="actions">
-          <button type="button" class="btn btn-secondary" onclick="window.location.href='index.html?menu=1'">
+          <button type="button" class="btn btn-secondary" onclick="FaNav.voltar()">
             Cancelar
           </button>
           <button type="submit" class="btn btn-primary">
@@ -3879,28 +3881,7 @@ if ((tipoRegistro === 'Evento' || tipoRegistro === 'Reunião' || tipoRegistro ==
     </div>
   </div>
   <!-- Bottom Navigation — Padrão Global -->
-  <nav class="bottom-nav">
-    <button class="bnav-item" onclick="window.location.href='index.html?menu=1'">
-      <i data-lucide="layout-grid"></i>
-      <span>Início</span>
-    </button>
-    <button class="bnav-item" onclick="window.location.href='agenda.html'">
-      <i data-lucide="calendar-days"></i>
-      <span>Agenda</span>
-    </button>
-    <button class="bnav-item active">
-      <i data-lucide="plus-circle"></i>
-      <span>Novo</span>
-    </button>
-    <button class="bnav-item" onclick="window.location.href='editar-evento.html'">
-      <i data-lucide="pencil-line"></i>
-      <span>Editar</span>
-    </button>
-    <button class="bnav-item" onclick="window.location.href='central-financeira.html'">
-      <i data-lucide="dollar-sign"></i>
-      <span>Financeiro</span>
-    </button>
-  </nav>
+  <nav class="fa-nav" aria-label="Atalhos do módulo"></nav>
 
   <script>
   // Inicializa Lucide icons e header do usuário

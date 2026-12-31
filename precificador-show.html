@@ -271,6 +271,8 @@
   </style>
   <link rel="stylesheet" href="header-profile.css?v=20260728c"/>
   <script src="header-profile.js?v=20260728c" defer></script>
+  <link rel="stylesheet" href="navegacao-fa.css?v=1">
+  <script src="navegacao-fa.js?v=1" defer></script>
 </head>
 <body>
   <div id="precificador-loading-inicial" class="app-loading" role="status" aria-live="polite" aria-label="Carregando precificador">
@@ -502,24 +504,7 @@
         </div>
       </div>
     </main>
-    <nav class="bottom-nav">
-    <button class="bnav-item" onclick="window.location.href='index.html?menu=1'">
-      <i data-lucide="layout-grid"></i>
-      <span>Início</span>
-    </button>
-    <button class="bnav-item" onclick="window.location.href='agenda.html'">
-      <i data-lucide="calendar-days"></i>
-      <span>Agenda</span>
-    </button>
-    <button class="bnav-item active" onclick="window.location.href='precificador-show.html'">
-      <i data-lucide="calculator"></i>
-      <span>Precificador</span>
-    </button>
-    <button class="bnav-item" onclick="window.location.href='central-financeira.html'">
-      <i data-lucide="wallet"></i>
-      <span>Financeiro</span>
-    </button>
-    </nav>
+    <nav class="fa-nav" aria-label="Atalhos do módulo"></nav>
   </div>
 
   <script src="precificador-show-app.js?v=20260902a"></script>
