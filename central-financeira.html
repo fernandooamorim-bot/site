@@ -1482,9 +1482,9 @@
   <script src="header-profile.js?v=20260728c" defer></script>
 <link rel="stylesheet" href="despesas-banda.css?v=5">
 <script src="despesas-banda.js?v=5" defer></script>
-  <link rel="stylesheet" href="central-fiscalizacao.css?v=10">
+  <link rel="stylesheet" href="central-fiscalizacao.css?v=11">
   <link rel="stylesheet" href="central-resumo.css?v=2">
-  <link rel="stylesheet" href="navegacao-fa.css?v=2">
+  <link rel="stylesheet" href="navegacao-fa.css?v=3">
   <script src="navegacao-fa.js?v=2" defer></script>
 </head>
 <body>
@@ -1743,14 +1743,9 @@ function iniciarMenuModulos_() {
   const telaMovel = window.matchMedia('(max-width: 640px)');
 
   function ajustarMenuModulos_() {
-    const barra = seletorModulo.parentElement;
-    const fiscal = barra.querySelector('[data-mode="fiscalizacao"]');
     if (listaModulos.open) listaModulos.close();
-    buttons.forEach(btn => {
-      if (btn === fiscal) return;
-      if (telaMovel.matches) listaModulos.append(btn);
-      else barra.insertBefore(btn, fiscal);
-    });
+    const destino = telaMovel.matches ? listaModulos : seletorModulo.parentElement;
+    buttons.forEach(btn => destino.append(btn));
   }
 
   telaMovel.addEventListener('change', ajustarMenuModulos_);
@@ -2099,13 +2094,11 @@ function ativarModoCentral_(novoModo) {
   const btn = document.querySelector(`.intent button[data-mode="${novoModo}"]`);
   if (btn) {
     btn.classList.add('active');
-    seletorModulo.querySelector('span:last-of-type').textContent =
-      novoModo === 'fiscalizacao' ? 'Módulos' : MODE_LABELS[novoModo];
+    seletorModulo.querySelector('span:last-of-type').textContent = MODE_LABELS[novoModo];
     const icone = btn.querySelector('.mode-icon');
     const destino = seletorModulo.querySelector('.icone-modulo');
     destino.replaceChildren();
-    if (icone && novoModo !== 'fiscalizacao') destino.append(icone.cloneNode(true));
-    seletorModulo.classList.toggle('active', novoModo !== 'fiscalizacao');
+    if (icone) destino.append(icone.cloneNode(true));
   }
   buttons.forEach(item => item.setAttribute('aria-pressed', String(item === btn)));
   atualizarIndicadorModoAtivo_();

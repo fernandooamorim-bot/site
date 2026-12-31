@@ -149,7 +149,6 @@ body[data-fa-pagina="dashboard-v2"] .mobile-nav a.active { color:#f6cf80; backgr
     color:#0f1a2e;
     font-size:11px;
   }
-  body[data-fa-pagina="central-financeira"] .intent > [data-mode="fiscalizacao"] { display:none; }
   body[data-fa-pagina="historico-financeiro"] header nav > a:last-child { display:none; }
   body[data-fa-pagina="historico-financeiro"] header nav::after { content:'Histórico Financeiro'; font-weight:700; }
   body[data-fa-pagina="historico-financeiro"] header nav a:first-child { font-size:0; }
