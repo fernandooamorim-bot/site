@@ -4,7 +4,7 @@ window.AgendaCalendario = (() => {
     .map(n => String(n).padStart(2, '0')).join('-');
   const dataLocal = dia => new Date(dia + 'T12:00:00');
   const dataExtensa = new Intl.DateTimeFormat('pt-BR', {dateStyle:'full'});
-  const mesExtenso = new Intl.DateTimeFormat('pt-BR', {month:'long', year:'numeric'});
+  const mesExtenso = new Intl.DateTimeFormat('pt-BR', {month:'long'});
 
   function incluiDia(evento, dia, parse) {
     const inicio = parse(evento.data);
@@ -23,7 +23,11 @@ window.AgendaCalendario = (() => {
   function iniciar({eventos, perfil, parse, diaAtual, escolher}) {
     const dialogo = document.getElementById('agendaCalendario');
     const grade = document.getElementById('agendaDias');
-    const titulo = document.getElementById('agendaMes');
+    const seletorMes = document.getElementById('agendaMes');
+    const seletorAno = document.getElementById('agendaAno');
+    for (let i = 0; i < 12; i++) {
+      seletorMes.add(new Option(mesExtenso.format(new Date(2026, i, 1)), i));
+    }
     const anterior = document.getElementById('agendaMesAnterior');
     const proximo = document.getElementById('agendaMesProximo');
     let mes;
@@ -38,10 +42,17 @@ window.AgendaCalendario = (() => {
 
     function mostrar() {
       grade.replaceChildren();
-      titulo.textContent = mesExtenso.format(mes);
+
       const ano = mes.getFullYear();
       const numero = mes.getMonth();
       const ultimo = new Date(ano, numero + 1, 0, 12);
+      seletorAno.value = ano;
+      seletorMes.value = numero;
+      for (const opcao of seletorMes.options) {
+        const inicio = new Date(ano, Number(opcao.value), 1, 12);
+        const fim = new Date(ano, inicio.getMonth() + 1, 0, 12);
+        opcao.disabled = chave(fim) < intervalo.min || chave(inicio) > intervalo.max;
+      }
       anterior.disabled = chave(mes) <= intervalo.min;
       proximo.disabled = chave(ultimo) >= intervalo.max;
       for (let n = 1; n <= ultimo.getDate(); n++) {
@@ -67,6 +78,13 @@ window.AgendaCalendario = (() => {
       mes.setMonth(mes.getMonth() + delta);
       mostrar();
     }
+    seletorMes.onchange = seletorAno.onchange = () => {
+      mes = new Date(Number(seletorAno.value), Number(seletorMes.value), 1, 12);
+      if (chave(mes).slice(0,7) < intervalo.min.slice(0,7)) mes = dataLocal(intervalo.min);
+      if (chave(mes).slice(0,7) > intervalo.max.slice(0,7)) mes = dataLocal(intervalo.max);
+      mes.setDate(1);
+      mostrar();
+    };
     anterior.onclick = () => mudarMes(-1);
     proximo.onclick = () => mudarMes(1);
     document.getElementById('agendaCalendarioHoje').onclick = () => selecionar(chave(new Date()));
@@ -77,9 +95,13 @@ window.AgendaCalendario = (() => {
     document.getElementById('abrirCalendarioAgenda').onclick = () => {
       const hoje = new Date();
       intervalo = limites(perfil(), hoje);
+      seletorAno.replaceChildren();
+      for (let ano = Number(intervalo.min.slice(0,4)); ano <= Number(intervalo.max.slice(0,4)); ano++) {
+        seletorAno.add(new Option(ano, ano));
+      }
       const data = diaAtual() ? dataLocal(diaAtual()) : hoje;
       mes = new Date(data.getFullYear(), data.getMonth(), 1, 12);
-      registros = eventos().filter(e => String(e.statusGeral || '').toUpperCase() !== 'CANCELADO');
+      registros = eventos().filter(e => String(e.statusGeral || '').trim().toUpperCase() !== 'CANCELADO');
       mostrar();
       dialogo.showModal();
       grade.querySelector('.selecionado, [aria-current="date"]')?.focus();
