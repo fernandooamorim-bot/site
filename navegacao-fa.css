@@ -1,5 +1,12 @@
 /* A barra ocupa a área segura do aparelho e reserva espaço no fim da página. */
-:root { --fa-nav-altura: calc(72px + env(safe-area-inset-bottom, 0px)); }
+:root {
+  --fa-nav-rodape: env(safe-area-inset-bottom, 0px);
+  --fa-nav-altura: calc(72px + var(--fa-nav-rodape));
+}
+/* Alguns aparelhos reservam a área do gesto fora da janela do aplicativo. */
+@media (display-mode: standalone) and (max-width:767px) and (orientation:portrait) {
+  :root { --fa-nav-rodape: max(12px, env(safe-area-inset-bottom, 0px)); }
+}
 .fa-nav, .fa-menu-desktop, .fa-atualizar-topo { display:none; }
 .fa-nav [hidden], .fa-profile-menu [hidden] { display:none !important; }
 .fa-nav, .fa-nav *, .fa-menu-desktop, .fa-atualizar-topo, #agendaCalendario, #agendaCalendario * {
@@ -58,7 +65,7 @@ body[data-fa-pagina="historico-financeiro"] header nav a:last-child { margin-lef
 body[data-fa-pagina="dashboard-v2"] .mobile-nav {
   grid-template-columns:repeat(5,minmax(0,1fr));
   inset:auto 0 0;
-  padding:6px 4px calc(6px + env(safe-area-inset-bottom,0px));
+  padding:6px 4px calc(6px + var(--fa-nav-rodape));
   height:var(--fa-nav-altura);
   border-radius:0;
   background:#0f1a2e;
@@ -84,7 +91,7 @@ body[data-fa-pagina="dashboard-v2"] .mobile-nav a.active { color:#f6cf80; backgr
     height:var(--fa-nav-altura);
     align-items:center;
     gap:2px;
-    padding:6px max(5px,env(safe-area-inset-right)) calc(6px + env(safe-area-inset-bottom)) max(5px,env(safe-area-inset-left));
+    padding:6px max(5px,env(safe-area-inset-right)) calc(6px + var(--fa-nav-rodape)) max(5px,env(safe-area-inset-left));
     background:#0f1a2e;
     color:#f4f7fd;
     border-top:1px solid #314059;

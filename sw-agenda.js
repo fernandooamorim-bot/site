@@ -1,4 +1,4 @@
-const AGENDA_OFFLINE_CACHE = 'agenda-offline-v26';
+const AGENDA_OFFLINE_CACHE = 'agenda-offline-v27';
 
 // Firebase Messaging usa o mesmo service worker já existente, evitando dois
 // controladores concorrentes para o PWA.
@@ -23,7 +23,7 @@ const SHELL_FILES = [
   './index.html',
   './agenda.html',
   './navegacao-fa.js?v=2',
-  './navegacao-fa.css?v=1',
+  './navegacao-fa.css?v=2',
   './agenda-calendario.js?v=2',
   './agenda-calendario.css?v=4',
   './agenda-controles.js?v=1',
