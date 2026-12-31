@@ -77,3 +77,39 @@ test('puxar só atualiza no topo do aplicativo instalado e uma vez por gesto', (
     assert.equal(chamadas,instalado ? 1 : 0);
   }
 });
+
+test('sete dias incluem hoje e bloqueios em curso, inclusive na troca de ano', () => {
+  const {AgendaFiltros:f} = carregar('agenda-filtros');
+  const hoje = new Date(2026,11,31);
+  const parse = dia => dia && new Date(dia + 'T12:00:00');
+  const semana = f.periodo('proximos7',hoje);
+  assert.ok(f.intervalo({data:'2027-01-06'},...semana,parse));
+  assert.ok(!f.intervalo({data:'2027-01-07'},...semana,parse));
+  const bloqueio = {data:'2026-12-29',dataFim:'2027-01-01'};
+  assert.ok(f.intervalo(bloqueio,...f.periodo('hoje',hoje),parse));
+  assert.ok(f.intervalo(bloqueio,...f.periodo('ano_2027',hoje),parse));
+  assert.ok(f.intervalo(bloqueio,hoje,hoje,parse));
+  assert.equal(f.inicioHistorico({AGENDA_PASSADO_DIAS_BOOT:0},hoje).getTime(),hoje.getTime());
+  assert.equal(f.inicioHistorico({},hoje).getTime(),new Date(2026,9,2).getTime());
+});
+
+test('busca tolera acentos e espaços e consulta antiga pede somente a data selecionada', async () => {
+  const {AgendaFiltros:f} = carregar('agenda-filtros');
+  const item = {id:'TST-001',contratante:'João   André',local:'Taíba'};
+  assert.ok(f.pesquisar(item,f.normalizar('joao andre')));
+  assert.ok(f.pesquisar(item,f.normalizar('TAIBA')));
+  assert.ok(f.pesquisar(item,f.normalizar('tst-001')));
+  let chamadas = 0;
+  const registros = await f.consultarDia('2025-11-01',async (acao,params)=>{
+    chamadas++;
+    assert.equal(acao,'buscarEventosPorData');
+    assert.equal(params.data,'2025-11-01');
+    return [{id:'TST-001',tipoRegistro:'Evento',nomeContratante:'Teste',nomeLocal:'Local'}];
+  });
+  assert.equal(chamadas,1);
+  assert.equal(registros[0].contratante,'Teste');
+  assert.equal(registros[0].local,'Local');
+  assert.equal(registros[0].valor,undefined);
+  assert.equal(registros[0].consultaHistorica,true);
+  await assert.rejects(f.consultarDia('2025-11-01',async()=>({ok:false})));
+});
