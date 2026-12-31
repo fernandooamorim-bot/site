@@ -37,7 +37,7 @@ window.AgendaControles = (() => {
     }
     document.addEventListener('touchstart', e => {
       if (ocupado || scrollY > 0 || e.touches.length !== 1 ||
-          e.target.closest('dialog, input, select, textarea, .modal, .fa-nav, .fa-profile-menu')) return;
+          e.target.closest('dialog, input, select, textarea, .modal, .fa-nav, .fa-profile-menu, #filtersAdvanced')) return;
       inicio = e.touches[0];
     }, {passive:true});
     document.addEventListener('touchmove', e => {

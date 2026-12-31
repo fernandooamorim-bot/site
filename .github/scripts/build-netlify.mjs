@@ -32,7 +32,10 @@ if (process.env.CONTEXT === 'branch-deploy' && process.env.BRANCH === 'espelho')
       if (!html.includes(gerar)) throw new Error('Ação de geração de orçamento não encontrada.');
       html = html.replace(gerar, gerar + "\n      return setStatus_('Geração pausada no Espelho. O Apps Script atual ainda não tem a correção de valores do PDF.', 'err');");
     }
-    await writeFile(path, html.replace(/<body\b[^>]*>/i, (body) => body + '\n' + banner));
+    const aviso = file === 'agenda.html'
+      ? banner.replace('role="status"', 'role="status" id="avisoEspelho"')
+      : banner;
+    await writeFile(path, html.replace(/<body\b[^>]*>/i, (body) => body + '\n' + aviso));
   }
 
   const manifestPath = join('dist', 'site.webmanifest');

@@ -569,6 +569,20 @@
       font-weight:700;
       cursor:pointer;
     }
+    .header-left #agendaCalendarioTopo {
+      display:inline-flex;
+      align-items:center;
+      justify-content:center;
+      width:44px;
+      height:44px;
+      color:#f5cf86;
+      background:transparent;
+      border-radius:11px;
+      border:1px solid #8295aa55;
+      cursor:pointer;
+    }
+    #agendaCalendarioTopo svg { width:21px; height:21px; }
+    #agendaCalendarioTopo:disabled { opacity:.55; }
     .filters-quick #abrirCalendarioAgenda {
       color:var(--navy-600);
       min-height:36px;
@@ -584,11 +598,6 @@
     .filters-quick #abrirCalendarioAgenda[aria-pressed="true"] svg { color:#f5cf86; }
     @media (max-width:767px) {
       .filters-container .toggle-filters, .filters-quick [data-filter="hoje"] { display:none; }
-      .filters-advanced.show {
-        max-height:calc(100dvh - var(--fa-nav-altura) - 135px);
-        overflow-y:auto;
-        overscroll-behavior:contain;
-      }
     }
     .filters-quick::-webkit-scrollbar {
       display: none;
@@ -666,6 +675,7 @@
       display: block;
     }
 
+    .filtros-cabecalho { display:none; }
     .filters-grid {
       display: grid;
       grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
@@ -673,6 +683,7 @@
     }
 
     .filter-group {
+      min-width:0;
       display: flex;
       flex-direction: column;
       gap: 6px;
@@ -699,6 +710,23 @@
       width: 100%;
     }
 
+    .filters-advanced :is(input, select) {
+      box-sizing:border-box;
+      min-width:0;
+      max-width:100%;
+      min-height:44px;
+    }
+    .filters-advanced .filtro-busca { grid-column:1 / -1; }
+    .filters-advanced input[type="date"] {
+      display:block;
+      appearance:none;
+      -webkit-appearance:none;
+    }
+    .filters-advanced input[type="date"]::-webkit-date-and-time-value {
+      min-width:0;
+      margin:0;
+      text-align:left;
+    }
     .filter-input:focus,
     .filter-select:focus {
       outline: none;
@@ -1766,6 +1794,66 @@
       }
     }
 
+    @media (max-width:767px) {
+      html:has(#filtersAdvanced.show), body:has(#filtersAdvanced.show) { overflow:hidden; }
+      .filters-container:has(#filtersAdvanced.show) { z-index:120; }
+      body:has(> #avisoEspelho) { --aviso-espelho:48px; }
+      body:has(#filtersAdvanced.show) > #avisoEspelho {
+        width:100%;
+        height:var(--aviso-espelho);
+        display:grid;
+        place-items:center;
+        line-height:1.25;
+      }
+      .filters-advanced.show {
+        position:fixed;
+        inset:0 0 calc(var(--fa-nav-altura) + var(--aviso-espelho, 0px));
+        display:flex;
+        flex-direction:column;
+        border:0;
+        padding:0;
+        overflow:hidden;
+        background:var(--gray-50);
+      }
+      .filtros-cabecalho {
+        display:flex;
+        align-items:center;
+        justify-content:space-between;
+        background:var(--bg-header);
+        color:white;
+        padding:8px 16px;
+        padding-top:calc(8px + env(safe-area-inset-top, 0px));
+        flex-shrink:0;
+      }
+      .filtros-cabecalho button {
+        min-height:44px;
+        padding:0 12px;
+        background:transparent;
+        color:white;
+        font:inherit;
+        font-weight:600;
+        border:1px solid #8295aa55;
+        border-radius:10px;
+      }
+      .filtros-campos {
+        min-height:0;
+        flex:1;
+        overflow-y:auto;
+        overflow-x:hidden;
+        overscroll-behavior:contain;
+        padding:16px;
+      }
+      .filters-grid { grid-template-columns:minmax(0,1fr); }
+      .filters-advanced :is(input, select) { font-size:16px; }
+      .filter-actions {
+        flex-shrink:0;
+        padding:12px 16px;
+        margin:0;
+        background:white;
+        border-top:1px solid var(--gray-200);
+      }
+      .filter-actions button { min-height:46px; }
+    }
     @media (min-width: 768px) {
       .footer-nav {
         display: none;
@@ -1845,7 +1933,7 @@
   <link rel="stylesheet" href="agenda-calendario.css?v=4">
   <script src="agenda-calendario.js?v=2" defer></script>
   <script src="agenda-filtros.js?v=1" defer></script>
-  <script src="agenda-controles.js?v=1" defer></script>
+  <script src="agenda-controles.js?v=2" defer></script>
   <link rel="stylesheet" href="navegacao-fa.css?v=2">
   <script src="navegacao-fa.js?v=2" defer></script>
 </head>
@@ -1856,8 +1944,10 @@
     <div class="header-content">
       <div class="header-left">
         <a class="fa-menu-desktop" href="./?menu=1">Menu</a>
+        <button type="button" id="agendaCalendarioTopo" class="header-home-btn" aria-label="Abrir calendário da Agenda" aria-controls="agendaCalendario" disabled>
+          <i data-lucide="calendar-days" aria-hidden="true"></i>
+        </button>
         <h1>
-
           <span class="agenda-title-full">Agenda de Eventos</span>
           <span class="agenda-title-short">Agenda</span>
         </h1>
@@ -1933,70 +2023,77 @@
 
     <!-- Filtros avançados -->
     <div class="filters-advanced" id="filtersAdvanced">
-      <div class="filters-grid">
-        <div class="filter-group">
-          <label class="filter-label" for="filterDataInicio">Data Início</label>
-          <input type="date" class="filter-input" id="filterDataInicio">
-        </div>
-        <div class="filter-group">
-          <label class="filter-label" for="filterDataFim">Data Fim</label>
-          <input type="date" class="filter-input" id="filterDataFim">
-        </div>
-        <div class="filter-group">
-          <label class="filter-label" for="filterTipoEvento">Tipo de Evento</label>
-          <select class="filter-select" id="filterTipoEvento">
-            <option value="">Todos os tipos</option>
-          </select>
-        </div>
-        <div class="filter-group">
-          <label class="filter-label" for="filterStatus">Status do recebimento</label>
-          <select class="filter-select" id="filterStatus">
-            <option value="">Todos os status</option>
-            <option value="EM_ABERTO">Em aberto</option>
-            <option value="PARCIAL">Parcial</option>
-            <option value="QUITADO">Quitado</option>
-            <option value="N/A">Não se aplica</option>
-          </select>
-        </div>
-        <div class="filter-group">
-          <label class="filter-label" for="filterLocal">Local</label>
-          <select class="filter-select" id="filterLocal">
-            <option value="">Todos os locais</option>
-            <option value="__SEM_LOCAL__">Sem local</option>
-          </select>
-        </div>
-        <div class="filter-group" id="filterTipoRegistroGroup" style="display: none;">
-          <label class="filter-label" for="filterTipoRegistro">Tipo de Registro</label>
-          <select class="filter-select" id="filterTipoRegistro">
-            <option value="">Todos os tipos</option>
-            <option value="Evento">Eventos</option>
-            <option value="Reserva">Reservas</option>
-            <option value="Bloqueio">Bloqueios</option>
-            <option value="Reunião">Reuniões</option>
-            <option value="Compromisso">Compromissos</option>
-          </select>
-        </div>
-        <div class="filter-group" id="filterStatusGeralGroup" style="display: none;">
-          <label class="filter-label" for="filterStatusGeral">Situação do Registro</label>
-          <select class="filter-select" id="filterStatusGeral">
-            <option value="">Ativos (padrão)</option>
-            <option value="CANCELADO">Cancelados</option>
-          </select>
-        </div>
-        <div class="filter-group">
-          <label class="filter-label" for="filterBusca">Buscar</label>
-          <input type="text" class="filter-input" id="filterBusca" placeholder="Evento, contratante, local ou ID">
-        </div>
+      <div class="filtros-cabecalho">
+        <strong>Filtros</strong>
+        <span id="filtrosContagem" role="status"></span>
+        <button type="button" id="fecharFiltros">Fechar</button>
       </div>
-      <div class="view-actions">
-        <button class="btn-export" id="btnExportarCsv" title="Exportar visão atual para CSV">
-          <i data-lucide="file-spreadsheet" style="width:14px;height:14px"></i>
-          CSV
-        </button>
-        <button class="btn-export" id="btnExportarPdf" title="Exportar visão atual para PDF">
-          <i data-lucide="file-text" style="width:14px;height:14px"></i>
-          PDF
-        </button>
+      <div class="filtros-campos">
+        <div class="filters-grid">
+          <div class="filter-group filtro-busca">
+            <label class="filter-label" for="filterBusca">Buscar</label>
+            <input type="search" class="filter-input" id="filterBusca" enterkeyhint="search" placeholder="Evento, contratante, local ou ID">
+          </div>
+          <div class="filter-group">
+            <label class="filter-label" for="filterDataInicio">Data Início</label>
+            <input type="date" class="filter-input" id="filterDataInicio">
+          </div>
+          <div class="filter-group">
+            <label class="filter-label" for="filterDataFim">Data Fim</label>
+            <input type="date" class="filter-input" id="filterDataFim">
+          </div>
+          <div class="filter-group" id="filterTipoRegistroGroup" style="display: none;">
+            <label class="filter-label" for="filterTipoRegistro">Tipo de Registro</label>
+            <select class="filter-select" id="filterTipoRegistro">
+              <option value="">Todos os tipos</option>
+              <option value="Evento">Eventos</option>
+              <option value="Reserva">Reservas</option>
+              <option value="Bloqueio">Bloqueios</option>
+              <option value="Reunião">Reuniões</option>
+              <option value="Compromisso">Compromissos</option>
+            </select>
+          </div>
+          <div class="filter-group">
+            <label class="filter-label" for="filterTipoEvento">Tipo de Evento</label>
+            <select class="filter-select" id="filterTipoEvento">
+              <option value="">Todos os tipos</option>
+            </select>
+          </div>
+          <div class="filter-group">
+            <label class="filter-label" for="filterLocal">Local</label>
+            <select class="filter-select" id="filterLocal">
+              <option value="">Todos os locais</option>
+              <option value="__SEM_LOCAL__">Sem local</option>
+            </select>
+          </div>
+          <div class="filter-group" id="filterStatusGeralGroup" style="display: none;">
+            <label class="filter-label" for="filterStatusGeral">Situação do Registro</label>
+            <select class="filter-select" id="filterStatusGeral">
+              <option value="">Ativos (padrão)</option>
+              <option value="CANCELADO">Cancelados</option>
+            </select>
+          </div>
+          <div class="filter-group">
+            <label class="filter-label" for="filterStatus">Status do recebimento</label>
+            <select class="filter-select" id="filterStatus">
+              <option value="">Todos os status</option>
+              <option value="EM_ABERTO">Em aberto</option>
+              <option value="PARCIAL">Parcial</option>
+              <option value="QUITADO">Quitado</option>
+              <option value="N/A">Não se aplica</option>
+            </select>
+          </div>
+        </div>
+        <div class="view-actions">
+          <button class="btn-export" id="btnExportarCsv" title="Exportar visão atual para CSV">
+            <i data-lucide="file-spreadsheet" style="width:14px;height:14px"></i>
+            CSV
+          </button>
+          <button class="btn-export" id="btnExportarPdf" title="Exportar visão atual para PDF">
+            <i data-lucide="file-text" style="width:14px;height:14px"></i>
+            PDF
+          </button>
+        </div>
       </div>
       <div class="filter-actions">
         <button class="btn-filter btn-primary" id="btnAplicarFiltros">
@@ -2818,6 +2915,7 @@ calcularDiasIntervalo(dataInicio, dataFim) {
 
       atualizarHeader() {
         const count = AppState.eventosFiltrados.length;
+        document.getElementById('filtrosContagem').textContent = count + (count === 1 ? ' registro' : ' registros');
         const countEl = document.getElementById('eventoCount');
         if (countEl) {
           const limiteTodos = Math.max(
@@ -3753,12 +3851,6 @@ renderizarEventosDentro(evento) {
     if (ehPerfilGestorAgenda_(perfil)) {
       Utils.log('Gestor: mostrando todos os eventos');
 
-      // Mostra filtro de tipo de registro
-      const filterGroup = document.getElementById('filterTipoRegistroGroup');
-      if (filterGroup) {
-        filterGroup.style.display = 'flex';
-      }
-
       return eventos;
     }
 
@@ -3780,7 +3872,7 @@ renderizarEventosDentro(evento) {
     Utils.log('Músico: filtrando apenas tipo Evento');
     return eventos.filter(e => e.tipo === 'Evento');
   },
-      aplicarFiltroRapido(tipo) {
+      aplicarFiltroRapido(tipo, {fechar = true} = {}) {
         Utils.log('Aplicando filtro rápido:', tipo);
 
         if (isMusico() && tipo === 'todos') {
@@ -3791,12 +3883,12 @@ renderizarEventosDentro(evento) {
         }
 
         AppState.filtroAtivo = tipo;
-        clearTimeout(AgendaController.searchTimeout);
+        if (fechar) clearTimeout(AgendaController.searchTimeout);
         if (tipo !== 'dia') {
           AppState.diaSelecionado = '';
           AppState.consultaHistorica = null;
         }
-        if (tipo !== 'personalizado') FiltroManager.fecharFiltrosAvancados();
+        if (fechar && tipo !== 'personalizado') FiltroManager.fecharFiltrosAvancados();
         AppState.todosLimiteAtual = 0;
 
         const hoje = new Date();
@@ -4004,6 +4096,7 @@ renderizarEventosDentro(evento) {
           AgendaController.ativarBotaoFiltro(filtroPadrao);
           restaurarNavegacaoAgenda_();
           document.getElementById('abrirCalendarioAgenda').disabled = false;
+          document.getElementById('agendaCalendarioTopo').disabled = false;
           document.querySelectorAll('[data-atualizar-agenda]').forEach(botao => { botao.disabled = false; });
 
           Utils.log('✅ Agenda Visual inicializada com sucesso!');
@@ -4180,6 +4273,7 @@ renderizarEventosDentro(evento) {
 
       aplicarRestricoesPerfil() {
         const filterStatusGeralGroup = document.getElementById('filterStatusGeralGroup');
+        document.getElementById('filterTipoRegistroGroup').style.display = isGestorAgenda() ? 'flex' : 'none';
         this.atualizarVisibilidadeBotaoNovidades_();
         if (isGestorAgenda()) {
           if (filterStatusGeralGroup) filterStatusGeralGroup.style.display = 'flex';
@@ -4653,7 +4747,7 @@ renderizarEventosDentro(evento) {
         const estavaAberto = !!(advanced && advanced.classList.contains('show'));
         FiltroManager.aplicarFiltrosAvancados({fechar:!estavaAberto});
       } else {
-        FiltroManager.aplicarFiltroRapido(filtro);
+        FiltroManager.aplicarFiltroRapido(filtro, {fechar:false});
       }
       if (abertoAntes) {
         const aberto = Array.from(document.querySelectorAll('.evento-card')).find(el => el.dataset.eventoId === abertoAntes);
@@ -4914,6 +5008,7 @@ renderizarEventosDentro(evento) {
             });
           }
 
+          document.getElementById('fecharFiltros').onclick = () => FiltroManager.fecharFiltrosAvancados();
           // Botão aplicar filtros
           const btnAplicar = document.getElementById('btnAplicarFiltros');
           if (btnAplicar) {
@@ -4940,6 +5035,8 @@ renderizarEventosDentro(evento) {
             diaAtual: () => AppState.diaSelecionado,
             escolher: dia => AgendaController.selecionarDia(dia)
           });
+          document.getElementById('agendaCalendarioTopo').onclick = () =>
+            document.getElementById('abrirCalendarioAgenda').click();
           document.getElementById('consultarDataAntiga').onclick = () =>
             document.getElementById('abrirCalendarioAgenda').click();
 
@@ -4950,9 +5047,9 @@ renderizarEventosDentro(evento) {
             btnToggleFilters.setAttribute('aria-expanded', 'false');
             btnToggleFilters.addEventListener('click', () => {
               const toggleBtn = document.getElementById('toggleAdvanced');
-              if (toggleBtn) {
+              if (toggleBtn && !document.getElementById('filtersAdvanced').classList.contains('show')) {
                 toggleBtn.click();
-                document.querySelector('.filters-container')?.scrollIntoView({block:'start'});
+                document.querySelector('.filtros-campos').scrollTop = 0;
               }
             });
           }
