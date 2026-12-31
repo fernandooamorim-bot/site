@@ -1,5 +1,6 @@
 #agendaCalendario {
   width:min(400px,calc(100% - 24px));
+  max-width:100%;
   max-height:calc(100dvh - 32px);
   margin:auto;
   padding:0;
@@ -91,6 +92,7 @@ html.agenda-standalone { overscroll-behavior-y:contain; }
 @media (max-width:365px) {
   #agendaCalendario { width:calc(100% - 4px); }
   #agendaCalendario section { padding:4px; }
+  #agendaCalendario .cal-linha:has(select) { gap:2px; }
   #agendaCalendario .cal-grade { gap:0; }
 }
 @media (prefers-reduced-motion:reduce) { #agendaPuxar { transform:translateX(-50%); } }
