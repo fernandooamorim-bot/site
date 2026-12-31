@@ -130,6 +130,7 @@ window.FaNav = (() => {
       case 'agenda': {
         const atualizar = botao('Atualizar','refresh-cw',null,'todos','btnRecarregar');
         atualizar.dataset.atualizarAgenda = '';
+        atualizar.disabled = true;
         const filtros = botao('Filtros','sliders-horizontal',null,'gestor','btnToggleFilters');
         const hoje = botao('Hoje','calendar-check',() => document.querySelector('[data-filter="hoje"]').click(), 'todos', 'faHoje');
         const novo = link('Novo','plus-circle','./cadastro-evento.html','gestor');

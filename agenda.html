@@ -1906,11 +1906,11 @@
   </style>
   <link rel="stylesheet" href="header-profile.css?v=20260728c"/>
   <script src="header-profile.js?v=20260728c" defer></script>
-  <link rel="stylesheet" href="agenda-calendario.css?v=3">
+  <link rel="stylesheet" href="agenda-calendario.css?v=4">
   <script src="agenda-calendario.js?v=2" defer></script>
   <script src="agenda-controles.js?v=1" defer></script>
   <link rel="stylesheet" href="navegacao-fa.css?v=1">
-  <script src="navegacao-fa.js?v=1" defer></script>
+  <script src="navegacao-fa.js?v=2" defer></script>
 </head>
 
 <body>
@@ -1919,7 +1919,7 @@
     <div class="header-content">
       <div class="header-left">
         <a class="fa-menu-desktop" href="./?menu=1">Menu</a>
-        <button id="abrirCalendarioAgenda" type="button" aria-label="Escolher data no calendário" title="Escolher data">
+        <button id="abrirCalendarioAgenda" type="button" disabled aria-label="Escolher data no calendário" title="Escolher data">
           <i data-lucide="calendar-days" aria-hidden="true"></i>
         </button>
         <h1>
@@ -1946,7 +1946,7 @@
     <div class="agenda-status-main">
       <span class="agenda-status-dot" aria-hidden="true"></span>
       <span id="headerInfo">Carregando agenda...</span>
-      <button class="fa-atualizar-topo" type="button" data-atualizar-agenda><i data-lucide="refresh-cw" aria-hidden="true"></i>Atualizar</button>
+      <button class="fa-atualizar-topo" type="button" data-atualizar-agenda disabled><i data-lucide="refresh-cw" aria-hidden="true"></i>Atualizar</button>
     </div>
     <div class="agenda-status-meta">
       <span class="agenda-status-chip" id="agendaFilterSummary">Próximos</span>
@@ -4184,6 +4184,8 @@ renderizarEventosDentro(evento) {
           // 6. Restaura o recorte somente ao retornar pela navegação interna.
           AgendaController.ativarBotaoFiltro(filtroPadrao);
           restaurarNavegacaoAgenda_();
+          document.getElementById('abrirCalendarioAgenda').disabled = false;
+          document.querySelectorAll('[data-atualizar-agenda]').forEach(botao => { botao.disabled = false; });
 
           Utils.log('✅ Agenda Visual inicializada com sucesso!');
 
