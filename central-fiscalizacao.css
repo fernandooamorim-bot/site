@@ -155,7 +155,7 @@
 @media (max-width: 640px) {
   .intent {
     display: grid;
-    grid-template-columns: minmax(0, 1fr);
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
     margin-bottom: 14px;
   }
   .intent-meta { display: none }
