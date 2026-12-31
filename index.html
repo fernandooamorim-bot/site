@@ -19,7 +19,7 @@
   <link rel="apple-touch-icon" sizes="180x180" href="img/apple-touch-icon.png"/>
 
   <script src="https://accounts.google.com/gsi/client" async defer></script>
-  <script src="auth.js" defer></script>
+  <script src="auth.js?v=perfil-administrador-1" defer></script>
   <script src="notificacoes.js" defer></script>
   <title>Agenda FA — FA Produções</title>
 
@@ -1259,6 +1259,8 @@
       }
     }
   </style>
+  <link rel="stylesheet" href="navegacao-fa.css?v=2">
+  <script src="navegacao-fa.js?v=2" defer></script>
 </head>
 <body>
 
@@ -1451,7 +1453,7 @@
           <div class="nav-card-footer">
             <span class="access-badge restricted">
               <i data-lucide="shield"></i>
-              Proprietário e Sócio
+              Proprietário e Administrador
             </span>
           </div>
         </div>
@@ -1513,7 +1515,7 @@
           <div class="nav-card-body">
             <div class="nav-card-title">Histórico Financeiro</div>
             <div class="nav-card-desc">
-              Movimentações, comprovantes, BV por parceiro e notas fiscais.
+              Movimentações, comprovantes, pagamentos por pessoa e notas fiscais.
             </div>
           </div>
           <div class="nav-card-footer">
@@ -1585,7 +1587,7 @@
           <div class="nav-card-footer">
             <span class="access-badge restricted">
               <i data-lucide="shield"></i>
-              Proprietário e Sócio-Administrador
+              Proprietário e Administrador
             </span>
           </div>
         </div>
@@ -1710,10 +1712,6 @@
 
     <!-- BOTTOM NAVIGATION (Mobile) -->
     <nav class="bottom-nav">
-      <button class="bnav-item active" onclick="abrir('home')">
-        <i data-lucide="layout-grid"></i>
-        <span>Início</span>
-      </button>
       <button class="bnav-item" id="bnavAgenda" onclick="abrir('agenda')">
         <i data-lucide="calendar-days"></i>
         <span>Agenda</span>
@@ -1725,6 +1723,10 @@
       <button class="bnav-item" id="bnavEditarEvento" onclick="abrir('editarEvento')">
         <i data-lucide="pencil-line"></i>
         <span>Editar</span>
+      </button>
+      <button class="bnav-item" id="bnavFinanceiro" onclick="abrir('centralFinanceira')">
+        <i data-lucide="wallet"></i>
+        <span>Financeiro</span>
       </button>
     </nav>
 
@@ -2331,8 +2333,10 @@
 
     ocultar('bnavNovoEvento');
     ocultar('bnavEditarEvento');
+    ocultar('bnavFinanceiro');
     }
 
+    document.getElementById('bnavFinanceiro')?.classList.toggle('hidden', perfilNorm !== 'proprietario' && !isPerfilAdministrador(user.perfil));
     document.getElementById('cardHistoricoFinanceiro')?.classList.toggle('hidden', perfilNorm !== 'proprietario');
 
     // O Dashboard 2.0 Beta reúne projeções financeiras estratégicas e é
@@ -2347,14 +2351,14 @@
       ocultar('cardFolhaCustos');
     }
 
-    // A calculadora é comercial: Sócio consulta, sem acesso ao financeiro do evento.
-    const podePrecificador = (perfilNorm === 'proprietario') || isPerfilSocioOuAdmin(user.perfil);
+    // A calculadora é comercial: Administrador consulta, sem acesso ao financeiro do evento.
+    const podePrecificador = (perfilNorm === 'proprietario') || isPerfilAdministrador(user.perfil);
     if (!podePrecificador) {
       ocultar('cardPrecificadorShow');
     }
 
-    // Card de Configurações é para Proprietário e Sócio/Admin.
-    const podeConfiguracoes = (perfilNorm === 'proprietario') || isPerfilSocioOuAdmin(user.perfil);
+    // Card de Configurações é para Proprietário e Administrador.
+    const podeConfiguracoes = (perfilNorm === 'proprietario') || isPerfilAdministrador(user.perfil);
     if (!podeConfiguracoes) {
       ocultar('cardConfiguracoes');
     }
@@ -2363,20 +2367,20 @@
   }
 
   function normalizarPerfil(perfil) {
-    return String(perfil || '')
+    return Auth.perfilCanonico(perfil)
       .normalize('NFD')
       .replace(/[\u0300-\u036f]/g, '')
       .trim()
       .toLowerCase();
   }
 
-  function isPerfilSocioOuAdmin(perfil) {
+  function isPerfilAdministrador(perfil) {
     const p = normalizarPerfil(perfil);
-    return p === 'socio' || p === 'administrador' || p === 'admin';
+    return p === 'administrador';
   }
 
   function mapPerfilDisplay(perfil) {
-    return isPerfilSocioOuAdmin(perfil) ? 'Administrador' : (perfil || '');
+    return isPerfilAdministrador(perfil) ? 'Administrador' : (perfil || '');
   }
 
   function ocultar(id) {

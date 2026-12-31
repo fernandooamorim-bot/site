@@ -19,7 +19,7 @@
   <link rel="apple-touch-icon" sizes="180x180" href="img/apple-touch-icon.png"/>
   <title>Agenda Semanal • FA Produções</title>
 
-  <script src="auth.js"></script>
+  <script src="auth.js?v=perfil-administrador-1"></script>
   <script src="https://unpkg.com/lucide@latest/dist/umd/lucide.min.js" defer></script>
   <link rel="preconnect" href="https://fonts.googleapis.com"/>
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin/>
@@ -459,6 +459,8 @@
   </style>
   <link rel="stylesheet" href="header-profile.css?v=20260728c"/>
   <script src="header-profile.js?v=20260728c" defer></script>
+  <link rel="stylesheet" href="navegacao-fa.css?v=2">
+  <script src="navegacao-fa.js?v=2" defer></script>
 </head>
 <body>
   <div class="header">
@@ -532,28 +534,7 @@
     </section>
   </div>
 
-  <nav class="bottom-nav" aria-label="Navegação principal">
-    <a class="bnav-item" href="./?menu=1">
-      <i data-lucide="layout-grid"></i>
-      <span>Inicio</span>
-    </a>
-    <a class="bnav-item" href="./agenda">
-      <i data-lucide="calendar-days"></i>
-      <span>Agenda</span>
-    </a>
-    <a class="bnav-item" href="./cadastro-evento">
-      <i data-lucide="plus-circle"></i>
-      <span>Novo</span>
-    </a>
-    <a class="bnav-item" href="./editar-evento">
-      <i data-lucide="edit-3"></i>
-      <span>Editar</span>
-    </a>
-    <a class="bnav-item" href="./central-financeira">
-      <i data-lucide="dollar-sign"></i>
-      <span>Financeiro</span>
-    </a>
-  </nav>
+  <nav class="fa-nav" aria-label="Atalhos do módulo"></nav>
 
   <script>
     let __pageLeaving = false;
@@ -626,7 +607,7 @@
     });
 
     function normalizarPerfilGerador_(perfil) {
-      return String(perfil || '')
+      return Auth.perfilCanonico(perfil)
         .normalize('NFD')
         .replace(/[\u0300-\u036f]/g, '')
         .trim()
@@ -635,7 +616,7 @@
 
     function ehPerfilGestorGerador_(perfil) {
       const p = normalizarPerfilGerador_(perfil);
-      return p === 'proprietario' || p === 'socio' || p === 'administrador' || p === 'admin';
+      return p === 'proprietario' || p === 'administrador';
     }
 
     function preencherHeaderUsuarioLocal_() {

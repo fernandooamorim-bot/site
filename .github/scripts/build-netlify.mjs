@@ -23,7 +23,7 @@ for (const file of trackedFiles) {
 }
 
 if (process.env.CONTEXT === 'branch-deploy' && process.env.BRANCH === 'espelho') {
-  const banner = '<aside role="status" style="position:fixed;bottom:calc(4.5rem + env(safe-area-inset-bottom, 0px));left:50%;z-index:10000;transform:translateX(-50%);padding:.35rem .75rem;border-radius:.4rem;background:#713f12;color:#fff;font:600 .75rem system-ui;text-align:center;pointer-events:none">Espelho · dados reais · alterações gravam em produção</aside>';
+  const banner = '<aside role="status" style="position:fixed;bottom:var(--fa-nav-altura, calc(4.5rem + env(safe-area-inset-bottom, 0px)));left:50%;z-index:10000;transform:translateX(-50%);padding:.35rem .75rem;border-radius:.4rem;background:#713f12;color:#fff;font:600 .75rem system-ui;text-align:center;pointer-events:none">Espelho · dados reais · alterações gravam em produção</aside>';
   for (const file of trackedFiles.filter((path) => path.endsWith('.html'))) {
     const path = join('dist', file);
     let html = await readFile(path, 'utf8');

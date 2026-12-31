@@ -10,6 +10,12 @@
 
   const Auth = {};
 
+  Auth.perfilCanonico = function (perfil) {
+    const nome = String(perfil || '').trim();
+    const chave = nome.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+    return ['socio', 'admin', 'administrador'].includes(chave) ? 'Administrador' : nome;
+  };
+
   Auth.clearAuthStorage = function () {
     localStorage.removeItem('auth_email');
     localStorage.removeItem('auth_nome');
@@ -123,7 +129,7 @@
       const user = {
         email: data.user.email,
         nome: data.user.nome,
-        perfil: data.user.perfil,
+        perfil: Auth.perfilCanonico(data.user.perfil),
         paginaInicial: data.user.paginaInicial || data.user.pagina_inicial || 'menu'
       };
 
@@ -203,6 +209,10 @@
         throw authErr;
       }
 
+      if (action === 'verificarUsuario' && data.ok && data.user?.perfil) {
+        data.user.perfil = Auth.perfilCanonico(data.user.perfil);
+        localStorage.setItem('auth_perfil', data.user.perfil);
+      }
       return data;
 
     } catch (err) {

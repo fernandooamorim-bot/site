@@ -19,7 +19,7 @@
   <link rel="apple-touch-icon" sizes="180x180" href="img/apple-touch-icon.png"/>
   <title>Agenda • FA Produções</title>
   <script src="https://accounts.google.com/gsi/client" async defer></script>
-  <script src="auth.js" defer></script>
+  <script src="auth.js?v=perfil-administrador-1" defer></script>
   <script src="status-formatters.js" defer></script>
 
   <!-- Lucide Icons -->
@@ -1906,6 +1906,11 @@
   </style>
   <link rel="stylesheet" href="header-profile.css?v=20260728c"/>
   <script src="header-profile.js?v=20260728c" defer></script>
+  <link rel="stylesheet" href="agenda-calendario.css?v=4">
+  <script src="agenda-calendario.js?v=2" defer></script>
+  <script src="agenda-controles.js?v=1" defer></script>
+  <link rel="stylesheet" href="navegacao-fa.css?v=2">
+  <script src="navegacao-fa.js?v=2" defer></script>
 </head>
 
 <body>
@@ -1913,11 +1918,12 @@
   <div class="header">
     <div class="header-content">
       <div class="header-left">
-        <button class="header-home-btn" onclick="irParaHome()" title="Voltar ao Início">
-          <i data-lucide="arrow-left" style="width:16px;height:16px"></i>
+        <a class="fa-menu-desktop" href="./?menu=1">Menu</a>
+        <button id="abrirCalendarioAgenda" type="button" disabled aria-label="Escolher data no calendário" title="Escolher data">
+          <i data-lucide="calendar-days" aria-hidden="true"></i>
         </button>
         <h1>
-          <i data-lucide="calendar-days" style="width:22px;height:22px;color:var(--gold-400)"></i>
+
           <span class="agenda-title-full">Agenda de Eventos</span>
           <span class="agenda-title-short">Agenda</span>
         </h1>
@@ -1940,6 +1946,7 @@
     <div class="agenda-status-main">
       <span class="agenda-status-dot" aria-hidden="true"></span>
       <span id="headerInfo">Carregando agenda...</span>
+      <button class="fa-atualizar-topo" type="button" data-atualizar-agenda disabled><i data-lucide="refresh-cw" aria-hidden="true"></i>Atualizar</button>
     </div>
     <div class="agenda-status-meta">
       <span class="agenda-status-chip" id="agendaFilterSummary">Próximos</span>
@@ -2090,20 +2097,30 @@
   </div>
 
   <!-- Bottom Navigation -->
-  <div class="footer-nav">
-    <button class="footer-btn" onclick="irParaHome()">
-      <i data-lucide="layout-grid" style="width:22px;height:22px"></i>
-      <span class="footer-btn-label">Home</span>
-    </button>
-    <button class="footer-btn" id="btnRecarregar">
-      <i data-lucide="refresh-cw" style="width:22px;height:22px"></i>
-      <span class="footer-btn-label">Atualizar</span>
-    </button>
-    <button class="footer-btn" id="btnToggleFilters">
-      <i data-lucide="search" style="width:22px;height:22px"></i>
-      <span class="footer-btn-label">Filtros</span>
-    </button>
-  </div>
+  <div id="agendaPuxar" hidden role="status"></div>
+  <dialog id="agendaCalendario" aria-labelledby="agendaCalendarioTitulo">
+    <section>
+      <div class="cal-linha">
+        <h2 id="agendaCalendarioTitulo">Escolher data</h2>
+        <button type="button" id="agendaCalendarioFechar" aria-label="Fechar calendário"><i data-lucide="x"></i></button>
+      </div>
+      <div class="cal-linha">
+        <button type="button" id="agendaMesAnterior" aria-label="Mês anterior"><i data-lucide="chevron-left"></i></button>
+        <select id="agendaMes" aria-label="Mês"></select>
+        <select id="agendaAno" aria-label="Ano"></select>
+        <button type="button" id="agendaMesProximo" aria-label="Próximo mês"><i data-lucide="chevron-right"></i></button>
+      </div>
+      <div class="cal-grade" aria-hidden="true">
+        <span>Dom</span><span>Seg</span><span>Ter</span><span>Qua</span><span>Qui</span><span>Sex</span><span>Sáb</span>
+      </div>
+      <div class="cal-grade" id="agendaDias"></div>
+      <div class="cal-linha cal-rodape">
+        <span class="cal-legenda">Dias com registros</span>
+        <button type="button" id="agendaCalendarioHoje">Hoje</button>
+      </div>
+    </section>
+  </dialog>
+  <nav class="fa-nav" aria-label="Atalhos do módulo"></nav>
 
   <!-- ============================================
        JAVASCRIPT (INTOCADO — cópia exata do original)
@@ -2181,6 +2198,7 @@ if (!AUTH.email || !AUTH.session) {
       usuario: null,
       modoVisualizacao: 'cards',
       filtroAtivo: 'todos',
+      diaSelecionado: '',
       ultimaAtualizacao: null,
       loading: false,
       mobileSecondaryOpen: false,
@@ -2222,7 +2240,7 @@ if (!AUTH.email || !AUTH.session) {
     }
 
     function normalizarPerfilAgenda_(perfil) {
-      return String(perfil || '')
+      return Auth.perfilCanonico(perfil)
         .normalize('NFD')
         .replace(/[\u0300-\u036f]/g, '')
         .trim()
@@ -2343,7 +2361,7 @@ if (!AUTH.email || !AUTH.session) {
 
     function ehPerfilGestorAgenda_(perfil) {
       const p = normalizarPerfilAgenda_(perfil);
-      return p === 'proprietario' || p === 'socio' || p === 'administrador' || p === 'admin';
+      return p === 'proprietario' || p === 'administrador';
     }
 
     function aplicarFallbackLucideAgenda_() {
@@ -2394,7 +2412,7 @@ if (!AUTH.email || !AUTH.session) {
 
     function perfilExibicaoAgenda_(perfil) {
       const p = normalizarPerfilAgenda_(perfil);
-      if (p === 'socio' || p === 'administrador' || p === 'admin') return 'Administrador';
+      if (p === 'administrador') return 'Administrador';
       return perfil || 'Usuário';
     }
 
@@ -2856,6 +2874,8 @@ calcularDiasIntervalo(dataInicio, dataFim) {
         const el = document.getElementById('agendaOfflineStatus');
         if (!el) return;
         el.classList.toggle('show', !!AppState.offlineAtivo);
+        const novo = document.getElementById('faNovo');
+        if (novo) novo.disabled = !!AppState.offlineAtivo;
       },
 
       atualizarAvisoRecorteHistorico_(filtroAtivo) {
@@ -2997,7 +3017,12 @@ calcularDiasIntervalo(dataInicio, dataFim) {
         const filtroResumoEl = document.getElementById('agendaFilterSummary');
         if (filtroResumoEl) {
           const filtro = String(AppState.filtroAtivo || 'todos');
-          filtroResumoEl.textContent = filtro.charAt(0).toUpperCase() + filtro.slice(1);
+          filtroResumoEl.classList.toggle('fa-data-ativa', filtro === 'dia');
+          filtroResumoEl.textContent = filtro === 'dia'
+            ? AppState.diaSelecionado.split('-').reverse().join('/')
+            : filtro.charAt(0).toUpperCase() + filtro.slice(1);
+          document.getElementById('abrirCalendarioAgenda')?.setAttribute('aria-pressed', String(filtro === 'dia'));
+          document.getElementById('faHoje')?.setAttribute('aria-pressed', String(filtro === 'hoje'));
         }
 
         const modoResumoEl = document.getElementById('agendaViewSummary');
@@ -3874,6 +3899,7 @@ renderizarEventosDentro(evento) {
         }
 
         AppState.filtroAtivo = tipo;
+        if (tipo !== 'dia') AppState.diaSelecionado = '';
         AppState.todosLimiteAtual = 0;
 
         const hoje = new Date();
@@ -3891,6 +3917,10 @@ renderizarEventosDentro(evento) {
             // em lotes, começando pelos mais recentes, sem descartar resultados.
             break;
 
+          case 'dia':
+            eventosFiltrados = eventosFiltrados.filter(e =>
+              AgendaCalendario.incluiDia(e, AppState.diaSelecionado, data => Utils.parseData(data)));
+            break;
           case 'hoje':
             eventosFiltrados = eventosFiltrados.filter(e => {
               const data = Utils.parseData(e.data);
@@ -4053,6 +4083,7 @@ renderizarEventosDentro(evento) {
 
           const eventosOrdenados = this.ordenarEventosAgenda(eventosFiltrados);
           AppState.filtroAtivo = 'personalizado';
+          AppState.diaSelecionado = '';
           AppState.eventosFiltrados = eventosOrdenados;
           UI.renderizarEventos(eventosOrdenados);
           UI.atualizarAvisoRecorteHistorico_('personalizado');
@@ -4112,6 +4143,7 @@ renderizarEventosDentro(evento) {
           // 1. Carrega usuário
           await AgendaController.carregarUsuario();
           AgendaController.aplicarRestricoesPerfil();
+          FaNav.atualizarPerfil();
           AgendaController.hidratarConfigLocalRapida_();
 
           // 1.1 Renderização instantânea com cache (se existir)
@@ -4149,8 +4181,11 @@ renderizarEventosDentro(evento) {
           // 5.1 Monta filtros anuais dinâmicos conforme base atual
           AgendaController.atualizarFiltrosAnuaisRapidos();
 
-          // 6. Ativa botão do filtro padrão
+          // 6. Restaura o recorte somente ao retornar pela navegação interna.
           AgendaController.ativarBotaoFiltro(filtroPadrao);
+          restaurarNavegacaoAgenda_();
+          document.getElementById('abrirCalendarioAgenda').disabled = false;
+          document.querySelectorAll('[data-atualizar-agenda]').forEach(botao => { botao.disabled = false; });
 
           Utils.log('✅ Agenda Visual inicializada com sucesso!');
 
@@ -4353,7 +4388,7 @@ renderizarEventosDentro(evento) {
         if (btnMobileMore) btnMobileMore.style.display = 'none';
 
         const btnToggleFilters = document.getElementById('btnToggleFilters');
-        if (btnToggleFilters) btnToggleFilters.style.display = 'none';
+        if (btnToggleFilters) btnToggleFilters.hidden = true;
       },
 
       alternarModoVisualizacao(modo) {
@@ -4782,6 +4817,7 @@ renderizarEventosDentro(evento) {
       this.atualizarFiltrosAnuaisRapidos();
 
       const filtro = AppState.filtroAtivo || (isPerfilRestritoAgenda() ? 'proximos' : 'todos');
+      const abertoAntes = document.querySelector('.evento-card.open')?.dataset.eventoId;
       if (filtro === 'personalizado') {
         const advanced = document.getElementById('filtersAdvanced');
         const estavaAberto = !!(advanced && advanced.classList.contains('show'));
@@ -4795,6 +4831,10 @@ renderizarEventosDentro(evento) {
         }
       } else {
         FiltroManager.aplicarFiltroRapido(filtro);
+      }
+      if (abertoAntes) {
+        const aberto = Array.from(document.querySelectorAll('.evento-card')).find(el => el.dataset.eventoId === abertoAntes);
+        if (aberto) aberto.classList.add('open');
       }
       if (notify && isRunAtivo()) {
         UI.showToast('Agenda atualizada com sucesso.', 'success', 1800);
@@ -5097,36 +5137,19 @@ renderizarEventosDentro(evento) {
             });
           }
 
-          // Botão recarregar
-          const btnRecarregar = document.getElementById('btnRecarregar');
-          if (btnRecarregar) {
-            btnRecarregar.addEventListener('click', async (e) => {
-              if (AppState.offlineAtivo) {
-                UI.showToast('Modo offline ativo. Atualização exige internet.', 'warning', 2200);
-                return;
-              }
-              // Shift + clique mantém atualização forçada como fallback.
-              const force = !!(e && e.shiftKey);
-              btnRecarregar.classList.add('loading');
-              btnRecarregar.style.pointerEvents = 'none';
-              if (force) {
-                Utils.log('🔄 Atualização forçada solicitada pelo usuário (Shift+clique)');
-              } else {
-                Utils.log('🔄 Sincronização inteligente solicitada pelo usuário');
-              }
-              try {
-                await AgendaController.revalidarCacheEmSegundoPlano({
-                  notify: true,
-                  toastSemMudanca: true,
-                  showCheckingStatus: true,
-                  force: force
-                });
-              } finally {
-                btnRecarregar.classList.remove('loading');
-                btnRecarregar.style.pointerEvents = '';
-              }
-            });
-          }
+          AgendaControles.iniciar(opcoes => AgendaController.revalidarCacheEmSegundoPlano(opcoes));
+          AgendaCalendario.iniciar({
+            eventos: () => AppState.eventos,
+            perfil: () => normalizarPerfilAgenda_(AppState.usuario.perfil),
+            parse: data => Utils.parseData(data),
+            diaAtual: () => AppState.diaSelecionado,
+            escolher: dia => {
+              AppState.diaSelecionado = dia;
+              FiltroManager.aplicarFiltroRapido('dia');
+              AgendaController.ativarBotaoFiltro('dia');
+              document.getElementById('eventosContainer').scrollIntoView({block:'start'});
+            }
+          });
 
           // Botão toggle filtros no footer
           const btnToggleFilters = document.getElementById('btnToggleFilters');
@@ -5139,6 +5162,7 @@ renderizarEventosDentro(evento) {
               const toggleBtn = document.getElementById('toggleAdvanced');
               if (toggleBtn) {
                 toggleBtn.click();
+                document.querySelector('.filters-container')?.scrollIntoView({block:'start'});
               }
             });
           }
@@ -5264,9 +5288,43 @@ renderizarEventosDentro(evento) {
       }
     }
 
-    function irParaHome() {
-      Utils.log('Ir para home');
-      window.location.href = 'index.html?menu=1';
+    let retornoAgenda_ = null;
+    document.addEventListener('DOMContentLoaded', () => {
+      FaNav.contexto(() => ({
+        filtro:AppState.filtroAtivo, dia:AppState.diaSelecionado, modo:AppState.modoVisualizacao,
+        aberto:document.querySelector('.evento-card.open')?.dataset.eventoId,
+        posicao:window.scrollY, limite:AppState.todosLimiteAtual,
+        campos:AppState.filtroAtivo === 'personalizado'
+          ? Array.from(document.querySelectorAll('#filtersAdvanced input, #filtersAdvanced select'), el => [el.id,el.value])
+          : []
+      }), dados => { retornoAgenda_ = dados; });
+    });
+
+    function restaurarNavegacaoAgenda_() {
+      const volta = retornoAgenda_;
+      retornoAgenda_ = null;
+      if (!volta) return;
+      if (volta.modo === 'planilha' && isGestorAgenda()) AgendaController.alternarModoVisualizacao('planilha');
+      if (volta.filtro === 'personalizado' && isGestorAgenda()) {
+        for (const [id, valor] of volta.campos) {
+          const campo = document.getElementById(id);
+          if (campo && campo.closest('#filtersAdvanced')) campo.value = valor;
+        }
+        FiltroManager.aplicarFiltrosAvancados();
+      } else if (volta.filtro !== 'personalizado') {
+        AppState.diaSelecionado = volta.dia;
+        FiltroManager.aplicarFiltroRapido(volta.filtro);
+        AgendaController.ativarBotaoFiltro(volta.filtro);
+      }
+      if (volta.filtro === 'todos' && volta.limite > AppState.todosLimiteAtual && isGestorAgenda()) {
+        AppState.todosLimiteAtual = volta.limite;
+        UI.renderizarEventos(AppState.eventosFiltrados);
+      }
+      requestAnimationFrame(() => {
+        const aberto = Array.from(document.querySelectorAll('.evento-card')).find(el => el.dataset.eventoId === volta.aberto);
+        if (aberto) aberto.classList.add('open');
+        window.scrollTo(0, volta.posicao);
+      });
     }
 
     // ========================================

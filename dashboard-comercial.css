@@ -1,0 +1,87 @@
+.painel-comercial .kpi .val { font-size: clamp(16px, 1.25vw, 20px); }
+.painel-comercial #insightsBlock { grid-template-columns: 1.2fr 1fr; }
+.painel-comercial .sem-vendedor { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.painel-comercial #kpiResultadoCard .val { color: var(--text); }
+#graficosComerciais, #comparativoComercial { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+#graficosComerciais .bar {
+  grid-template-columns: 22px minmax(0, 1fr) minmax(100px, max-content);
+  padding: 3px 4px;
+}
+#graficosComerciais .v { white-space: nowrap; }
+#graficosComerciais .mini:nth-child(2) .fill { background: #0d8a5d; }
+#graficosComerciais .mini:nth-child(3) .fill { background: #c58a27; }
+#graficosComerciais .mes-selecionado { background: #e8f0fd; border-radius: 6px; }
+.saldo-destaque { margin-top: 12px; font-size: 13px; font-weight: 700; color: var(--navy-2); }
+.comissoes-comerciais .auditoria-row {
+  min-width: 1150px;
+  grid-template-columns: 82px minmax(175px, 1fr) repeat(8, 96px) 100px;
+}
+.comissoes-comerciais .head > div:nth-child(n+3) { text-align: right; }
+#resumoPagamentos { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+#resumoPagamentos .meta-item { padding: 12px; }
+#resumoPagamentos .meta-item:first-child { background: #edf8f3; border-color: #bee9d7; }
+#resumoPagamentos .v { font-size: 18px; }
+#resumoPagamentos .meta-item:first-child .v { color: #08754c; }
+#resumoPagamentos .media-ganhos { margin-top: 6px; color: #246046; font-size: 12px; line-height: 1.45; font-weight: 600; }
+#avisoPagamentos:not(:empty) { margin-top: 10px; line-height: 1.45; }
+#detalhesPagamentos { margin-top: 12px; }
+#comissoesRegistradas, #conferenciaFechamentos { border-top: 1px solid var(--line); margin-top: 14px; padding-top: 12px; }
+#comissoesRegistradas summary, #conferenciaFechamentos summary { color: var(--navy-2); font-size: 13px; font-weight: 700; cursor: pointer; }
+#composicaoLiquida { margin-top: 10px; }
+.liquido-linha { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 10px 4px; font-size: 13px; }
+.liquido-linha strong { white-space: nowrap; }
+.liquido-total { border-top: 1px solid var(--line); font-weight: 700; }
+#comissoesRegistradas p, #conferenciaFechamentos p { margin-top: 8px; line-height: 1.5; }
+#detalhesPagamentos > summary { font-size: 13px; font-weight: 700; color: var(--navy-2); cursor: pointer; }
+.pagamento-mes { border-top: 1px solid var(--line); margin-top: 8px; }
+.pagamento-mes summary, .pagamento-item {
+  display: grid;
+  align-items: center;
+  gap: 10px;
+  font-size: 13px;
+  padding: 10px 4px;
+}
+.pagamento-mes summary { grid-template-columns: 1fr auto; text-transform: capitalize; cursor: pointer; }
+.pagamento-mes summary span::before { content: '›'; display: inline-block; margin-right: 10px; }
+.pagamento-mes[open] summary span::before { transform: rotate(90deg); }
+.pagamento-item { grid-template-columns: 46px minmax(0,1fr) auto; background: #f8faff; }
+.pagamento-item time { color: var(--muted); }
+.pagamento-item span:first-child { grid-column: 1 / 3; font-weight: 600; }
+.pagamento-item span { overflow-wrap: anywhere; }
+@media (max-width: 960px) {
+  .painel-comercial .aud-tip::after { display: none; }
+  #graficosComerciais, .painel-comercial #insightsBlock { grid-template-columns: 1fr; }
+  .comissoes-comerciais .auditoria-row {
+    min-width: 0;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+    padding: 12px;
+  }
+  .comissoes-comerciais .head { display: none; }
+  .comissoes-comerciais .ev-wrap { grid-area: 2 / 1 / 3 / 3; }
+  .comissoes-comerciais .status { grid-area: 1 / 2; }
+  .comissoes-comerciais .num::before {
+    content: attr(data-label);
+    display: block;
+    font-weight: 500;
+    color: var(--muted);
+    margin-bottom: 3px;
+  }
+}
+@media (max-width: 620px) {
+  #resumoPagamentos { grid-template-columns: 1fr; }
+  #resumoPagamentos .meta-item { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+  #resumoPagamentos .meta-item:first-child { display: grid; grid-template-columns: 1fr auto; }
+  #resumoPagamentos .media-ganhos { grid-column: 1 / -1; margin-top: 0; }
+  #resumoPagamentos .v { font-size: 15px; white-space: nowrap; }
+  .pagamento-item { grid-template-columns: 1fr auto; gap: 4px; }
+  .pagamento-item time + span { grid-area: 2 / 1 / 3 / 3; }
+  .pagamento-item span:first-child { grid-column: 1; }
+  .painel-comercial .future-window-grid { grid-template-columns: 1fr; }
+  .painel-comercial .future-window-head { flex-wrap: wrap; }
+  .painel-comercial .kpi { padding: 10px; }
+  .painel-comercial .kpi .val { font-size: clamp(14px, 4vw, 18px); }
+  .painel-comercial .kpi .lbl { font-size: 10px; letter-spacing: 0; }
+  #comparativoComercial, .painel-comercial .sem-vendedor { grid-template-columns: 1fr; }
+  #comparativoComercial .meta-item { display: flex; justify-content: space-between; align-items: center; }
+}

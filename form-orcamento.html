@@ -19,7 +19,7 @@
   <link rel="apple-touch-icon" sizes="180x180" href="img/apple-touch-icon.png"/>
   <title>Gerador de Propostas PDF</title>
 
-  <script src="auth.js"></script>
+  <script src="auth.js?v=perfil-administrador-1"></script>
   <script src="https://unpkg.com/lucide@latest/dist/umd/lucide.min.js" defer></script>
   <link rel="preconnect" href="https://fonts.googleapis.com"/>
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin/>
@@ -901,6 +901,8 @@
   <link rel="stylesheet" href="header-profile.css?v=20260728c"/>
   <script src="header-profile.js?v=20260728c" defer></script>
   <script src="orcamento-consulta-data.js?v=3" defer></script>
+  <link rel="stylesheet" href="navegacao-fa.css?v=2">
+  <script src="navegacao-fa.js?v=2" defer></script>
 </head>
 <body>
   <div class="global-header">
@@ -1095,28 +1097,7 @@
     </details>
   </main>
 
-  <nav class="bottom-nav">
-    <button class="bnav-item" onclick="window.location.href='index.html?menu=1'">
-      <i data-lucide="layout-grid"></i>
-      <span>Início</span>
-    </button>
-    <button class="bnav-item" onclick="window.location.href='agenda.html'">
-      <i data-lucide="calendar-days"></i>
-      <span>Agenda</span>
-    </button>
-    <button class="bnav-item bnav-gravacao" onclick="window.location.href='cadastro-evento.html'">
-      <i data-lucide="plus-circle"></i>
-      <span>Novo</span>
-    </button>
-    <button class="bnav-item" onclick="window.location.href='central-financeira.html'">
-      <i data-lucide="landmark"></i>
-      <span>Financeiro</span>
-    </button>
-    <button class="bnav-item active">
-      <i data-lucide="file-text"></i>
-      <span>Propostas</span>
-    </button>
-  </nav>
+  <nav class="fa-nav" aria-label="Atalhos do módulo"></nav>
 
   <div class="proc-overlay" id="procOverlay" aria-hidden="true">
     <div class="proc-card">
@@ -1192,7 +1173,7 @@
     let processingInterval_ = null;
 
     function normalizarPerfil(perfil) {
-      return String(perfil || '')
+      return Auth.perfilCanonico(perfil)
         .normalize('NFD')
         .replace(/[\u0300-\u036f]/g, '')
         .trim()
@@ -1201,7 +1182,7 @@
 
     function isPerfilLiberado(perfil) {
       const p = normalizarPerfil(perfil);
-      return p === 'proprietario' || p === 'administrador' || p === 'admin' || p === 'socio';
+      return p === 'proprietario' || p === 'administrador';
     }
 
     function preencherHeaderLocal_() {

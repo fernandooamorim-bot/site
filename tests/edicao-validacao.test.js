@@ -31,6 +31,7 @@ test('confirmar libera a tela depois de falhas, sem enviar alteração quando a 
   for(const erro of ['rede','excesso','incompleto','salvar','sucesso']){
     let bloqueado=false, carregando=false, envios=0, avisos=0;
     const contexto = vm.createContext({
+      FaNav:{limparAlteracoes(){}},
       EdicaoValidacao:{...window.EdicaoValidacao, falha(){avisos++}},eventoOriginal:{id:'TST'},registroEhEvento:()=>true,
       document:{getElementById:()=>({disabled:bloqueado,classList:{remove(){}}})},
       fecharModal(){}, coletarDadosFormulario:()=>({...dados}),validarCamposEdicao_:()=>true,
@@ -92,4 +93,71 @@ test('a edição compara o nome próprio, mostra o título anterior e reconhece 
   eventoOriginal.nomeEventoProprio = '';
   formulario.nomeEvento = '';
   assert.equal(contexto.detectarAlteracoes().length, 0);
+  formulario.nomeEvento = 'Novo título';
+  const [alteracao] = contexto.detectarAlteracoes();
+  assert.equal(alteracao.valorAntigoRaw, 'Festa - Ana');
+  assert.equal(alteracao.valorNovo, 'Novo título');
+});
+
+test('o preenchimento após a busca mantém a comissão fixa e percentual bloqueada', () => {
+  const campos = {};
+  for (const id of ['comissaoValor', 'comissaoTipo', 'valorTotal', 'idVendedor', 'valorBV', 'idBV', 'temNF', 'campoValorComissao']) {
+    campos[id] = {dataset: {}, style: {}, classList: {add() {}, remove() {}, toggle(_, ativo) { campos[id].bloqueado = ativo; }}};
+  }
+  const contexto = vm.createContext({
+    perfilUsuario: 'Proprietário', permissaoFinanceira: {permitido: false},
+    eventoOriginal: {}, EventoFinanceiro: {atualizar() {}},
+    document: {getElementById: id => campos[id], createElement: () => ({})}
+  });
+  vm.runInContext(html.slice(html.indexOf('function bloquearEdicaoFinanceira('),
+    html.indexOf('async function aplicarPermissaoFinanceiraEdicao()')), contexto);
+  for (const tipo of ['Percentual', 'Fixo']) {
+    contexto.eventoOriginal.comissaoTipo = tipo;
+    contexto.bloquearEdicaoFinanceira('Movimentação financeira');
+    campos.comissaoTipo.value = tipo;
+    campos.comissaoValor.value = '10,00';
+    contexto.aplicarPermissoesComissaoEdicao();
+    assert.equal(campos.campoValorComissao.style.display, 'block');
+    assert.equal(campos.comissaoValor.value, '10,00');
+    assert.equal(campos.comissaoValor.bloqueado, true);
+    for (const id of Object.keys(campos).filter(id => id !== 'campoValorComissao')) {
+      assert.equal(campos[id].disabled, true, id);
+    }
+    contexto.permissaoFinanceira = {permitido: true};
+    contexto.resetarEstadoEdicaoFinanceiraUI();
+    contexto.aplicarPermissoesComissaoEdicao();
+    assert.equal(campos.comissaoValor.disabled, false);
+    contexto.perfilUsuario = 'Administrador';
+    contexto.aplicarPermissoesComissaoEdicao();
+    assert.equal(campos.comissaoValor.disabled, true);
+    contexto.perfilUsuario = 'Proprietário';
+    contexto.permissaoFinanceira = {permitido: false};
+  }
+});
+
+test('evento antigo permite definir título sem exigir preenchimento em outra edição', () => {
+  const campo = {classList: {toggle(_, oculto) { campo.oculto = oculto; }}};
+  const input = {};
+  const contexto = vm.createContext({
+    eventoOriginal: {nomeEvento: 'Contratante anterior', nomeEventoProprio: ''},
+    modoConversaoReserva: false, atualizarIndicadoresVinculoConversao() {},
+    document: {getElementById: id => ({campoNomeEventoEdicao: campo, nomeEvento: input}[id] || null),
+      querySelector: () => ({textContent: ''})}
+  });
+  vm.runInContext(html.slice(html.indexOf('function configurarVisibilidadeCamposPorTipoEdicao_'),
+    html.indexOf('function renderizarStatusTipoRegistro')), contexto);
+  contexto.configurarVisibilidadeCamposPorTipoEdicao_('Evento');
+  assert.equal(campo.oculto, false);
+  assert.equal(input.required, false);
+  assert.equal(input.placeholder, 'Contratante anterior');
+  contexto.eventoOriginal.nomeEventoProprio = 'Nome próprio';
+  contexto.configurarVisibilidadeCamposPorTipoEdicao_('Evento');
+  assert.equal(input.required, true);
+  contexto.eventoOriginal.nomeEventoProprio = '';
+  contexto.configurarVisibilidadeCamposPorTipoEdicao_('Reserva');
+  assert.equal(campo.oculto, true);
+  contexto.modoConversaoReserva = true;
+  contexto.configurarVisibilidadeCamposPorTipoEdicao_('Reserva');
+  assert.equal(campo.oculto, false);
+  assert.equal(input.required, true);
 });

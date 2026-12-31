@@ -20,7 +20,7 @@
   <link rel="apple-touch-icon" sizes="180x180" href="img/apple-touch-icon.png"/>
   <title>Painel Financeiro • FA Produções</title>
 
-  <script src="auth.js"></script>
+  <script src="auth.js?v=perfil-administrador-1"></script>
   <script src="status-formatters.js"></script>
   <script src="bv-pagamento.js?v=2"></script>
   <link rel="stylesheet" href="bv-pagamento.css?v=1">
@@ -799,6 +799,8 @@
   </style>
   <link rel="stylesheet" href="header-profile.css?v=20260728c"/>
   <script src="header-profile.js?v=20260728c" defer></script>
+  <link rel="stylesheet" href="navegacao-fa.css?v=2">
+  <script src="navegacao-fa.js?v=2" defer></script>
 </head>
 
 <body>
@@ -889,7 +891,7 @@
   ]);
 
   function normalizarPerfil_(perfil) {
-    return String(perfil || '')
+    return Auth.perfilCanonico(perfil)
       .normalize('NFD')
       .replace(/[\u0300-\u036f]/g, '')
       .replace(/\s+/g, ' ')
@@ -898,7 +900,7 @@
   }
 
   function ehSocioAdmin_() {
-    return PERFIL_ATUAL_NORM === 'socio' || PERFIL_ATUAL_NORM === 'administrador' || PERFIL_ATUAL_NORM === 'admin';
+    return PERFIL_ATUAL_NORM === 'administrador';
   }
   function ehProprietario_() {
     return PERFIL_ATUAL_NORM === 'proprietario';
@@ -1708,28 +1710,7 @@ window.addEventListener('load', async () => {
 </script>
 
   <!-- Bottom Navigation — Padrão Global -->
-  <nav class="bottom-nav">
-    <button class="bnav-item" onclick="window.location.href='index.html?menu=1'">
-      <i data-lucide="layout-grid"></i>
-      <span>Início</span>
-    </button>
-    <button class="bnav-item" onclick="window.location.href='agenda.html'">
-      <i data-lucide="calendar-days"></i>
-      <span>Agenda</span>
-    </button>
-    <button class="bnav-item" onclick="window.location.href='cadastro-evento.html'">
-      <i data-lucide="plus-circle"></i>
-      <span>Novo</span>
-    </button>
-    <button class="bnav-item" onclick="window.location.href='editar-evento.html'">
-      <i data-lucide="pencil-line"></i>
-      <span>Editar</span>
-    </button>
-    <button class="bnav-item" onclick="window.location.href='central-financeira.html'">
-      <i data-lucide="dollar-sign"></i>
-      <span>Financeiro</span>
-    </button>
-  </nav>
+  <nav class="fa-nav" aria-label="Atalhos do módulo"></nav>
 
   <script>
   // Inicializa Lucide icons e header do usuário

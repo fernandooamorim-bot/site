@@ -4,7 +4,7 @@ const fs = require('node:fs');
 const vm = require('node:vm');
 const frontendDir = fs.existsSync('FRONTEND') ? 'FRONTEND' : '.';
 const html = fs.readFileSync(`${frontendDir}/agenda.html`,'utf8');
-const source = html.slice(html.indexOf('    let cancelamentoEmAndamento_'),html.indexOf('    function irParaHome()'));
+const source = html.slice(html.indexOf('    let cancelamentoEmAndamento_'),html.indexOf('    let retornoAgenda_ = null;'));
 test('agenda confirma valores, preserva confirmação financeira na etapa fiscal e libera interface',async()=>{
   const calls=[],confirmations=[],button={disabled:false,setAttribute(){},removeAttribute(){}};
   const ctx=vm.createContext({

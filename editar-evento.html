@@ -3,7 +3,8 @@
 <head>
  <script src="https://accounts.google.com/gsi/client" async defer></script>
 <script src="duracoes-agenda.js?v=1"></script>
-<script src="edicao-validacao.js?v=4"></script>
+<script src="edicao-validacao.js?v=5"></script>
+<script src="edicao-vinculos.js?v=2"></script>
 <script src="auth.js"></script>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
@@ -712,6 +713,23 @@
       color: var(--gray-700);
       border-bottom: 1px solid var(--gray-100);
       transition: background 0.15s;
+    }
+
+    .vinculo-sugestoes button {
+      display: block;
+      width: 100%;
+      background: white;
+      border: 0;
+      border-bottom: 1px solid var(--gray-100);
+      text-align: left;
+      overflow-wrap: anywhere;
+      font: inherit;
+      font-size: 14px;
+    }
+
+    .vinculo-sugestoes button:focus-visible {
+      outline: 2px solid var(--navy-500);
+      outline-offset: -2px;
     }
 
     .autocomplete-item:hover {
@@ -1775,6 +1793,8 @@
   </script>
   <link rel="stylesheet" href="evento-financeiro.css?v=6">
   <script src="evento-financeiro.js?v=3"></script>
+  <link rel="stylesheet" href="navegacao-fa.css?v=2">
+  <script src="navegacao-fa.js?v=2" defer></script>
 </head>
 <body>
   <!-- Global Header -->
@@ -2052,11 +2072,13 @@
           <div class="form-row">
             <div class="form-group">
               <label for="nomeContratante"><span id="labelContratanteEdicao">Contratante</span></label>
-              <input type="text" id="nomeContratante" placeholder="Nome do contratante">
+              <div class="autocomplete-wrapper">
+                <input type="text" id="nomeContratante" placeholder="Nome do contratante" autocomplete="off" aria-controls="nomeContratanteSugestoes" aria-expanded="false">
+                <div class="autocomplete-list vinculo-sugestoes" id="nomeContratanteSugestoes" aria-live="polite"></div>
+              </div>
               <input type="hidden" id="idContratante">
               <div id="avisoRefContratante" class="helper-text hidden"></div>
               <div id="acoesContratanteContexto" class="cadastro-context-actions hidden">
-                <button type="button" id="btnRegularizarContratante" class="btn btn-secondary" onclick="regularizarContratanteEdicao()"><i data-lucide="link" aria-hidden="true"></i> Regularizar Contratante</button>
                 <button type="button" id="btnTrocarContratanteVinculo" class="btn btn-secondary hidden" onclick="iniciarTrocaVinculoContratante()"><i data-lucide="repeat-2" aria-hidden="true"></i> Trocar Vínculo</button>
                 <button type="button" id="btnEditarContratanteCadastro" class="btn btn-secondary" onclick="editarCadastroContratanteEdicao()"><i data-lucide="pencil" aria-hidden="true"></i> Editar Contratante</button>
               </div>
@@ -2073,11 +2095,13 @@
           
           <div class="form-group">
             <label for="nomeLocal"><span id="labelLocalEdicao">Local do Evento</span></label>
-            <input type="text" id="nomeLocal" placeholder="Local do evento">
+            <div class="autocomplete-wrapper">
+              <input type="text" id="nomeLocal" placeholder="Local do evento" autocomplete="off" aria-controls="nomeLocalSugestoes" aria-expanded="false">
+              <div class="autocomplete-list vinculo-sugestoes" id="nomeLocalSugestoes" aria-live="polite"></div>
+            </div>
             <input type="hidden" id="idEndereco">
             <div id="avisoRefEndereco" class="helper-text hidden"></div>
             <div id="acoesLocalContexto" class="cadastro-context-actions hidden">
-              <button type="button" id="btnRegularizarLocal" class="btn btn-secondary" onclick="regularizarLocalEdicao()"><i data-lucide="link" aria-hidden="true"></i> Regularizar Local</button>
               <button type="button" id="btnTrocarLocalVinculo" class="btn btn-secondary hidden" onclick="iniciarTrocaVinculoLocal()"><i data-lucide="repeat-2" aria-hidden="true"></i> Trocar Vínculo</button>
               <button type="button" id="btnEditarLocalCadastro" class="btn btn-secondary" onclick="editarCadastroLocalEdicao()"><i data-lucide="pencil" aria-hidden="true"></i> Editar Local</button>
             </div>
@@ -2208,9 +2232,9 @@
       <div id="pendenciasEdicao" role="alert"></div>
       <div id="erroSalvamento" role="alert"></div>
       <div class="actions">
-        <button class="btn btn-secondary" onclick="voltarParaBusca()">Voltar para Busca</button>
+        <button class="btn btn-secondary" onclick="FaNav.voltar()">Voltar</button>
         <button class="btn btn-primary" id="btnRevisarEdicao" onclick="validarEMostrarResumo()">
-          <i data-lucide="clipboard-check" aria-hidden="true"></i> <span>Salvar Alterações</span>
+          <i data-lucide="clipboard-check" aria-hidden="true"></i> <span>Revisar alterações</span>
         </button>
       </div>
     </div>
@@ -2389,7 +2413,10 @@
         <div class="cadastro-modal-grid">
           <div class="form-group">
             <label for="novoTrocaContratanteNome">Nome Completo / Razão Social</label>
-            <input type="text" id="novoTrocaContratanteNome" placeholder="Nome do contratante">
+            <div class="autocomplete-wrapper">
+              <input type="text" id="novoTrocaContratanteNome" placeholder="Nome do contratante" autocomplete="off" aria-controls="novoTrocaContratanteNomeSugestoes" aria-expanded="false">
+              <div class="autocomplete-list vinculo-sugestoes" id="novoTrocaContratanteNomeSugestoes" aria-live="polite"></div>
+            </div>
           </div>
           <div class="form-group">
             <label for="novoTrocaContratanteTipoPessoa">Tipo de Pessoa (opcional)</label>
@@ -2446,7 +2473,10 @@
         <div class="cadastro-modal-grid">
           <div class="form-group">
             <label for="novoTrocaLocalNome">Nome do Local</label>
-            <input type="text" id="novoTrocaLocalNome" placeholder="Nome do local">
+            <div class="autocomplete-wrapper">
+              <input type="text" id="novoTrocaLocalNome" placeholder="Nome do local" autocomplete="off" aria-controls="novoTrocaLocalNomeSugestoes" aria-expanded="false">
+              <div class="autocomplete-list vinculo-sugestoes" id="novoTrocaLocalNomeSugestoes" aria-live="polite"></div>
+            </div>
           </div>
           <div class="form-group">
             <label for="novoTrocaLocalEnderecoCompleto">Endereço Completo</label>
@@ -2874,14 +2904,15 @@ function alterarTipoComissaoEdicao() {
     inputValor.placeholder = 'Ex: 1.500,00';
   }
 
-  const bloqueiaCustom = !usuarioPodeComissaoCustomEdicao_() && exigeValor;
-  inputValor.disabled = bloqueiaCustom;
-  inputValor.classList.toggle('campo-bloqueado', bloqueiaCustom);
+  // Pela busca, os campos são preenchidos depois da verificação financeira.
+  // Atualizar a comissão não pode liberar um campo bloqueado por movimentação.
+  const bloqueado = permissaoFinanceira?.permitido === false || (!usuarioPodeComissaoCustomEdicao_() && exigeValor);
+  inputValor.disabled = bloqueado;
+  inputValor.classList.toggle('campo-bloqueado', bloqueado);
 }
 
 function aplicarPermissoesComissaoEdicao() {
   const select = document.getElementById('comissaoTipo');
-  const inputValor = document.getElementById('comissaoValor');
   if (!select) return;
 
   const podeCustom = usuarioPodeComissaoCustomEdicao_();
@@ -2898,12 +2929,6 @@ function aplicarPermissoesComissaoEdicao() {
       option.disabled = custom;
     }
   });
-
-  if (inputValor) {
-    const tipoAtual = String(select.value || '');
-    inputValor.disabled = !podeCustom && (tipoAtual === 'Percentual' || tipoAtual === 'Fixo');
-    inputValor.classList.toggle('campo-bloqueado', inputValor.disabled);
-  }
 
   alterarTipoComissaoEdicao();
 }
@@ -3337,35 +3362,23 @@ function aplicarFallbackReferenciasMestre(evento) {
 function atualizarAcoesContextuaisCadastro() {
   const ehCompromisso = String(eventoOriginal?.tipoRegistro || '').trim() === 'Compromisso';
   const idContratante = String(document.getElementById('idContratante')?.value || '').trim();
-  const nomeContratante = String(document.getElementById('nomeContratante')?.value || '').trim();
   const wrapContr = document.getElementById('acoesContratanteContexto');
-  const btnRegContr = document.getElementById('btnRegularizarContratante');
   const btnEditContr = document.getElementById('btnEditarContratanteCadastro');
   const btnTrocaContr = document.getElementById('btnTrocarContratanteVinculo');
 
-  if (wrapContr && btnRegContr && btnEditContr && btnTrocaContr) {
-    if (ehCompromisso) {
-      wrapContr.classList.add('hidden');
-    } else {
-    const temAcaoContratante = !!(idContratante || nomeContratante);
-    wrapContr.classList.toggle('hidden', !temAcaoContratante);
-    btnRegContr.classList.toggle('hidden', !!idContratante || !nomeContratante);
+  if (wrapContr && btnEditContr && btnTrocaContr) {
+    wrapContr.classList.toggle('hidden', ehCompromisso || !idContratante);
     btnEditContr.classList.toggle('hidden', !idContratante);
     btnTrocaContr.classList.toggle('hidden', !idContratante);
-    }
   }
 
   const idEndereco = String(document.getElementById('idEndereco')?.value || '').trim();
-  const nomeLocal = String(document.getElementById('nomeLocal')?.value || '').trim();
   const wrapLocal = document.getElementById('acoesLocalContexto');
-  const btnRegLocal = document.getElementById('btnRegularizarLocal');
   const btnEditLocal = document.getElementById('btnEditarLocalCadastro');
   const btnTrocaLocal = document.getElementById('btnTrocarLocalVinculo');
 
-  if (wrapLocal && btnRegLocal && btnEditLocal && btnTrocaLocal) {
-    const temAcaoLocal = !!(idEndereco || nomeLocal);
-    wrapLocal.classList.toggle('hidden', !temAcaoLocal);
-    btnRegLocal.classList.toggle('hidden', !!idEndereco || !nomeLocal);
+  if (wrapLocal && btnEditLocal && btnTrocaLocal) {
+    wrapLocal.classList.toggle('hidden', !idEndereco);
     btnEditLocal.classList.toggle('hidden', !idEndereco);
     btnTrocaLocal.classList.toggle('hidden', !idEndereco);
   }
@@ -3478,10 +3491,12 @@ async function abrirModalTrocaLocal() {
 }
 
 function fecharModalTrocaContratante() {
+  EdicaoVinculos.fechar();
   document.getElementById('modalTrocaContratante')?.classList.remove('show');
 }
 
 function fecharModalTrocaLocal() {
+  EdicaoVinculos.fechar();
   document.getElementById('modalTrocaLocal')?.classList.remove('show');
 }
 
@@ -3573,7 +3588,7 @@ function buscarOpcoesTrocaContratante() {
     const box = document.getElementById('resultadoTrocaContratante');
     if (box) box.innerHTML = '<div class="troca-estado"><span class="troca-spinner"></span>Buscando contratantes...</div>';
     try {
-      const lista = await Auth.apiCall('buscarContratantesVinculo', { q: termo, limit: 20 });
+      const lista = await EdicaoVinculos.consultar('buscarContratantesVinculo', termo, 20);
       if (seq !== buscaTrocaContratanteSeq) return;
       const arr = Array.isArray(lista) ? lista : [];
       if (!arr.length) {
@@ -3602,7 +3617,7 @@ function buscarOpcoesTrocaLocal() {
     const box = document.getElementById('resultadoTrocaLocal');
     if (box) box.innerHTML = '<div class="troca-estado"><span class="troca-spinner"></span>Buscando locais...</div>';
     try {
-      const lista = await Auth.apiCall('buscarEnderecosVinculo', { q: termo, limit: 20 });
+      const lista = await EdicaoVinculos.consultar('buscarEnderecosVinculo', termo, 20);
       if (seq !== buscaTrocaLocalSeq) return;
       const arr = Array.isArray(lista) ? lista : [];
       if (!arr.length) {
@@ -3663,6 +3678,7 @@ async function confirmarTrocaContratante() {
     const idNovo = String(criado.id || '').trim();
     if (!idNovo) throw new Error('ID do contratante não retornado.');
 
+    EdicaoVinculos.invalidar('buscarContratantesVinculo');
     aplicarVinculoContratanteNoFormulario_(idNovo, nome);
     fecharModalTrocaContratante();
     mostrarAlerta('Novo contratante criado e vinculado com sucesso.', 'success');
@@ -3701,24 +3717,14 @@ async function confirmarTrocaLocal() {
       return;
     }
 
-    const criado = await Auth.apiCall('cadastrarEnderecoRapido', { nomeLocal: nome });
+    const criado = await Auth.apiCall('cadastrarEnderecoRapido', {
+      nomeLocal: nome, enderecoCompleto, cidade, estado, linkMaps, observacoes
+    });
     if (!criado?.sucesso) throw new Error(criado?.mensagem || 'Falha ao criar local.');
     const idNovo = String(criado.id || '').trim();
     if (!idNovo) throw new Error('ID do local não retornado.');
 
-    if (enderecoCompleto || cidade || estado || linkMaps || observacoes) {
-      const upd = await Auth.apiCall('atualizarEndereco', {
-        id: idNovo,
-        nome,
-        enderecoCompleto,
-        linkMaps,
-        cidade,
-        estado,
-        observacoes
-      });
-      if (!upd?.sucesso) throw new Error(upd?.mensagem || 'Local criado, mas não foi possível completar os dados.');
-    }
-
+    EdicaoVinculos.invalidar('buscarEnderecosVinculo');
     aplicarVinculoLocalNoFormulario_(idNovo, nome);
     fecharModalTrocaLocal();
     mostrarAlerta('Novo local criado e vinculado com sucesso.', 'success');
@@ -3758,10 +3764,10 @@ function atualizarIndicadoresVinculoConversao() {
       hintContr.textContent = '';
     } else if (!nomeContr) {
       hintContr.classList.remove('hidden');
-      hintContr.textContent = 'Para converter, informe e regularize o Contratante.';
+      hintContr.textContent = 'Digite o nome e selecione o contratante.';
     } else {
       hintContr.classList.remove('hidden');
-      hintContr.textContent = 'Para converter, clique em "Regularizar Contratante".';
+      hintContr.textContent = 'Selecione um contratante ou cadastre pelo nome.';
     }
   }
 
@@ -3771,53 +3777,62 @@ function atualizarIndicadoresVinculoConversao() {
       hintLocal.textContent = '';
     } else if (!nomeLocal) {
       hintLocal.classList.remove('hidden');
-      hintLocal.textContent = 'Para converter, informe e regularize o Local.';
+      hintLocal.textContent = 'Digite o nome e selecione o local.';
     } else {
       hintLocal.classList.remove('hidden');
-      hintLocal.textContent = 'Para converter, clique em "Regularizar Local".';
+      hintLocal.textContent = 'Selecione um local ou cadastre pelo nome.';
     }
   }
 }
 
-async function regularizarContratanteEdicao() {
-  const nome = String(document.getElementById('nomeContratante')?.value || '').trim();
-  if (!nome) {
-    mostrarAlerta('Informe o nome do contratante para regularizar.', 'error');
-    return;
-  }
-  try {
-    mostrarLoadingGlobal('Regularizando contratante...');
-    const res = await Auth.apiCall('regularizarContratante', { nome });
-    if (!res?.sucesso) throw new Error(res?.mensagem || 'Falha ao regularizar contratante.');
-    document.getElementById('idContratante').value = String(res.id || '');
-    document.getElementById('nomeContratante').value = String(res.nome || nome);
-    atualizarAcoesContextuaisCadastro();
-    mostrarAlerta(res.acao === 'criado' ? 'Contratante criado e vinculado.' : 'Contratante vinculado com sucesso.', 'success');
-  } catch (err) {
-    mostrarAlerta('Erro ao regularizar contratante: ' + (err?.message || err), 'error');
-  } finally {
-    esconderLoadingGlobal();
-  }
-}
-
-async function regularizarLocalEdicao() {
-  const nome = String(document.getElementById('nomeLocal')?.value || '').trim();
-  if (!nome) {
-    mostrarAlerta('Informe o nome do local para regularizar.', 'error');
-    return;
-  }
-  try {
-    mostrarLoadingGlobal('Regularizando local...');
-    const res = await Auth.apiCall('regularizarLocal', { nome });
-    if (!res?.sucesso) throw new Error(res?.mensagem || 'Falha ao regularizar local.');
-    document.getElementById('idEndereco').value = String(res.id || '');
-    document.getElementById('nomeLocal').value = String(res.nome || nome);
-    atualizarAcoesContextuaisCadastro();
-    mostrarAlerta(res.acao === 'criado' ? 'Local criado e vinculado.' : 'Local vinculado com sucesso.', 'success');
-  } catch (err) {
-    mostrarAlerta('Erro ao regularizar local: ' + (err?.message || err), 'error');
-  } finally {
-    esconderLoadingGlobal();
+function configurarVinculosEdicao_() {
+  const tipos = [
+    {tipo:'Contratante', buscar:'buscarContratantesVinculo', regularizar:'regularizarContratante',
+      aplicar:aplicarVinculoContratanteNoFormulario_, abrir:abrirModalTrocaContratante,
+      alternar:alternarAbaTrocaContratante, fechar:fecharModalTrocaContratante},
+    {tipo:'Local', buscar:'buscarEnderecosVinculo', regularizar:'regularizarLocal',
+      aplicar:aplicarVinculoLocalNoFormulario_, abrir:abrirModalTrocaLocal,
+      alternar:alternarAbaTrocaLocal, fechar:fecharModalTrocaLocal}
+  ];
+  for (const {tipo, buscar, regularizar, aplicar, abrir, alternar, fechar} of tipos) {
+    const campo = 'nome' + tipo;
+    const campoNovo = 'novoTroca' + tipo + 'Nome';
+    EdicaoVinculos.configurar({
+      campo, acao:buscar, selecionar:aplicar,
+      async criar(nome) {
+        const input = document.getElementById(campo);
+        const evento = eventoOriginal;
+        if (!confirm('Cadastrar e vincular “' + nome + '” usando apenas o nome?')) return;
+        travarAcoes(true);
+        mostrarLoadingGlobal('Verificando cadastro…');
+        try {
+          const res = await Auth.apiCall(regularizar, {nome});
+          if (!res?.sucesso || !res.id) throw new Error(res?.mensagem || 'Não foi possível vincular.');
+          if (evento !== eventoOriginal || input.value.trim() !== nome) return;
+          EdicaoVinculos.invalidar(buscar);
+          aplicar(res.id, res.nome || nome);
+          mostrarAlerta(res.acao === 'criado' ? 'Cadastro criado e vinculado.' : 'Cadastro existente vinculado.', 'success');
+        } catch (err) {
+          mostrarAlerta(err.message || 'Não foi possível vincular.', 'error');
+        } finally {
+          esconderLoadingGlobal();
+          travarAcoes(false);
+        }
+      },
+      completar(nome) {
+        abrir();
+        alternar('novo');
+        document.getElementById(campoNovo).value = nome;
+        document.getElementById(campoNovo).focus();
+      }
+    });
+    EdicaoVinculos.configurar({
+      campo:campoNovo, acao:buscar,
+      selecionar(id, nome) {
+        aplicar(id, nome);
+        fechar();
+      }
+    });
   }
 }
 
@@ -3873,6 +3888,7 @@ async function salvarCadastroContratanteEdicao() {
     mostrarLoadingGlobal('Atualizando contratante...');
     const res = await Auth.apiCall('atualizarContratante', { id, nome, telefone, email, cpfCnpj, tipoPessoa, representanteLegal, enderecoCompleto });
     if (!res?.sucesso) throw new Error(res?.mensagem || 'Falha ao atualizar contratante.');
+    EdicaoVinculos.invalidar('buscarContratantesVinculo');
     document.getElementById('nomeContratante').value = String(res.nome || nome);
     atualizacaoMestreEmEdicao.contratante = true;
     atualizarAcoesContextuaisCadastro();
@@ -3943,6 +3959,7 @@ async function salvarCadastroLocalEdicao() {
       observacoes
     });
     if (!res?.sucesso) throw new Error(res?.mensagem || 'Falha ao atualizar local.');
+    EdicaoVinculos.invalidar('buscarEnderecosVinculo');
     document.getElementById('nomeLocal').value = String(res.nome || nome);
     atualizacaoMestreEmEdicao.local = true;
     atualizarAcoesContextuaisCadastro();
@@ -4004,7 +4021,7 @@ function ativarConversaoReserva() {
 
 function configurarVisibilidadeCamposPorTipoEdicao_(tipoOriginal) {
   const tipo = String(tipoOriginal || 'Evento').trim();
-  document.querySelector('#btnRevisarEdicao span').textContent = modoConversaoReserva ? 'Revisar conversão' : 'Salvar Alterações';
+  document.querySelector('#btnRevisarEdicao span').textContent = modoConversaoReserva ? 'Revisar conversão' : 'Revisar alterações';
   const isEvento = tipo === 'Evento' || modoConversaoReserva;
   const isReserva = tipo === 'Reserva' && !modoConversaoReserva;
   const isReuniao = tipo === 'Reunião';
@@ -4063,9 +4080,9 @@ function configurarVisibilidadeCamposPorTipoEdicao_(tipoOriginal) {
   const exibeObservacoes = isEvento || isCompromisso;
 
   if (campoTipoEvento) campoTipoEvento.classList.toggle('hidden', !exibeTipoEvento);
-  // Não força migração durante a edição: o campo aparece apenas em
-  // registros que já usam NOME_EVENTO ou na conversão de reserva.
-  const exibeNomeEvento = !!String(eventoOriginal?.nomeEventoProprio || '').trim() || modoConversaoReserva;
+  // A edição de um evento antigo pode definir o primeiro título sem alterar o contratante.
+  const nomeObrigatorio = !!String(eventoOriginal?.nomeEventoProprio || '').trim() || modoConversaoReserva;
+  const exibeNomeEvento = isEvento || nomeObrigatorio;
   if (campoNomeEvento) campoNomeEvento.classList.toggle('hidden', !exibeNomeEvento);
   if (campoProjeto) campoProjeto.classList.toggle('hidden', !exibeProjeto);
   if (campoMotivo) campoMotivo.classList.toggle('hidden', !exibeMotivo);
@@ -4085,7 +4102,7 @@ function configurarVisibilidadeCamposPorTipoEdicao_(tipoOriginal) {
   if (inputObservacoes) inputObservacoes.disabled = !exibeObservacoes;
 
   if (inputTipoEvento) inputTipoEvento.required = isEvento || isCompromisso;
-  if (inputNomeEvento) inputNomeEvento.required = exibeNomeEvento;
+  if (inputNomeEvento) inputNomeEvento.required = nomeObrigatorio;
   if (inputProjeto) inputProjeto.required = false;
   if (inputMotivo) inputMotivo.required = !isEvento && !isReuniao && !isReserva && !isCompromisso;
   if (motivoReservaPreset) motivoReservaPreset.required = isReserva;
@@ -4182,7 +4199,9 @@ function configurarVisibilidadeCamposPorTipoEdicao_(tipoOriginal) {
     const cfgNome = configuracoesNome[tipo] || ['Nome do Registro', 'Informe um nome'];
     const labelNome = document.querySelector('#campoNomeEventoEdicao label span:first-child');
     if (labelNome) labelNome.textContent = cfgNome[0];
-    inputNomeEvento.placeholder = cfgNome[1];
+    inputNomeEvento.placeholder = nomeObrigatorio
+      ? cfgNome[1]
+      : (String(eventoOriginal?.nomeEvento || '').trim() || 'Nome do contratante');
   }
   if (inputLocal) {
     inputLocal.placeholder = isCompromisso
@@ -4318,10 +4337,7 @@ async function iniciarEditarEvento() {
       document.documentElement.classList.remove('edicao-direta-pendente');
 
       const promessaEvento = carregarEventoPorId(EVENTO_ID_URL);
-      const promessaReferencias = Promise.allSettled([
-        carregarDropdowns({ autoFill: false }),
-        carregarContratantesParaAutocomplete()
-      ]);
+      const promessaReferencias = Promise.allSettled([carregarDropdowns({ autoFill: false })]);
 
       const evento = await promessaEvento;
       eventoAtual = evento;
@@ -4438,14 +4454,13 @@ async function iniciarEditarEvento() {
 
 // Helper para carregar evento por id (usado na inicialização por URL)
 async function carregarEventoPorId(idEvento) {
-  const response = await Auth.apiCall('buscarEventoParaEdicao', {
-    idEvento: idEvento
-  });
+  const response = await Auth.apiCall('buscarEventoParaEdicao', {idEvento, incluirVinculos: true});
 
   if (!response || !response.sucesso) {
     throw new Error(response?.mensagem || 'Evento não encontrado');
   }
 
+  EdicaoVinculos.carregar(response.vinculos);
   return response.evento;
 }
     
@@ -4786,17 +4801,8 @@ function mostrarResultados(eventos) {
       // ============================
       // FASE 2 — BUSCA BACKEND
       // ============================
-      const resultado = await Auth.apiCall('buscarEventoParaEdicao', {
-        idEvento: idEvento
-      });
-
-      if (!resultado || !resultado.sucesso) {
-        throw new Error(resultado?.mensagem || 'Erro ao carregar evento');
-      }
-
-      // snapshot seguro
-      eventoAtual = resultado.evento;
-      eventoOriginal = JSON.parse(JSON.stringify(resultado.evento));
+      eventoAtual = await carregarEventoPorId(idEvento);
+      eventoOriginal = JSON.parse(JSON.stringify(eventoAtual));
       prepararContratoEventoEdicao_();
       modoConversaoReserva = false;
 
@@ -4849,77 +4855,28 @@ async function validarImpactoFinanceiroAntesSalvar(dados) {
     async function carregarDropdowns(opts = {}) {
       const autoFill = opts.autoFill !== false;
 
-      const [
-        resCerimonialistas,
-        resVendedores,
-        resParceiros,
-        resTipos,
-        resTiposCompromisso,
-        resDuracoes,
-        resProjetos,
-        resMotivosReuniao,
-        resMotivosReserva
-      ] = await Promise.allSettled([
-        carregarComCache('cerimonialistas', async () => {
-          const resposta = await Auth.apiCall('listarCerimonialistas', {});
-          if (resposta && resposta.error) throw new Error(resposta.error);
-          return Array.isArray(resposta) ? resposta : [];
-        }),
-        carregarComCache('vendedores', async () => {
-          const resposta = await Auth.apiCall('listarVendedores', {});
-          if (resposta && resposta.error) throw new Error(resposta.error);
-          return Array.isArray(resposta) ? resposta : [];
-        }),
-        carregarComCache('parceirosBV', async () => {
-          const resposta = await Auth.apiCall('listarParceirosBV', {});
-          if (resposta && resposta.error) throw new Error(resposta.error);
-          return Array.isArray(resposta) ? resposta : [];
-        }),
-        carregarComCache('tiposEvento', async () => {
-          const resposta = await Auth.apiCall('listarTiposEvento', {});
-          if (resposta && resposta.error) throw new Error(resposta.error);
-          return Array.isArray(resposta) ? resposta : [];
-        }),
-        carregarComCache('tiposCompromisso', async () => {
-          const resposta = await Auth.apiCall('listarTiposCompromisso', {});
-          if (resposta && resposta.error) throw new Error(resposta.error);
-          return Array.isArray(resposta) ? resposta : [];
-        }),
-        carregarComCache('duracoes', async () => {
-          const resposta = await Auth.apiCall('listarDuracoesPadrao', {});
-          if (resposta && resposta.error) throw new Error(resposta.error);
-          return Array.isArray(resposta) ? resposta : [];
-        }),
-        carregarComCache('projetos', async () => {
-          const resposta = await Auth.apiCall('listarProjetosSugeridos', {});
-          if (resposta && resposta.error) throw new Error(resposta.error);
-          return Array.isArray(resposta) ? resposta : [];
-        }),
-        carregarComCache('motivosReuniao', async () => {
-          const resposta = await Auth.apiCall('obterConfig', { chave: 'REUNIAO_MOTIVOS_PADRAO' });
-          return parseListaConfigEdicao_(resposta);
-        }),
-        carregarComCache('motivosReserva', async () => {
-          const resposta = await Auth.apiCall('obterConfig', { chave: 'RESERVA_MOTIVOS_PADRAO' });
-          return parseListaConfigEdicao_(resposta);
-        })
-      ]);
+      const referencias = await carregarComCache('referenciasEdicao', async () => {
+        const dados = await Auth.apiCall('carregarReferenciasEdicao');
+        if (!dados || !Array.isArray(dados.vendedores)) throw new Error('Não foi possível carregar os cadastros.');
+        return dados;
+      });
+      const {cerimonialistas, vendedores, parceirosBV, tiposEvento, tiposCompromisso, duracoes, projetos} = referencias;
 
-      if (resCerimonialistas.status === 'fulfilled') {
-        popularDropdown('idCerimonialista', resCerimonialistas.value, true);
+      if (Array.isArray(cerimonialistas)) {
+        popularDropdown('idCerimonialista', cerimonialistas, true);
       }
 
-      if (resVendedores.status === 'fulfilled') {
-        popularDropdown('idVendedor', resVendedores.value, true, 'Selecione...');
+      if (Array.isArray(vendedores)) {
+        popularDropdown('idVendedor', vendedores, true, 'Selecione...');
       }
 
       Auth.apiCall('obterPercentualNF').then(EventoFinanceiro.atualizarNF).catch(() => {});
-      if (resParceiros.status === 'fulfilled') {
-        popularDropdown('idBV', resParceiros.value, true);
+      if (Array.isArray(parceirosBV)) {
+        popularDropdown('idBV', parceirosBV, true);
       }
 
-      if (resTipos.status === 'fulfilled') {
-        const tipos = resTipos.value;
+      if (Array.isArray(tiposEvento)) {
+        const tipos = tiposEvento;
         window.__tiposEventoEdicao = tipos;
         const sel = document.getElementById('tipoEvento');
         if (sel) {
@@ -4933,16 +4890,16 @@ async function validarImpactoFinanceiroAntesSalvar(dados) {
           __dropdownsProntos.tipoEvento = true;
         }
       }
-      if (resTiposCompromisso.status === 'fulfilled') {
-        window.__tiposCompromissoEdicao = resTiposCompromisso.value;
+      if (Array.isArray(tiposCompromisso)) {
+        window.__tiposCompromissoEdicao = tiposCompromisso;
       }
 
       {
-        const duracoes = DuracoesAgenda.opcoes(resDuracoes.value);
+        const opcoesDuracao = DuracoesAgenda.opcoes(duracoes);
         const sel = document.getElementById('duracao');
         if (sel) {
           sel.innerHTML = '<option value="">Selecione...</option>';
-          duracoes.forEach(minutos => {
+          opcoesDuracao.forEach(minutos => {
             const h = Math.floor(minutos / 60);
             const m = minutos % 60;
             const label = m > 0 ? `${h}h${m}` : `${h}h`;
@@ -4956,8 +4913,7 @@ async function validarImpactoFinanceiroAntesSalvar(dados) {
         }
       }
 
-      if (resProjetos.status === 'fulfilled') {
-        const projetos = resProjetos.value;
+      if (Array.isArray(projetos)) {
         const sel = document.getElementById('projeto');
         if (sel) {
           sel.innerHTML = '<option value="">Selecione...</option>';
@@ -4972,14 +4928,10 @@ async function validarImpactoFinanceiroAntesSalvar(dados) {
         }
       }
 
-      if (resMotivosReuniao.status === 'fulfilled') {
-        const lista = Array.isArray(resMotivosReuniao.value) ? resMotivosReuniao.value : [];
-        if (lista.length) motivosReuniaoPadraoEdicao = lista;
-      }
-      if (resMotivosReserva.status === 'fulfilled') {
-        const lista = Array.isArray(resMotivosReserva.value) ? resMotivosReserva.value : [];
-        if (lista.length) motivosReservaPadraoEdicao = lista;
-      }
+      const reuniao = parseListaConfigEdicao_(referencias.motivosReuniao);
+      const reserva = parseListaConfigEdicao_(referencias.motivosReserva);
+      motivosReuniaoPadraoEdicao = reuniao.length ? reuniao : [...MOTIVOS_REUNIAO_PADRAO_FALLBACK_EDICAO];
+      motivosReservaPadraoEdicao = reserva.length ? reserva : [...MOTIVOS_RESERVA_PADRAO_FALLBACK_EDICAO];
       popularMotivosReuniaoEdicao_(document.getElementById('motivoRegistro')?.value || '');
       popularMotivosReservaEdicao_(document.getElementById('motivoRegistro')?.value || '');
 
@@ -5028,6 +4980,7 @@ async function validarImpactoFinanceiroAntesSalvar(dados) {
     }
     
 function preencherFormulario(evento) {
+  EdicaoVinculos.fechar();
   EdicaoValidacao.limpar();
   atualizacaoMestreEmEdicao.contratante = false;
   atualizacaoMestreEmEdicao.local = false;
@@ -5312,12 +5265,15 @@ function formatarValorResumoAlteracao_(campo, valor, origem) {
   const valorNovo = String(dados[campo] ?? '');
 
   if (valorAntigo !== valorNovo) {
+    const tituloAnterior = campo === 'nomeEvento' && !valorAntigo
+      ? eventoOriginal.nomeEvento
+      : valorAntigo;
     alteracoes.push({
       idCampo: campo,
       campo: campos[campo],
-      valorAntigo: valorAntigo || '(vazio)',
+      valorAntigo: tituloAnterior || '(vazio)',
       valorNovo: valorNovo || '(vazio)',
-      valorAntigoRaw: valorAntigo,
+      valorAntigoRaw: tituloAnterior,
       valorNovoRaw: valorNovo,
       impacto: impactos[campo] || null
     });
@@ -5525,6 +5481,9 @@ function formatarValorResumoAlteracao_(campo, valor, origem) {
       const faltantes = evento || tipo === 'Compromisso'
         ? EdicaoValidacao.pendencias(dados, modoConversaoReserva)
         : [];
+      if (!modoConversaoReserva && (tipo === 'Evento' || tipo === 'Reserva')) {
+        EdicaoValidacao.validarVinculosAlterados(dados, eventoOriginal, faltantes);
+      }
       const exigeNome = String(eventoOriginal?.nomeEventoProprio || '').trim();
       if (exigeNome && !modoConversaoReserva && !dados.nomeEvento.trim()) {
         faltantes.unshift({id:'nomeEvento', mensagem:'Informe o nome do registro.'});
@@ -5627,6 +5586,7 @@ function formatarValorResumoAlteracao_(campo, valor, origem) {
           ...dadosFormulario
         });
         if (!resultado?.sucesso) throw new Error(resultado?.mensagem || 'Erro ao salvar');
+        FaNav.limparAlteracoes();
         document.getElementById('successCard').classList.remove('hidden');
       } catch (erro) {
         EdicaoValidacao.falha(erro?.message || erro);
@@ -5743,6 +5703,7 @@ function formatarValorResumoAlteracao_(campo, valor, origem) {
     // ========================================
     window.voltarParaBusca = function() {
       if (confirm('Descartar alterações e voltar para a busca?')) {
+        FaNav.limparAlteracoes();
         document.querySelector('.search-section').style.display = 'block';
         document.getElementById('formEdicao').classList.add('hidden');
         eventoAtual = null;
@@ -6026,31 +5987,11 @@ window.addEventListener('load', async () => {
   </script>
 
   <!-- Bottom Navigation — Padrão Global -->
-  <nav class="bottom-nav">
-    <button class="bnav-item" onclick="window.location.href='index.html?menu=1'">
-      <i data-lucide="layout-grid"></i>
-      <span>Início</span>
-    </button>
-    <button class="bnav-item" onclick="window.location.href='agenda.html'">
-      <i data-lucide="calendar-days"></i>
-      <span>Agenda</span>
-    </button>
-    <button class="bnav-item" onclick="window.location.href='cadastro-evento.html'">
-      <i data-lucide="plus-circle"></i>
-      <span>Novo</span>
-    </button>
-    <button class="bnav-item active">
-      <i data-lucide="pencil-line"></i>
-      <span>Editar</span>
-    </button>
-    <button class="bnav-item" onclick="window.location.href='central-financeira.html'">
-      <i data-lucide="dollar-sign"></i>
-      <span>Financeiro</span>
-    </button>
-  </nav>
+  <nav class="fa-nav" aria-label="Atalhos do módulo"></nav>
 
   <script>
   document.addEventListener('DOMContentLoaded', function() {
+    configurarVinculosEdicao_();
     if (window.lucide) lucide.createIcons();
     var nome = localStorage.getItem('auth_nome') || '';
     var avatarEl = document.getElementById('ghAvatar');

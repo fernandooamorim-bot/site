@@ -8,15 +8,18 @@
   <link rel="icon" href="img/favicon.ico">
   <link rel="manifest" href="site.webmanifest">
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap">
-  <link rel="stylesheet" href="historico-financeiro.css?v=1">
+  <link rel="stylesheet" href="historico-financeiro.css?v=ganhos-b4147d8">
   <script src="auth.js"></script>
   <script src="https://unpkg.com/lucide@1.39.0/dist/umd/lucide.min.js" defer></script>
-  <script src="historico-financeiro.js?v=2" defer></script>
+  <script src="historico-pessoa.js?v=ganhos-b4147d8" defer></script>
+  <script src="historico-financeiro.js?v=ganhos-b4147d8" defer></script>
+  <link rel="stylesheet" href="navegacao-fa.css?v=2">
+  <script src="navegacao-fa.js?v=2" defer></script>
 </head>
 <body>
   <header>
     <nav>
-      <a href="./?menu=1"><i data-lucide="arrow-left" aria-hidden="true"></i>Menu</a>
+      <a href="./?menu=1"><i data-lucide="arrow-left" aria-hidden="true"></i>Voltar</a>
       <a href="./central-financeira?mode=fiscalizacao"><i data-lucide="shield-check" aria-hidden="true"></i>Fiscalização</a>
     </nav>
   </header>
@@ -24,6 +27,43 @@
     <h1>Histórico Financeiro</h1>
     <p id="estado" role="status">Verificando acesso…</p>
     <section id="consulta" hidden>
+      <div class="abas" role="group" aria-label="Visualização">
+        <button type="button" data-visao="movimentos" aria-pressed="true">Movimentações</button>
+        <button type="button" data-visao="pessoa" aria-pressed="false">Por pessoa</button>
+        <button type="button" data-visao="bv" aria-pressed="false">BV por parceiro</button>
+        <button type="button" data-visao="nf" aria-pressed="false">Eventos com NF</button>
+      </div>
+      <p id="guiaHistorico" aria-live="polite"></p>
+      <section id="pessoas" hidden>
+        <div class="filtros">
+          <label>Referência<select id="pessoaBase">
+            <option value="movimento">Data do pagamento</option>
+            <option value="evento">Data do evento</option>
+          </select></label>
+          <label>Período<select id="pessoaPeriodo">
+            <option value="ano">Ano inteiro</option>
+            <option value="mes">Mês</option>
+            <option value="intervalo">Intervalo personalizado</option>
+          </select></label>
+          <label id="pessoaAnoCampo">Ano<select id="pessoaAno"></select></label>
+          <label id="pessoaMesCampo" hidden>Mês<select id="pessoaMes"></select></label>
+          <label id="pessoaInicioCampo" hidden>Início<input type="date" id="pessoaInicio" required></label>
+          <label id="pessoaFimCampo" hidden>Fim<input type="date" id="pessoaFim" required></label>
+          <label>Categoria<select id="pessoaCategoria">
+            <option value="">Todas</option>
+            <option value="Integrante">Integrantes</option>
+            <option value="Vendedor">Vendedores</option>
+            <option value="Parceiro">Parceiros</option>
+            <option value="Beneficiário">Outros beneficiários</option>
+          </select></label>
+          <label>Buscar por nome<input type="search" id="pessoaBusca" placeholder="Digite um nome"></label>
+          <label class="pessoa-selecao">Pessoa<select id="pessoaNome" disabled></select></label>
+          <button type="button" id="pessoaAtualizar">Atualizar</button>
+        </div>
+        <p id="pessoaEstado" role="status"></p>
+        <div id="pessoaResultado"></div>
+      </section>
+      <section id="movimentos">
       <div class="filtros">
         <label>Referência<select id="base">
           <option value="movimento">Data da movimentação</option>
@@ -48,14 +88,11 @@
       </div>
       <div id="resumo" aria-live="polite"></div>
       <p id="nota"></p>
-      <div class="abas" role="group" aria-label="Visualização">
-        <button type="button" data-visao="movimentos" aria-pressed="true">Movimentações</button>
-        <button type="button" data-visao="bv" aria-pressed="false">BV por parceiro</button>
-        <button type="button" data-visao="nf" aria-pressed="false">Eventos com NF</button>
-      </div>
       <div id="resultado"></div>
       <button type="button" id="mais" hidden>Carregar mais</button>
+      </section>
     </section>
   </main>
+  <nav class="fa-nav" aria-label="Atalhos do módulo"></nav>
 </body>
 </html>

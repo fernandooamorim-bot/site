@@ -19,6 +19,9 @@
   <script src="dashboard-v2-inteligencia.js?v=20261222gestao2" defer></script>
   <link rel="stylesheet" href="dashboard-saidas.css?v=gestao5">
   <script src="dashboard-saidas.js?v=gestao5" defer></script>
+  <link rel="stylesheet" href="navegacao-fa.css?v=2">
+  <script src="https://unpkg.com/lucide@1.39.0/dist/umd/lucide.min.js" defer></script>
+  <script src="navegacao-fa.js?v=2" defer></script>
 </head>
 <body>
   <div class="app-shell">
@@ -45,7 +48,7 @@
 
     <main class="main-content" id="visao-geral">
       <header class="mobile-header">
-        <a class="mobile-brand" href="./?menu=1"><img src="img/logo.png" alt="FA Produções"><span>Dashboard 2.0</span></a>
+        <a class="mobile-brand" href="./?menu=1"><i data-lucide="arrow-left" aria-hidden="true"></i><span>Dashboard 2.0</span></a>
         <span class="beta-chip">BETA</span>
       </header>
 
@@ -273,10 +276,10 @@
   </div>
 
   <nav class="mobile-nav" aria-label="Navegação rápida">
-    <a href="#central-inteligencia" class="active" data-open-workspace="geral"><span>⌂</span><small>Visão</small></a>
-    <a href="#central-inteligencia" data-open-workspace="previsibilidade"><span>↗</span><small>Previsão</small></a>
-    <a href="#central-inteligencia" data-open-workspace="comissoes"><span>%</span><small>Comissões</small></a>
-    <a href="#central-inteligencia" data-open-workspace="auditoria"><span>≡</span><small>Auditoria</small></a>
+    <a href="#central-inteligencia" class="active" data-open-workspace="geral"><i data-lucide="layout-dashboard" aria-hidden="true"></i><small>Visão</small></a>
+    <a href="#central-inteligencia" data-open-workspace="previsibilidade"><i data-lucide="trending-up" aria-hidden="true"></i><small>Previsão</small></a>
+    <a href="#central-inteligencia" data-open-workspace="comissoes"><i data-lucide="percent" aria-hidden="true"></i><small>Comissões</small></a>
+    <a href="#central-inteligencia" data-open-workspace="auditoria"><i data-lucide="clipboard-check" aria-hidden="true"></i><small>Auditoria</small></a>
   </nav>
 
   <div class="loading-overlay" id="loadingOverlay" aria-live="polite">

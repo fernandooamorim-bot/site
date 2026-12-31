@@ -19,7 +19,7 @@
   <title>Dashboard Executivo • FA Produções</title>
 
   <script src="https://accounts.google.com/gsi/client" async defer></script>
-  <script src="auth.js"></script>
+  <script src="auth.js?v=perfil-administrador-1"></script>
   <script src="dashboard-formacao-agenda.js?v=20260916a" defer></script>
   <script src="https://unpkg.com/lucide@latest/dist/umd/lucide.min.js" defer></script>
   <link rel="preconnect" href="https://fonts.googleapis.com"/>
@@ -550,7 +550,11 @@
   <script src="header-profile.js?v=20260728c" defer></script>
   <link rel="stylesheet" href="dashboard-saidas.css?v=gestao5">
   <script src="dashboard-saidas.js?v=gestao5" defer></script>
+  <script src="dashboard-comercial.js?v=8" defer></script>
+  <link rel="stylesheet" href="dashboard-comercial.css?v=6">
   <script src="saidas-mensais.js?v=1" defer></script>
+  <link rel="stylesheet" href="navegacao-fa.css?v=2">
+  <script src="navegacao-fa.js?v=2" defer></script>
 </head>
 <body>
   <div class="header">
@@ -567,8 +571,8 @@
   <div class="container">
     <div class="toolbar">
       <div>
-        <h1>Visão de Gestão</h1>
-        <p>Financeiro real, previsibilidade comercial, riscos e operação em uma única tela.</p>
+        <h1 id="tituloGestao">Visão de Gestão</h1>
+        <p id="subtituloGestao">Financeiro real, previsibilidade comercial, riscos e operação em uma única tela.</p>
       </div>
       <div class="toolbar-right">
         <select id="anoRef"></select>
@@ -592,7 +596,7 @@
       </div>
     </div>
 
-    <div class="section-label">Resumo financeiro</div>
+    <div class="section-label" id="tituloResumo">Resumo financeiro</div>
     <div id="kpisBlock" class="kpis">
       <div class="kpi"><div class="lbl-row"><div class="lbl" id="kLblContrato">Contrato</div><span class="info-dot tiny aud-tip" data-tip="Soma do valor contratado dos eventos do ano ou mês selecionado, sem eventos cancelados.">i</span></div><div class="val" id="kContrato">R$ 0,00</div><div class="sub" id="kEventos">0 eventos</div></div>
       <div class="kpi"><div class="lbl-row"><div class="lbl" id="kLblRecebido">Recebido</div><span class="info-dot tiny aud-tip" data-tip="Total recebido dos eventos do recorte. Usa a base financeira consolidada do dashboard.">i</span></div><div class="val" id="kRecebido">R$ 0,00</div><div class="sub" id="kPerc">0% recebido</div></div>
@@ -645,7 +649,7 @@
           </div>
           <div class="sub" id="metaStatusTexto">Carregando...</div>
         </div>
-        <div class="meta-config">
+        <div class="meta-config" id="configMetaAnual">
           <span class="sub">Meta % padrão:</span>
           <input id="metaPctInput" type="number" min="0" max="200" step="1" placeholder="..." disabled />
           <button id="metaPctBtn" class="btn outline" onclick="aplicarMetaPercentual()">Aplicar</button>
@@ -657,7 +661,7 @@
           <div class="meta-item"><div class="k">Falta para Meta</div><div id="metaGapAtual" class="v">--</div></div>
         </div>
       </div>
-      <div class="insight-kpi">
+      <div class="insight-kpi" id="cardMargemSegmento">
         <div class="head">
           <div class="ttl title-tip">Margem Realizada por Segmento <span class="info-dot tiny aud-tip" data-tip="Mostra a margem dos eventos já ocorridos, agrupada por tipo de evento. Ajuda a ver quais segmentos são mais rentáveis.">i</span></div>
           <i data-lucide="pie-chart"></i>
@@ -706,7 +710,13 @@
     </div>
 
     <div class="grid">
-      <div class="section-label">Visão mensal e resultado</div>
+      <div class="section-label" id="tituloVisaoMensal">Visão mensal e resultado</div>
+      <div class="card hidden" id="visaoComercialMensal" style="grid-column:1/-1">
+        <h2>Visão por mês do evento</h2>
+        <div class="sub">Valores por mês da apresentação. Recebido já desconta estornos.</div>
+        <div id="maiorSaldoComercial" class="saldo-destaque"></div>
+        <div id="graficosComerciais" class="split"></div>
+      </div>
       <div class="card" id="cardVisaoMesEvento" style="grid-column:1/-1">
         <h2><i data-lucide="git-compare-arrows"></i><span class="title-tip">Visão por Mês do Evento <span class="info-dot tiny aud-tip" data-tip="Agrupa contratos, recebimentos e saídas pelo mês do evento. O gráfico de fluxo de recebimentos usa a data do pagamento.">i</span></span></h2>
         <div class="sub">Os gráficos por evento usam a data da apresentação. O fluxo de recebimentos usa a data do pagamento.</div>
@@ -790,7 +800,7 @@
           <div class="auditoria-head">
             <div class="auditoria-actions">
               <button id="btnAuditoriaMensal" class="btn outline" onclick="toggleAuditoriaMensal()">Ver auditoria mensal por evento</button>
-              <button id="btnRefreshAuditoriaMensal" class="btn outline hidden" onclick="refreshAuditoriaMensal()">Atualizar auditoria</button>
+              <button id="btnRefreshAuditoriaMensal" class="btn outline hidden" onclick="refreshAuditoriaMensal()">Atualizar comissões</button>
               <button id="btnAuditoriaVisaoOcorridos" class="btn outline hidden" onclick="setAuditoriaVisao('OCORRIDOS')">Ocorridos</button>
               <button id="btnAuditoriaVisaoAno" class="btn outline hidden" onclick="setAuditoriaVisao('ANO')">Todos do ano</button>
               <button id="btnAuditoriaVisaoFuturos" class="btn outline hidden" onclick="setAuditoriaVisao('FUTUROS')">Apenas futuros</button>
@@ -826,6 +836,11 @@
       </details>
 
       <div class="section-label" id="planejamentoFuturoLabel">Planejamento futuro</div>
+      <div id="painelComparativoComercial" class="card hidden" style="grid-column:1/-1">
+        <h2>Contratos por ano do evento</h2>
+        <div class="sub">Ano selecionado, anterior e seguinte. Apenas eventos não cancelados.</div>
+        <div id="comparativoComercial" class="meta-grid"></div>
+      </div>
       <div class="card" id="cardFormacaoAgendaFutura" style="grid-column:1/-1">
         <h2><i data-lucide="calendar-plus"></i><span class="title-tip">Formação da Agenda <span class="info-dot tiny aud-tip" data-tip="Mostra o quanto da agenda em foco já está contratado, compara o ritmo de entrada com o mesmo estágio do ano anterior e indica as janelas comerciais por mês.">i</span></span></h2>
         <div class="sub">Acompanhe a contratação da agenda em foco e onde concentrar a ação comercial.</div>
@@ -847,7 +862,7 @@
 
       <div class="card hidden" id="cardAuditoriaComercial" style="grid-column:1/-1">
         <h2><i data-lucide="receipt-text"></i><span class="title-tip">Comissões por Evento <span class="info-dot tiny aud-tip" data-tip="Visão comercial por evento, comparando comissão gerada, paga e pendente. Usada principalmente para acompanhamento de vendedores.">i</span></span></h2>
-        <div class="sub">Comparativo de recebido e comissão por evento (foco comercial).</div>
+        <div class="sub">Suas comissões por evento, com o saldo do cliente e o valor ainda a gerar.</div>
         <div class="auditoria-wrap">
           <div class="auditoria-head">
             <div class="auditoria-actions">
@@ -859,12 +874,29 @@
           </div>
           <div id="auditoriaComercialContent" class="auditoria-content hidden"></div>
           <div id="auditoriaComercialNote" class="auditoria-note hidden">
-            * Em base legado, "Comissão gerada" usa regra de consistência: maior entre gerada informada e (paga + pendente).
+            A pagar é a comissão já gerada e ainda não paga. A gerar é a diferença entre a previsão e o total lançado.
           </div>
         </div>
       </div>
 
-      <div class="section-label">Ações e riscos</div>
+      <section class="card hidden" id="cardPagamentosVendedor" style="grid-column:1/-1">
+        <h2><i data-lucide="wallet"></i>Meus ganhos</h2>
+        <div class="sub">Comissões pagas por mês do evento. Bônus, ajudas de custo e outros adicionais por mês do pagamento.</div>
+        <div class="meta-grid" id="resumoPagamentos" aria-live="polite"></div>
+        <p class="sub" id="avisoPagamentos"></p>
+        <details id="detalhesPagamentos">
+          <summary>Ver ganhos por mês</summary>
+          <div id="pagamentosMensais"></div>
+        </details>
+        <details id="comissoesRegistradas" hidden></details>
+        <details id="conferenciaFechamentos">
+          <summary id="liquidoFechamentos"></summary>
+          <div id="composicaoLiquida"></div>
+          <p class="sub">Os fechamentos confirmados no período incluem créditos e descontos, como parcelas de empréstimos. Os pagamentos avulsos seguem a data da baixa.</p>
+        </details>
+      </section>
+
+      <div class="section-label" id="tituloAcoes">Ações e riscos</div>
       <div class="card" id="cardProximos30" style="grid-column:1/-1">
         <h2><i data-lucide="calendar-clock"></i><span class="title-tip">Próximos 30 dias <span class="info-dot tiny aud-tip" data-tip="Eventos próximos com impacto financeiro, para antecipar recebimentos, pendências e ações antes da execução.">i</span></span></h2>
         <div class="sub">Eventos próximos com impacto financeiro</div>
@@ -909,12 +941,7 @@
     </div>
   </div>
 
-  <nav class="bottom-nav">
-    <button class="bnav" onclick="location.href='index.html?menu=1'"><i data-lucide="layout-grid"></i><span>Início</span></button>
-    <button class="bnav active"><i data-lucide="layout-dashboard"></i><span>Dashboard</span></button>
-    <button class="bnav hidden" id="navHistoricoFinanceiro" onclick="location.href='./historico-financeiro.html'"><i data-lucide="history"></i><span>Histórico</span></button>
-    <button class="bnav" onclick="location.href='central-financeira.html?mode=fiscalizacao'"><i data-lucide="shield-check"></i><span>Fiscalizar</span></button>
-  </nav>
+  <nav class="fa-nav" aria-label="Atalhos do módulo"></nav>
 
   <script>
     let dashboardData = null;
@@ -996,6 +1023,9 @@
         'kpisBlock',
         'kpisExecucaoRow',
         'insightsBlock',
+        'visaoComercialMensal',
+        'painelComparativoComercial',
+        'cardPagamentosVendedor',
         'cardVisaoMesEvento',
         'cardResultadoMensal',
         'cardFunil',
@@ -1024,19 +1054,19 @@
       }
     }
     function perfilNormalizado() {
-      return String(usuarioAtual?.perfil || usuarioAtual?.PERFIL || '')
+      return Auth.perfilCanonico(usuarioAtual?.perfil || usuarioAtual?.PERFIL)
         .normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim();
     }
-    function modoComercialSocioAdmin() {
+    function modoComercialAdministrador() {
       const p = perfilNormalizado();
-      return p === 'socio' || p === 'administrador' || p === 'admin';
+      return p === 'administrador';
     }
     function ehProprietario() {
       return perfilNormalizado() === 'proprietario';
     }
     function podeVerFormacaoAgendaFutura_() {
       const perfil = perfilNormalizado();
-      return perfil === 'proprietario' || perfil === 'administrador' || perfil === 'admin';
+      return perfil === 'proprietario' || perfil === 'administrador';
     }
 
     function fmt(v){return Number(v || 0).toLocaleString('pt-BR',{style:'currency',currency:'BRL'});}
@@ -1236,7 +1266,7 @@
           return;
         }
         const coarse = window.matchMedia && window.matchMedia('(hover: none), (pointer: coarse)').matches;
-        if (!coarse) return;
+        if (!coarse && !(modoComercialAdministrador() && window.innerWidth <= 960)) return;
         evt.preventDefault();
         evt.stopPropagation();
         abrirTouchTooltip_(alvo);
@@ -1430,6 +1460,9 @@
       return version;
     }
     async function carregarBaseAnoAnterior(ano, force = false) {
+      if (modoComercialAdministrador()) {
+        return num(dashboardData?.comparativo?.find(item => item.ano === ano - 1)?.contrato);
+      }
       const cache = !force ? lerCacheJson(META_CACHE_KEY + ':' + ano, 30 * 60 * 1000) : null;
       if (cache && Number.isFinite(Number(cache.baseAnterior))) {
         return Number(cache.baseAnterior);
@@ -1769,6 +1802,10 @@
       `;
     }
     async function carregarInsightsComerciais(force = false) {
+      if (modoComercialAdministrador()) {
+        renderTopCerimonialistas(dashboardData?.parceiros || [], {});
+        return;
+      }
       const ano = getAnoSelecionado();
       const cacheKey = INSIGHTS_CACHE_KEY + ':' + ano;
       const cacheRaw = !force ? lerCacheJsonRaw(cacheKey) : null;
@@ -1859,14 +1896,14 @@
       const geradaInformada = num(evento?.comissao?.valores?.gerado);
       const paga = num(evento?.comissao?.valores?.pago);
       const pendente = num(evento?.comissao?.valores?.pendente);
-      const geradaConsistente = Math.max(geradaInformada, paga + pendente);
+      const geradaConsistente = Math.max(geradaInformada, Number((paga + pendente).toFixed(2)));
       const ajustada = Math.abs(geradaConsistente - geradaInformada) > 0.01;
       return { geradaInformada, geradaConsistente, paga, pendente, ajustada };
     }
     function eventoCanceladoComMovimento(ev) {
       const statusGeral = obterStatusEvento(ev);
       if (statusGeral !== 'CANCELADO') return false;
-      const recebido = num(ev?.totalRecebido || (num(ev?.valorContrato) - num(ev?.valorPendente)));
+      const recebido = num(ev?.totalRecebido ?? (num(ev?.valorContrato) - num(ev?.valorPendente)));
       const c = obterComissaoEventoConsistente(ev);
       return recebido > 0 || c.paga > 0 || c.pendente > 0 || c.geradaConsistente > 0;
     }
@@ -1895,7 +1932,7 @@
       if (selMes && !selMes.dataset.bound) {
         selMes.onchange = () => {
           renderDashboard();
-          if (!modoComercialSocioAdmin()) {
+          if (!modoComercialAdministrador()) {
             setDashboardSectionLoading(true, getAnoSelecionado(), ['insightsBlock']);
             Promise.allSettled([
               carregarInsightsComerciais(false)
@@ -1919,7 +1956,7 @@
 
     function checarPermissao() {
       const perfil = perfilNormalizado();
-      if (perfil === 'musico') {
+      if (perfil !== 'proprietario' && perfil !== 'administrador') {
         alert('Sem permissão para o Dashboard Executivo.');
         location.href = 'index.html?menu=1';
         return false;
@@ -1927,7 +1964,7 @@
       return true;
     }
     function aplicarLayoutPorPerfil() {
-      const comercial = modoComercialSocioAdmin();
+      const comercial = modoComercialAdministrador();
       const proprietario = ehProprietario();
       const show = (id, visivel) => {
         const el = document.getElementById(id);
@@ -1935,10 +1972,25 @@
         el.classList.toggle('hidden', !visivel);
       };
       show('miniTendenciaMensal', !comercial);
+      show('cardMargemSegmento', proprietario);
+      show('configMetaAnual', proprietario);
+      show('cardVisaoMesEvento', !comercial);
+      show('visaoComercialMensal', comercial);
+      show('painelComparativoComercial', comercial);
+      show('cardRankingVendedores', !comercial);
+      document.body.classList.toggle('painel-comercial', comercial);
+      if (comercial) {
+        document.getElementById('tituloGestao').textContent = 'Visão comercial';
+        document.getElementById('subtituloGestao').textContent = 'Vendas, recebimentos e planejamento da agenda.';
+      }
+      document.getElementById('tituloVisaoMensal').textContent = comercial ? 'Visão mensal' : 'Visão mensal e resultado';
+      document.getElementById('tituloAcoes').textContent = comercial ? 'Acompanhamento de clientes' : 'Ações e riscos';
+      document.getElementById('tituloResumo').textContent = comercial ? 'Resumo comercial' : 'Resumo financeiro';
       show('cardResultadoMensal', !comercial);
       show('cardRiscos', !comercial);
       show('cardFunil', !comercial);
-      show('cardAuditoriaComercial', comercial);
+      show('cardAuditoriaComercial', comercial && dashboardData?.vendedorVinculado === true);
+      show('cardPagamentosVendedor', comercial && !!dashboardData?.pagamentos);
       show('gestaoBanda', proprietario);
       show('navHistoricoFinanceiro', proprietario);
       show('cardTicketMedio', proprietario);
@@ -2183,6 +2235,9 @@
         const allSections = getDashboardLoadingIds();
         const baseSections = [
           'kpisBlock',
+          'visaoComercialMensal',
+          'painelComparativoComercial',
+          'cardPagamentosVendedor',
           'cardVisaoMesEvento',
           'cardResultadoMensal',
           'cardFunil',
@@ -2224,6 +2279,17 @@
 
     function renderDashboard() {
       const d = dashboardData || {};
+      if (modoComercialAdministrador()) {
+        if (!d.comparativo || !d.visaoMensal) throw new Error('Visão comercial indisponível. Atualize a página.');
+        window.DashboardComercial.render(d, getMesSelecionado());
+        const mes = getMesSelecionado();
+        const proximos = (d.proximos30dias || []).filter(x => !mes || parseDataEventoInfo(x.dataEvento)?.mes === mes);
+        renderProximos(proximos, !!mes);
+        if (!document.getElementById('auditoriaComercialContent').classList.contains('hidden')) {
+          renderAuditoriaComercial(d.comissoes, d.ano);
+        }
+        return;
+      }
       const r = d.resumo || {};
       const ev = r.eventos || {};
       const fin = r.financeiro || {};
@@ -2260,41 +2326,7 @@
         if (el) el.setAttribute('data-tip', text);
       };
 
-      if (modoComercialSocioAdmin()) {
-        const comissaoGeradaBaseEvento = modoMensal ? num(bucketComissaoMes?.valor) : num(visaoMensal?.totais?.comissaoGeradaEvento);
-        const comissaoPagaBaseEvento = modoMensal ? num(bucketComissaoPagaMes?.valor) : num(visaoMensal?.totais?.comissaoPagaEvento);
-        const comissaoPendenteBaseEvento = modoMensal
-          ? Math.max(0, Number((comissaoGeradaBaseEvento - comissaoPagaBaseEvento).toFixed(2)))
-          : num(visaoMensal?.totais?.comissaoPendenteEvento);
-        const contratoRef = modoMensal ? num(bucketContratadoMes?.valor) : num(fin.contrato);
-        const recebidoRef = modoMensal ? num(bucketRecebidoMes?.valor) : num(fin.recebido);
-        const percRef = contratoRef > 0 ? Number((((recebidoRef - recebidoCanceladosRef) / contratoRef) * 100).toFixed(2)) : 0;
-        const eventosRef = modoMensal ? Number(bucketContratadoMes?.eventos || 0) : Number(ev.total || 0);
-        setKpiTone('kpiSaidasCard', '');
-        setKpiTone('kpiResultadoCard', comissaoPendenteBaseEvento > 0 ? 'soft-warn' : 'soft-ok');
-        setKpiTone('kpiAlertasCard', '');
-        setTip('kTipBV', 'Comissão já processada para eventos do recorte.');
-        setTip('kTipNF', 'Comissão gerada e ainda pendente de fechamento.');
-        setTip('kTipRiscos', 'Quantidade de eventos comerciais no recorte.');
-        document.getElementById('kLblContrato').textContent = 'Vendido';
-        document.getElementById('kLblRecebido').textContent = 'Recebido';
-        document.getElementById('kLblPendente').textContent = 'Comissão Gerada';
-        document.getElementById('kLblBV').textContent = 'Comissão Paga';
-        document.getElementById('kLblNF').textContent = 'Comissão Pendente';
-        document.getElementById('kLblRiscos').textContent = 'Comercial';
-        document.getElementById('kSubRiscos').textContent = modoMensal ? 'eventos no mês' : 'eventos no ano';
-        document.getElementById('kContrato').textContent = fmt(contratoRef);
-        document.getElementById('kEventos').textContent = `${eventosRef} eventos`;
-        document.getElementById('kRecebido').textContent = fmt(recebidoRef);
-        document.getElementById('kPerc').textContent = `${percRef.toFixed(2)}% dos contratos ativos · ${fmt(recebidoCanceladosRef)} retidos em cancelamentos`;
-        document.getElementById('kPendente').textContent = fmt(comissaoGeradaBaseEvento);
-        document.getElementById('kPendEvt').textContent = modoMensal ? 'base do mês selecionado' : 'base mês do evento';
-        document.getElementById('kBV').textContent = fmt(comissaoPagaBaseEvento);
-        document.getElementById('kBVPend').textContent = modoMensal ? 'no mês selecionado' : 'base mês do evento';
-        document.getElementById('kNF').textContent = fmt(comissaoPendenteBaseEvento);
-        document.getElementById('kNFPend').textContent = 'comissão pendente';
-        document.getElementById('kRiscos').textContent = `${eventosRef}`;
-      } else {
+      {
         const contratoRef = modoMensal ? num(bucketContratadoMes?.valor) : num(fin.contrato);
         const recebidoRef = modoMensal ? num(bucketRecebidoMes?.valor) : num(fin.recebido);
         const pendenteRef = modoMensal ? num(bucketContratadoMes?.pendente ?? Math.max(0, contratoRef - recebidoRef)) : num(fin.pendente);
@@ -3510,7 +3542,10 @@
             mes: Number(dataInfo.mes || 0),
             nome: String(ev?.nomeEvento || 'Evento'),
             contratado: num(ev?.valorContrato),
-            recebido: num(ev?.totalRecebido || (num(ev?.valorContrato) - num(ev?.valorPendente))),
+            saldo: num(ev?.valorPendente),
+            prevista: num(ev?.comissao?.valores?.esperado),
+            aGerar: Math.max(0, num(ev?.comissao?.valores?.esperado) - c.geradaConsistente),
+            recebido: num(ev?.totalRecebido),
             comissaoGerada: c.geradaConsistente,
             comissaoGeradaAjustada: c.ajustada,
             comissaoPaga: c.paga,
@@ -3526,69 +3561,29 @@
         setAuditoriaComercialHint(`Sem eventos no recorte ${modoMensal ? `de ${String(mesSelecionado).padStart(2, '0')}/${ano}` : `de ${ano}`}.`, 'warn');
         return;
       }
+      const colunas = ['Contrato', 'Recebido', 'Saldo cliente', 'Prevista', 'Gerada', 'Paga', 'A pagar', 'A gerar'];
       const html = `
-        <div class="auditoria-list">
-          <div class="auditoria-row head" style="grid-template-columns:100px 1fr 110px 110px 130px 110px 130px 120px">
-            <div>Data</div>
-            <div>Evento</div>
-            <div class="num">Contratado</div>
-            <div class="num">Recebido</div>
-            <div class="num">Comissão gerada</div>
-            <div class="num">Comissão paga</div>
-            <div class="num">Comissão pendente</div>
-            <div class="num">Status</div>
+        <div class="auditoria-list comissoes-comerciais">
+          <div class="auditoria-row head">
+            <div>Data</div><div>Evento</div>${colunas.map(label => `<div>${label}</div>`).join('')}<div>Status</div>
           </div>
           ${linhas.map(x => `
-            <div class="auditoria-row" style="grid-template-columns:100px 1fr 110px 110px 130px 110px 130px 120px">
+            <div class="auditoria-row">
               <div class="dt">${x.data}</div>
-              <div class="ev-wrap"><div class="ev" title="${x.nome}">${x.nome}</div></div>
-              <div class="num">${fmt(x.contratado)}</div>
-              <div class="num">${fmt(x.recebido)}</div>
-              <div class="num">${fmt(x.comissaoGerada)}${x.comissaoGeradaAjustada ? ' *' : ''}</div>
-              <div class="num">${fmt(x.comissaoPaga)}</div>
-              <div class="num">${fmt(x.comissaoPendente)}</div>
-              <div class="status ${x.statusComissao === 'QUITADO' ? 'ok' : 'warn'}">${x.statusComissao}</div>
+              <div class="ev-wrap"><div class="ev">${escaparHtml(x.nome)}</div></div>
+              ${[x.contratado, x.recebido, x.saldo, x.prevista, x.comissaoGerada, x.comissaoPaga, x.comissaoPendente, x.aGerar].map((v, i) => `<div class="num" data-label="${colunas[i]}">${fmt(v)}</div>`).join('')}
+              <div class="status ${x.statusComissao === 'QUITADO' ? 'ok' : 'warn'}">${escaparHtml(x.statusComissao)}</div>
             </div>
           `).join('')}
         </div>
       `;
       box.innerHTML = html;
       if (note) note.classList.remove('hidden');
-      setAuditoriaComercialHint(`Comissões por evento atualizada ${modoMensal ? `(${String(mesSelecionado).padStart(2, '0')}/${ano})` : ''}: ${linhas.length} evento(s).`, 'ok');
+      setAuditoriaComercialHint(`Comissões por evento ${modoMensal ? `(${String(mesSelecionado).padStart(2, '0')}/${ano})` : ''}: ${linhas.length} evento(s).`, 'ok');
     }
     async function carregarAuditoriaComercial(force = false) {
-      if (auditoriaComercialState.loading) return;
-      const ano = getAnoSelecionado();
-      const box = document.getElementById('auditoriaComercialContent');
-      if (!box) return;
-      let versaoAgenda = '';
-      try {
-        versaoAgenda = await obterAgendaVersion(force);
-      } catch (_) {
-        versaoAgenda = '';
-      }
-      if (!force && versaoAgenda && auditoriaComercialState.loaded && auditoriaComercialState.ano === ano && auditoriaComercialState.syncVersion === versaoAgenda && auditoriaComercialState.eventos.length) {
-        renderAuditoriaComercial(auditoriaComercialState.eventos, ano);
-        return;
-      }
-      try {
-        auditoriaComercialState.loading = true;
-        setAuditoriaComercialHint('Carregando comissões por evento...', 'warn');
-        box.innerHTML = `<div class="empty" style="margin-top:0">Buscando eventos para comissões por evento...</div>`;
-        const resp = await Auth.apiCall('listarEventosFinanceiros');
-        const eventos = Array.isArray(resp) ? resp : (resp?.eventos || []);
-        auditoriaComercialState.loaded = true;
-        auditoriaComercialState.ano = ano;
-        auditoriaComercialState.syncVersion = versaoAgenda || '';
-        auditoriaComercialState.eventos = eventos;
-        renderAuditoriaComercial(eventos, ano);
-      } catch (e) {
-        console.error('Erro auditoria comercial:', e);
-        box.innerHTML = `<div class="empty" style="margin-top:0">Falha ao carregar comissões por evento.</div>`;
-        setAuditoriaComercialHint('Falha ao carregar comissões por evento.', 'warn');
-      } finally {
-        auditoriaComercialState.loading = false;
-      }
+      if (force) return carregarDashboard(null, {forceRefresh: true});
+      renderAuditoriaComercial(dashboardData?.comissoes || [], getAnoSelecionado());
     }
     async function toggleAuditoriaComercial() {
       const box = document.getElementById('auditoriaComercialContent');
@@ -3678,16 +3673,18 @@
         box.innerHTML = `<div class="empty">${filtroMensal ? 'Sem eventos financeiros no mês selecionado dentro dos próximos 30 dias.' : 'Sem eventos financeiros nos próximos 30 dias.'}</div>`;
         return;
       }
-      box.innerHTML = lista.map(x => `
+      const comercial = modoComercialAdministrador();
+      const ordenada = comercial ? [...lista].sort((a, b) => Number(b.valorPendente > 0) - Number(a.valorPendente > 0)) : lista;
+      box.innerHTML = ordenada.map(x => `
         <div class="row">
           <div class="row-top">
-            <div class="name">${x.nomeEvento}</div>
+            <div class="name">${escaparHtml(x.nomeEvento)}</div>
             <div class="b ${x.valorPendente > 0 ? 'warn' : 'ok'}">${x.valorPendente > 0 ? 'Pendente' : 'Quitado'}</div>
           </div>
           <div class="meta">${dataPtBr(x.dataEvento)} • Saldo: ${fmt(x.valorPendente)}</div>
           <div class="actions">
-            <button class="btn outline" onclick="location.href='editar-evento.html?id=${encodeURIComponent(x.idEvento)}'">Editar</button>
-            <button class="btn primary" onclick="location.href='central-financeira.html?mode=recebimento&idEvento=${encodeURIComponent(x.idEvento)}'">Receber</button>
+            <button class="btn outline" onclick="location.href='editar-evento.html?id=${encodeURIComponent(x.idEvento)}'">${comercial ? 'Ver evento' : 'Editar'}</button>
+            ${comercial ? '' : `<button class="btn primary" onclick="location.href='central-financeira.html?mode=recebimento&idEvento=${encodeURIComponent(x.idEvento)}'">Receber</button>`}
           </div>
         </div>
       `).join('');

@@ -21,7 +21,7 @@
   <title>Precificador de Show - Banda Fernando Amorim</title>
   <meta name="description" content="Sistema de precificação para shows da Banda Fernando Amorim">
 
-  <script src="auth.js?v=20260311b" defer></script>
+  <script src="auth.js?v=perfil-administrador-1" defer></script>
   <!-- Ícones são progressivos: nunca podem atrasar a abertura do Precificador. -->
   <script id="lucide-script" src="https://unpkg.com/lucide@1.39.0/dist/umd/lucide.min.js" async></script>
 
@@ -271,6 +271,8 @@
   </style>
   <link rel="stylesheet" href="header-profile.css?v=20260728c"/>
   <script src="header-profile.js?v=20260728c" defer></script>
+  <link rel="stylesheet" href="navegacao-fa.css?v=2">
+  <script src="navegacao-fa.js?v=2" defer></script>
 </head>
 <body>
   <div id="precificador-loading-inicial" class="app-loading" role="status" aria-live="polite" aria-label="Carregando precificador">
@@ -459,7 +461,7 @@
                 <span class="breakdown-valor" id="bd-comissao-fernando">R$ 0,00</span>
               </div>
               <div class="breakdown-item">
-                <span class="breakdown-label">Comissão Sócio</span>
+                <span class="breakdown-label">Comissão do Administrador</span>
                 <span class="breakdown-valor" id="bd-comissao-socio">R$ 0,00</span>
               </div>
               <div class="breakdown-item">
@@ -502,24 +504,7 @@
         </div>
       </div>
     </main>
-    <nav class="bottom-nav">
-    <button class="bnav-item" onclick="window.location.href='index.html?menu=1'">
-      <i data-lucide="layout-grid"></i>
-      <span>Início</span>
-    </button>
-    <button class="bnav-item" onclick="window.location.href='agenda.html'">
-      <i data-lucide="calendar-days"></i>
-      <span>Agenda</span>
-    </button>
-    <button class="bnav-item active" onclick="window.location.href='precificador-show.html'">
-      <i data-lucide="calculator"></i>
-      <span>Precificador</span>
-    </button>
-    <button class="bnav-item" onclick="window.location.href='central-financeira.html'">
-      <i data-lucide="wallet"></i>
-      <span>Financeiro</span>
-    </button>
-    </nav>
+    <nav class="fa-nav" aria-label="Atalhos do módulo"></nav>
   </div>
 
   <script src="precificador-show-app.js?v=20260902a"></script>

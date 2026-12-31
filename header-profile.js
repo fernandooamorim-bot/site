@@ -33,13 +33,13 @@
   ];
 
   function mapearPerfil(valor) {
-    var perfil = String(valor || '').trim().toLowerCase();
+    var perfil = String(window.Auth?.perfilCanonico(valor) || valor || '').trim().toLowerCase();
     var mapa = {
       proprietario: 'Proprietário',
       'proprietário': 'Proprietário',
       administrador: 'Administrador',
-      socio_administrador: 'Sócio-administrador',
-      'sócio-administrador': 'Sócio-administrador',
+      socio_administrador: 'Administrador',
+      'sócio-administrador': 'Administrador',
       producao: 'Produção',
       'produção': 'Produção',
       consulta: 'Consulta'
