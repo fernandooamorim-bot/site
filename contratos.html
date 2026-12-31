@@ -28,6 +28,8 @@
     .spinner{width:16px;height:16px;border:2px solid currentColor;border-right-color:transparent;border-radius:50%;animation:spin .7s linear infinite}@keyframes spin{to{transform:rotate(360deg)}}
     @media(max-width:760px){main{width:min(100% - 18px,1180px);margin-top:15px}.hero{display:block}.actions{margin-top:14px}.stats{grid-template-columns:1fr 1fr}.toolbar,.form-grid,.dynamic{grid-template-columns:1fr}.field.full,.section-title,.dynamic{grid-column:auto}.panel{padding:13px}.review-row{grid-template-columns:1fr;gap:3px}header{padding:10px 13px}.user{display:none}}
   </style>
+  <link rel="stylesheet" href="navegacao-fa.css?v=1">
+  <script src="navegacao-fa.js?v=2" defer></script>
 </head>
 <body>
   <header>
@@ -177,5 +179,6 @@
     async function atualizarStatusPendentes(mostrarResultado){const btn=$('btnStatusPendentes');setBusy(btn,true,'Consultando...');try{if(mostrarResultado)aviso('Consultando contratos pendentes na ZapSign...');const r=await Auth.apiCall('sincronizarContratosPendentesZapSign');await carregarContratos(false);if(mostrarResultado){const msg=r.encontrados?`${r.atualizados} contrato(s) atualizado(s)${r.erros?` e ${r.erros} com erro`:''}.`:'Nenhum contrato pendente para consultar.';aviso(msg,r.erros?'warn':'ok')}}catch(e){await carregarContratos(false);if(mostrarResultado)aviso('Erro ao atualizar status pendentes: '+e.message,'error')}finally{setBusy(btn,false,'')}}
     window.addEventListener('load',()=>{if(window.lucide)lucide.createIcons();iniciar()});
   </script>
+  <nav class="fa-nav" aria-label="Atalhos do módulo"></nav>
 </body>
 </html>

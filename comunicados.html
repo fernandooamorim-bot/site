@@ -26,6 +26,9 @@
     .skeleton{height:42px;border-radius:10px;background:linear-gradient(90deg,#eef2f7,#fff,#eef2f7);background-size:200% 100%;animation:pulse 1.2s infinite}@keyframes pulse{to{background-position:-200% 0}}
     @media(max-width:650px){.grid{grid-template-columns:1fr}.page{padding:12px}.field.full{grid-column:auto}.actions .btn{width:100%}}
   </style>
+  <link rel="stylesheet" href="navegacao-fa.css?v=1">
+  <script src="https://unpkg.com/lucide@1.39.0/dist/umd/lucide.min.js" defer></script>
+  <script src="navegacao-fa.js?v=2" defer></script>
 </head>
 <body>
   <header><a href="./configuracoes">← Enviar comunicado</a><button class="btn" onclick="Auth.logout()">Sair</button></header>
@@ -71,5 +74,6 @@
     document.getElementById('enviar').addEventListener('click',enviar);
     document.addEventListener('DOMContentLoaded',()=>carregar().catch(e=>{aviso('Você não tem acesso a esta função: '+(e.message||e),true);setTimeout(()=>location.href='configuracoes.html',2200)}));
   </script>
+  <nav class="fa-nav" aria-label="Atalhos do módulo"></nav>
 </body>
 </html>

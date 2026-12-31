@@ -40,6 +40,8 @@
     @media(max-width:650px){.page-loading{top:70px;left:12px;right:12px}.page-loading-card{max-width:none;width:100%}.panel-title{flex-direction:column}.panel-title .btn{width:100%}.rules-toolbar{align-items:stretch;flex-direction:column}.rules-search{max-width:none}.rule-summary{align-items:flex-start}.rule-head{flex-direction:column}.rule-head .btn{width:100%}}
     @media(max-width:900px){.diag,.grid{grid-template-columns:1fr 1fr}.rule-grid,.meeting-grid,.cadence-grid{grid-template-columns:1fr}.diag{grid-template-columns:1fr 1fr}main{padding:12px}}
   </style>
+  <link rel="stylesheet" href="navegacao-fa.css?v=1">
+  <script src="navegacao-fa.js?v=2" defer></script>
 </head>
 <body class="central-loading">
   <div class="page-loading" id="pageLoading" role="status" aria-live="polite">
@@ -157,5 +159,6 @@
     document.getElementById('btnSalvarGlobal').addEventListener('click',salvarGlobal);document.getElementById('btnEnviarTeste').addEventListener('click',enviarTeste);document.getElementById('btnTestarResumoHoje').addEventListener('click',testarResumoHoje);document.getElementById('btnEnviarManual').addEventListener('click',enviarManual);document.getElementById('btnRecarregar').addEventListener('click',()=>carregar().catch(e=>aviso(e.message||e,true)));document.getElementById('btnManutencaoDispositivos').addEventListener('click',executarManutencaoDispositivos);document.getElementById('buscaRegras').addEventListener('input',filtrarRegras);
     document.addEventListener('DOMContentLoaded',()=>carregar().catch(e=>{aviso('Acesso negado ou dados indisponíveis: '+(e.message||e),true);setTimeout(()=>location.href='configuracoes.html',2500)}));
   </script>
+  <nav class="fa-nav" aria-label="Atalhos do módulo"></nav>
 </body>
 </html>

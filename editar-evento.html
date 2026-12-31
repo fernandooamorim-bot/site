@@ -1793,6 +1793,8 @@
   </script>
   <link rel="stylesheet" href="evento-financeiro.css?v=6">
   <script src="evento-financeiro.js?v=3"></script>
+  <link rel="stylesheet" href="navegacao-fa.css?v=1">
+  <script src="navegacao-fa.js?v=2" defer></script>
 </head>
 <body>
   <!-- Global Header -->
@@ -2230,9 +2232,9 @@
       <div id="pendenciasEdicao" role="alert"></div>
       <div id="erroSalvamento" role="alert"></div>
       <div class="actions">
-        <button class="btn btn-secondary" onclick="voltarParaBusca()">Voltar para Busca</button>
+        <button class="btn btn-secondary" onclick="FaNav.voltar()">Voltar</button>
         <button class="btn btn-primary" id="btnRevisarEdicao" onclick="validarEMostrarResumo()">
-          <i data-lucide="clipboard-check" aria-hidden="true"></i> <span>Salvar Alterações</span>
+          <i data-lucide="clipboard-check" aria-hidden="true"></i> <span>Revisar alterações</span>
         </button>
       </div>
     </div>
@@ -4019,7 +4021,7 @@ function ativarConversaoReserva() {
 
 function configurarVisibilidadeCamposPorTipoEdicao_(tipoOriginal) {
   const tipo = String(tipoOriginal || 'Evento').trim();
-  document.querySelector('#btnRevisarEdicao span').textContent = modoConversaoReserva ? 'Revisar conversão' : 'Salvar Alterações';
+  document.querySelector('#btnRevisarEdicao span').textContent = modoConversaoReserva ? 'Revisar conversão' : 'Revisar alterações';
   const isEvento = tipo === 'Evento' || modoConversaoReserva;
   const isReserva = tipo === 'Reserva' && !modoConversaoReserva;
   const isReuniao = tipo === 'Reunião';
@@ -5584,6 +5586,7 @@ function formatarValorResumoAlteracao_(campo, valor, origem) {
           ...dadosFormulario
         });
         if (!resultado?.sucesso) throw new Error(resultado?.mensagem || 'Erro ao salvar');
+        FaNav.limparAlteracoes();
         document.getElementById('successCard').classList.remove('hidden');
       } catch (erro) {
         EdicaoValidacao.falha(erro?.message || erro);
@@ -5700,6 +5703,7 @@ function formatarValorResumoAlteracao_(campo, valor, origem) {
     // ========================================
     window.voltarParaBusca = function() {
       if (confirm('Descartar alterações e voltar para a busca?')) {
+        FaNav.limparAlteracoes();
         document.querySelector('.search-section').style.display = 'block';
         document.getElementById('formEdicao').classList.add('hidden');
         eventoAtual = null;
@@ -5983,28 +5987,7 @@ window.addEventListener('load', async () => {
   </script>
 
   <!-- Bottom Navigation — Padrão Global -->
-  <nav class="bottom-nav">
-    <button class="bnav-item" onclick="window.location.href='index.html?menu=1'">
-      <i data-lucide="layout-grid"></i>
-      <span>Início</span>
-    </button>
-    <button class="bnav-item" onclick="window.location.href='agenda.html'">
-      <i data-lucide="calendar-days"></i>
-      <span>Agenda</span>
-    </button>
-    <button class="bnav-item" onclick="window.location.href='cadastro-evento.html'">
-      <i data-lucide="plus-circle"></i>
-      <span>Novo</span>
-    </button>
-    <button class="bnav-item active">
-      <i data-lucide="pencil-line"></i>
-      <span>Editar</span>
-    </button>
-    <button class="bnav-item" onclick="window.location.href='central-financeira.html'">
-      <i data-lucide="dollar-sign"></i>
-      <span>Financeiro</span>
-    </button>
-  </nav>
+  <nav class="fa-nav" aria-label="Atalhos do módulo"></nav>
 
   <script>
   document.addEventListener('DOMContentLoaded', function() {

@@ -31,6 +31,7 @@ test('confirmar libera a tela depois de falhas, sem enviar alteração quando a 
   for(const erro of ['rede','excesso','incompleto','salvar','sucesso']){
     let bloqueado=false, carregando=false, envios=0, avisos=0;
     const contexto = vm.createContext({
+      FaNav:{limparAlteracoes(){}},
       EdicaoValidacao:{...window.EdicaoValidacao, falha(){avisos++}},eventoOriginal:{id:'TST'},registroEhEvento:()=>true,
       document:{getElementById:()=>({disabled:bloqueado,classList:{remove(){}}})},
       fecharModal(){}, coletarDadosFormulario:()=>({...dados}),validarCamposEdicao_:()=>true,
