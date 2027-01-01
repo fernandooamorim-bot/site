@@ -110,6 +110,34 @@ function despesaFixaBanda_(regra) {
   );
 }
 
+// O fechamento precisa das pendências do vendedor, inclusive de anos anteriores.
+function parcelasPendentesVendedorBanda_(idVendedor) {
+  exigirPerfilProprietario_();
+  const vendedor = String(idVendedor || '').trim();
+  if (!vendedor) throw new Error('Selecione um vendedor.');
+  const base = lerBanda_();
+  const hoje = dataBanda_(new Date());
+  const parcelas = [];
+  for (const regra of base.regras.values()) {
+    if (regra.vendedor !== vendedor || regra.fechamento) continue;
+    const inicio = regra.inicio.slice(0,7);
+    const fim = regra.mensal ? hoje.slice(0,7) : inicio;
+    for (let mes = inicio; mes <= fim;) {
+      const item = parcelaBanda_(regra, mes);
+      if (!item) break;
+      if (!base.pagos.has(item.chave)) {
+        const {chave, vencimento, descricao, valor} = item;
+        parcelas.push({chave, vencimento, descricao, valor});
+      }
+      const ano = Number(mes.slice(0,4));
+      const numero = Number(mes.slice(5));
+      mes = numero === 12 ? (ano + 1) + '-01' : ano + '-' + String(numero + 1).padStart(2,'0');
+    }
+  }
+  parcelas.sort((a,b) => a.vencimento.localeCompare(b.vencimento));
+  return {sucesso:true, parcelas};
+}
+
 function consultarBanda_(ano, dashboard) {
   exigirPerfilProprietario_();
   if (!/^(19|20)\d{2}$/.test(ano)) throw new Error('Ano inválido.');

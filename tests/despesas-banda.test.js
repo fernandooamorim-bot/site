@@ -368,3 +368,30 @@ test('retomar após falha entre cadastro e baixa ou após perda da resposta não
   assert.equal(c.livro.linhas.length,2);
   assert.equal(c.consultarBanda_('2024').itens[0].pagamento,pedido.data);
 });
+
+test('fechamento lista só parcelas abertas do vendedor, inclusive de outro ano', () => {
+  const c = ambienteDespesasTeste();
+  c.dataBanda_ = data => data.toLocaleDateString('sv-SE');
+  c.Date = class extends Date { constructor(...args) { super(...(args.length ? args : ['2027-01-01T12:00:00'])); } };
+  const consultar = () => c.parcelasPendentesVendedorBanda_('10').parcelas;
+  assert.equal(consultar().length, 0);
+  assert.equal(c.abas.DESPESAS_BANDA, undefined);
+  const id = crypto.randomUUID();
+  c.alterarBanda_({...cadastro, operationKey:id, inicio:'2026-12-31'});
+  c.alterarBanda_({...cadastro, operationKey:crypto.randomUUID(), vendedor:'20'});
+  const [dezembro, janeiro] = consultar();
+  assert.equal(consultar().length, 2);
+  assert.equal(dezembro.vencimento, '2026-12-31');
+  assert.equal(janeiro.vencimento, '2027-01-31');
+  const ajustes = [];
+  const vinculo = c.prepararFechamentoBanda_('10', dezembro.chave, ajustes, c.livro.linhas, 0);
+  assert.equal(ajustes.length, 1);
+  assert.equal(c.adicionaisFechamentoBanda_(vinculo, ajustes, '10', 'Teste', '2027-01-01', 'F1', 0).length, 0);
+  c.pagarBanda_(vinculo.base, vinculo.item, '2027-01-01', '', 'F1');
+  assert.equal(consultar().length, 1);
+  assert.equal(consultar()[0].chave, janeiro.chave);
+  assert.throws(() => c.prepararFechamentoBanda_('10', dezembro.chave, [], c.livro.linhas, 0));
+  assert.equal(c.livro.linhas.length, 2);
+  c.exigirPerfilProprietario_ = () => { throw new Error('Acesso negado'); };
+  assert.throws(consultar, /Acesso negado/);
+});
