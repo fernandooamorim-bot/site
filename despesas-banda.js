@@ -258,36 +258,59 @@ window.DespesasBanda = (() => {
     box.replaceChildren();
     recalcularTotaisAjustesDetalhadosComissao_();
     if (!vendedor || !ehProprietario_()) return;
-    box.innerHTML = '<label>Incluir despesa da banda no pagamento<input type="month"></label><div></div>';
-    const mes = box.querySelector('input');
-    mes.value = hoje().slice(0,7);
-    const destino = box.lastElementChild;
-    mes.onchange = async () => {
-      const alvo = mes.value;
-      destino.textContent = 'Conferindo parcelas…';
-      recalcularTotaisAjustesDetalhadosComissao_();
-      try {
-        const {itens} = await consultar(alvo.slice(0,4));
-        if (pedido !== consultaVendedor || alvo !== mes.value || !box.isConnected) return;
-        const parcelas = itens.filter(i => i.vendedor === String(vendedor.id) && i.vencimento.startsWith(alvo));
-        const select = document.createElement('select');
-        select.id = 'parcelaBanda';
-        select.setAttribute('aria-label','Despesa vinculada');
-        select.add(opcao('','Somente comissão e ajustes manuais'));
-        for (const i of parcelas) {
-          const option = opcao(i.chave,i.descricao+' · '+moeda(i.valor)+(i.pagamento?' · Já paga':''));
-          option.dataset.valor = i.valor;
-          option.disabled = !!i.pagamento;
-          select.add(option);
-        }
-        select.onchange = recalcularTotaisAjustesDetalhadosComissao_;
-        destino.replaceChildren(select);
-      } catch (err) {
-        if (pedido === consultaVendedor && alvo === mes.value) destino.textContent = err.message;
-      }
-    };
-    mes.onchange();
+    try {
+      const resp = await Auth.apiCall('consultarDespesasBanda', {idVendedor: vendedor.id});
+      if (pedido !== consultaVendedor || !box.isConnected) return;
+      if (!resp?.sucesso || !Array.isArray(resp.parcelas)) throw new Error('Consulta indisponível');
+      if (resp.parcelas.length) mostrarParcelasPendentes(box, resp.parcelas);
+    } catch (err) {
+      if (pedido !== consultaVendedor || !box.isConnected) return;
+      const tentar = document.createElement('button');
+      tentar.type = 'button';
+      tentar.className = 'btn secondary';
+      tentar.textContent = 'Falha ao consultar parcelas. Tentar novamente';
+      tentar.onclick = () => comissao(vendedor);
+      box.append(tentar);
+    }
   }
+
+  function mostrarParcelasPendentes(box, parcelas) {
+    const meses = [...new Set(parcelas.map(i => i.vencimento.slice(0,7)))];
+    const painel = document.createElement('details');
+    painel.innerHTML = `
+      <summary>Incluir parcela pendente <span></span></summary>
+      <label for="mesParcelaBanda">Mês de vencimento</label>
+      <select id="mesParcelaBanda"></select>
+      <label for="parcelaBanda">Parcela a pagar neste fechamento</label>
+      <select id="parcelaBanda"></select>
+      <p class="commission-section-copy">Ao selecionar uma parcela, retire o crédito manual referente à mesma despesa.</p>`;
+    const mes = painel.querySelector('#mesParcelaBanda');
+    const parcela = painel.querySelector('#parcelaBanda');
+    for (const chave of meses) {
+      const [ano, numero] = chave.split('-');
+      mes.add(opcao(chave, numero + '/' + ano));
+    }
+    const atualizar = () => {
+      parcela.replaceChildren(opcao('', 'Sem parcela neste fechamento'));
+      for (const item of parcelas.filter(i => i.vencimento.startsWith(mes.value))) {
+        const option = opcao(item.chave, data(item.vencimento) + ' · ' + item.descricao + ' · ' + moeda(item.valor));
+        option.dataset.valor = item.valor;
+        parcela.add(option);
+      }
+      recalcularTotaisAjustesDetalhadosComissao_();
+    };
+    const indicar = () => {
+      painel.querySelector('summary span').textContent = parcela.value
+        ? moeda(valorSelecionado()) + ' incluídos'
+        : parcelas.length + ' em aberto · ' + mes.options[0].text;
+    };
+    mes.onchange = () => { atualizar(); indicar(); };
+    parcela.onchange = () => { recalcularTotaisAjustesDetalhadosComissao_(); indicar(); };
+    box.append(painel);
+    atualizar();
+    indicar();
+  }
+
   function valorSelecionado() {
     return Number(document.getElementById('parcelaBanda')?.selectedOptions[0]?.dataset.valor || 0);
   }
