@@ -1480,8 +1480,8 @@
   </style>
   <link rel="stylesheet" href="header-profile.css?v=20260728c"/>
   <script src="header-profile.js?v=20260728c" defer></script>
-<link rel="stylesheet" href="despesas-banda.css?v=5">
-<script src="despesas-banda.js?v=5" defer></script>
+<link rel="stylesheet" href="despesas-banda.css?v=6">
+<script src="despesas-banda.js?v=6" defer></script>
   <link rel="stylesheet" href="central-fiscalizacao.css?v=10">
   <link rel="stylesheet" href="central-resumo.css?v=2">
   <link rel="stylesheet" href="navegacao-fa.css?v=1">
@@ -2701,8 +2701,8 @@ function renderComissao(){
         <h4>Ajustes</h4>
         <span class="commission-optional">Opcional</span>
       </div>
-      <p class="commission-section-copy">Cada crédito manual vira uma despesa da banda ao confirmar. Se escolher uma parcela abaixo, não repita o valor como crédito.</p>
-      <div id="vinculoBanda"></div>
+      <p class="commission-section-copy">Ao confirmar, cada crédito manual será registrado como despesa paga da banda.</p>
+      <div id="vinculoBanda" aria-live="polite"></div>
       <div id="ajustesDetalhadosComissao"></div>
       <button type="button" class="btn secondary" onclick="adicionarAjusteDetalhadoComissao_()"><i data-lucide="plus" aria-hidden="true"></i>Adicionar ajuste</button>
 
