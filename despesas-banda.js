@@ -110,24 +110,19 @@ function despesaFixaBanda_(regra) {
   );
 }
 
-// O fechamento precisa das pendências do vendedor, inclusive de anos anteriores.
-function parcelasPendentesVendedorBanda_(idVendedor) {
-  exigirPerfilProprietario_();
-  const vendedor = String(idVendedor || '').trim();
-  if (!vendedor) throw new Error('Selecione um vendedor.');
-  const base = lerBanda_();
-  const hoje = dataBanda_(new Date());
+// O fechamento e a lista de vencidas usam as mesmas competências e baixas.
+function parcelasAbertasBanda_(base, hoje, vendedor) {
   const parcelas = [];
   for (const regra of base.regras.values()) {
-    if (regra.vendedor !== vendedor || regra.fechamento) continue;
+    if (regra.fechamento || (vendedor && regra.vendedor !== vendedor)) continue;
     const inicio = regra.inicio.slice(0,7);
     const fim = regra.mensal ? hoje.slice(0,7) : inicio;
     for (let mes = inicio; mes <= fim;) {
       const item = parcelaBanda_(regra, mes);
       if (!item) break;
-      if (!base.pagos.has(item.chave)) {
-        const {chave, vencimento, descricao, valor} = item;
-        parcelas.push({chave, vencimento, descricao, valor});
+      if (!base.pagos.has(item.chave) && (vendedor || item.vencimento < hoje)) {
+        const {chave, vencimento, descricao, valor, beneficiario, categoria, mensal} = item;
+        parcelas.push({chave, vencimento, descricao, valor, beneficiario, categoria, mensal});
       }
       const ano = Number(mes.slice(0,4));
       const numero = Number(mes.slice(5));
@@ -135,7 +130,22 @@ function parcelasPendentesVendedorBanda_(idVendedor) {
     }
   }
   parcelas.sort((a,b) => a.vencimento.localeCompare(b.vencimento));
+  return parcelas;
+}
+
+function parcelasPendentesVendedorBanda_(idVendedor) {
+  exigirPerfilProprietario_();
+  const vendedor = String(idVendedor || '').trim();
+  if (!vendedor) throw new Error('Selecione um vendedor.');
+  const parcelas = parcelasAbertasBanda_(lerBanda_(), dataBanda_(new Date()), vendedor);
   return {sucesso:true, parcelas};
+}
+
+function consultarVencidasBanda_() {
+  exigirPerfilProprietario_();
+  const hoje = dataBanda_(new Date());
+  const itens = parcelasAbertasBanda_(lerBanda_(), hoje);
+  return {sucesso:true, hoje, itens, categorias:categoriasBanda_};
 }
 
 function consultarBanda_(ano, dashboard) {

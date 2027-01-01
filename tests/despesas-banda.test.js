@@ -395,3 +395,29 @@ test('fechamento lista só parcelas abertas do vendedor, inclusive de outro ano'
   c.exigirPerfilProprietario_ = () => { throw new Error('Acesso negado'); };
   assert.throws(consultar, /Acesso negado/);
 });
+
+test('vencidas atravessam anos, excluem hoje, futuras, canceladas e pagas', () => {
+  const c = ambienteDespesasTeste();
+  c.Date = class extends Date {
+    constructor(...args) { super(...(args.length ? args : ['2027-01-01T12:00:00'])); }
+  };
+  const vencidas = () => c.consultarVencidasBanda_().itens;
+  assert.equal(vencidas().length, 0);
+  const criar = (inicio, mensal = '0') => {
+    const operationKey = crypto.randomUUID();
+    c.alterarBanda_({...cadastro, operationKey, inicio, mensal, vendedor:'', descricao:operationKey});
+    return operationKey;
+  };
+  criar('2027-01-01');
+  criar('2027-02-01');
+  const cancelada = criar('2026-10-01');
+  c.alterarBanda_({operacao:'encerrar', chave:cancelada+':2026-10'});
+  criar('2026-12-31');
+  criar('2026-11-30','1');
+  assert.deepEqual(Array.from(vencidas(), i => i.vencimento), ['2026-11-30','2026-12-30','2026-12-31']);
+  for (const i of vencidas()) c.alterarBanda_({operacao:'pagar', chave:i.chave, data:'2027-01-01'});
+  assert.equal(vencidas().length, 0);
+  assert.equal(c.livro.linhas.length, 4);
+  c.exigirPerfilProprietario_ = () => { throw new Error('Acesso negado'); };
+  assert.throws(vencidas, /Acesso negado/);
+});
