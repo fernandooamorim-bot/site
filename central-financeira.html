@@ -27,8 +27,8 @@
   <script src="status-formatters.js"></script>
   <script src="bv-pagamento.js?v=4"></script>
   <script src="central-resumo.js?v=2"></script>
-  <script src="recebimento-manual.js?v=1"></script>
-  <link rel="stylesheet" href="recebimento-manual.css?v=1">
+  <script src="recebimento-manual.js?v=2"></script>
+  <link rel="stylesheet" href="recebimento-manual.css?v=2">
   <script src="fiscalizacao-consulta.js?v=6"></script>
   <link rel="stylesheet" href="bv-pagamento.css?v=2">
 
@@ -1492,6 +1492,19 @@
 <body>
   <dialog id="acoesFiscal" aria-labelledby="tituloAcoesFiscal"></dialog>
   <dialog id="baixaBVFiscal" aria-labelledby="tituloBVFiscal"></dialog>
+  <dialog id="revisaoRecebimento" aria-labelledby="tituloRevisaoRecebimento">
+    <form method="dialog">
+      <h3 id="tituloRevisaoRecebimento">Conferir recebimento</h3>
+      <strong id="valorRevisaoRecebimento"></strong>
+      <p id="dataRevisaoRecebimento"></p>
+      <p id="duplicidadeRevisaoRecebimento"></p>
+      <p id="comprovanteRevisaoRecebimento"></p>
+      <div class="revisao-acoes">
+        <button class="btn secondary" value="cancelar" autofocus>Voltar</button>
+        <button class="btn primary" value="confirmar">Confirmar recebimento</button>
+      </div>
+    </form>
+  </dialog>
   <!-- Global Header -->
   <div class="global-header">
     <a class="global-header-brand" onclick="window.location.href='./index.html?menu=1'" title="Voltar ao Início">
@@ -5757,12 +5770,17 @@ function removerComprovanteSelecionado_(id) {
   atualizarComprovanteSelecionado_(id);
 }
 
-function confirmarSemComprovante_(fileId, targetId) {
+function comprovantePronto_(fileId) {
   const estado = comprovantesSelecionados_[fileId];
   if (estado && estado.fase !== 'enviado') {
     alert('O comprovante ainda não foi enviado. Tente novamente ou remova o arquivo.');
     return false;
   }
+  return true;
+}
+
+function confirmarSemComprovante_(fileId, targetId) {
+  if (!comprovantePronto_(fileId)) return false;
   const link = String(document.getElementById(targetId)?.value || '').trim();
   return !!link || confirm('Nenhum comprovante foi anexado. Deseja continuar sem comprovante?');
 }
@@ -6166,8 +6184,10 @@ async function submitRecebimento(){
   const valor = parseValorSeguro(valorRaw);
   if (!valor) return alert('Informe um valor válido maior que zero.');
 
-  const revisao = RecebimentoManual.revisar(recebimentosDoEvento, valor);
-  if (!revisao || !confirmarSemComprovante_('fileComprovanteRecebimento', 'comprovante')) return;
+  if (!comprovantePronto_('fileComprovanteRecebimento')) return;
+  const semComprovante = !document.getElementById('comprovante').value.trim();
+  const revisao = await RecebimentoManual.revisar(recebimentosDoEvento, valor, semComprovante);
+  if (!revisao) return;
   lockSubmit = true;
   bloquearBotao(btn);
   showLoading('Validando recebimento...');
@@ -6193,7 +6213,7 @@ async function submitRecebimento(){
     if (resp?.codigo === 'POSSIVEL_DUPLICIDADE') {
       hideLoading();
       consumirOperationKey('recebimento');
-      if (!RecebimentoManual.confirmarDuplicidade(resp.ids, valor, payload.dataRecebimento)) return;
+      if (!await RecebimentoManual.confirmar(resp.ids, valor, payload.dataRecebimento, semComprovante)) return;
       payload.duplicidadesConfirmadas = JSON.stringify(resp.ids);
       payload.operationKey = obterOuCriarOperationKey('recebimento');
       showLoading('Registrando recebimento...');

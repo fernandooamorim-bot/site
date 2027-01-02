@@ -35,3 +35,22 @@
   color: #92400e;
   font-weight: 600;
 }
+
+#revisaoRecebimento {
+  margin: auto;
+  border: 0;
+  border-radius: 18px;
+  padding: 22px;
+  color: #1e3a5f;
+  width: min(440px, calc(100% - 32px));
+  max-height: 85dvh;
+  overflow: auto;
+}
+
+#revisaoRecebimento::backdrop { background: rgb(15 23 42 / 55%); }
+#valorRevisaoRecebimento { display: block; font-size: 1.4rem; margin-top: 12px; }
+#revisaoRecebimento p { margin-top: 12px; line-height: 1.5; white-space: pre-line; overflow-wrap: anywhere; }
+#revisaoRecebimento p:empty { display: none; }
+#duplicidadeRevisaoRecebimento { color: #92400e; font-weight: 600; }
+#revisaoRecebimento .revisao-acoes { display: flex; gap: 10px; flex-wrap: wrap; }
+#revisaoRecebimento button { flex: 1 1 auto; min-height: 44px; }

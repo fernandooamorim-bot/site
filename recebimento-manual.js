@@ -48,13 +48,27 @@ const RecebimentoManual = (() => {
       Number(item.valor) === valor && Number(item.saldoDisponivel ?? item.valor) > 0);
   }
 
-  function confirmarDuplicidade(ids, valor, data) {
-    return confirm('Possível duplicidade\n\nJá existe recebimento de ' + CentralResumo.moeda(valor) +
-      ' em ' + br(data) + ' neste evento.\n' + ids.join(', ') +
-      '\n\nConfirma que é um pagamento diferente e deseja registrar outra entrada?');
+  function confirmar(ids, valor, data, semComprovante) {
+    const dialogo = document.getElementById('revisaoRecebimento');
+    const atual = hoje();
+    const periodo = data.slice(0, 7) !== atual.slice(0, 7)
+      ? '\nEntrada contabilizada em ' + br(data.slice(0, 7)) + '.' : '';
+    document.getElementById('valorRevisaoRecebimento').textContent = CentralResumo.moeda(valor);
+    document.getElementById('dataRevisaoRecebimento').textContent =
+      'Recebido em ' + br(data) + '\nRegistro em ' + br(atual) + periodo;
+    document.getElementById('duplicidadeRevisaoRecebimento').textContent = ids.length
+      ? 'Possível duplicidade. Já existe recebimento com o mesmo valor e data neste evento. Confirme apenas se for outro pagamento.\n' + ids.join(', ')
+      : '';
+    document.getElementById('comprovanteRevisaoRecebimento').textContent = semComprovante
+      ? 'Nenhum comprovante foi anexado.' : '';
+    dialogo.returnValue = '';
+    dialogo.showModal();
+    return new Promise(resolve => {
+      dialogo.addEventListener('close', () => resolve(dialogo.returnValue === 'confirmar'), { once: true });
+    });
   }
 
-  function revisar(recebimentos, valor) {
+  async function revisar(recebimentos, valor, semComprovante) {
     atualizarData();
     const data = campo().value;
     const atual = campo().max;
@@ -64,14 +78,9 @@ const RecebimentoManual = (() => {
     }
     const ids = iguais(recebimentos, valor).map(item => String(item.id)).sort();
     const anterior = data < atual;
-    if (anterior) {
-      const periodo = data.slice(0, 7) !== atual.slice(0, 7)
-        ? '\nA entrada será contabilizada em ' + br(data.slice(0, 7)) + '.' : '';
-      if (!confirm('Confirmar recebimento de ' + CentralResumo.moeda(valor) +
-        '\n\nRecebido em ' + br(data) + '\nRegistro em ' + br(atual) + periodo +
-        '\n\nConfirma a data do pagamento?')) return null;
+    if (anterior || ids.length || semComprovante) {
+      if (!await confirmar(ids, valor, data, semComprovante)) return null;
     }
-    if (ids.length && !confirmarDuplicidade(ids, valor, data)) return null;
     return {
       dataRecebimento: data,
       dataConfirmada: anterior ? data : '',
@@ -79,5 +88,5 @@ const RecebimentoManual = (() => {
     };
   }
 
-  return { iniciar, resetar, iguais, revisar, confirmarDuplicidade };
+  return { iniciar, resetar, iguais, revisar, confirmar };
 })();
