@@ -27,6 +27,8 @@
   <script src="status-formatters.js"></script>
   <script src="bv-pagamento.js?v=4"></script>
   <script src="central-resumo.js?v=2"></script>
+  <script src="recebimento-manual.js?v=1"></script>
+  <link rel="stylesheet" href="recebimento-manual.css?v=1">
   <script src="fiscalizacao-consulta.js?v=6"></script>
   <link rel="stylesheet" href="bv-pagamento.css?v=2">
 
@@ -1644,7 +1646,7 @@ let appReady = false;
 
 let ultimoPreview = null;
 let ultimoResumoFinanceiro = null;
-let resumoRecebimentosRecentes = [];
+let recebimentosDoEvento = [];
 let ultimaCobrancaAsaas = null;
 let cobrancasAsaasEvento = [];
 let asaasActionType = 'plano_parcelado';
@@ -2051,6 +2053,7 @@ function possuiDadosNaoProcessadosNoModoAtual_() {
 
   if (modoAtual === 'recebimento') {
     return (
+      checkboxMarcado_('outraDataRecebimento') ||
       campoMonetarioMaiorQueZero_('valor') ||
       campoTextoPreenchido_('comprovante') ||
       campoTextoPreenchido_('obs') ||
@@ -2470,8 +2473,14 @@ function renderRecebimento(){
     <label for="valor">Valor recebido (R$)</label>
     <input type="text" id="valor" inputmode="decimal" autocomplete="off" oninput="avaliarValorRecebimento(this.value)">
 
-    <label for="data">Data do registro</label>
-    <input type="date" id="data" readonly value="${hojeLocalISO()}">
+    <div class="data-recebimento">
+      <label for="data">Data do recebimento</label>
+      <input type="date" id="data" readonly required>
+      <label class="data-recebimento-opcao">
+        <input type="checkbox" id="outraDataRecebimento"> Recebi em outra data
+      </label>
+      <div id="avisoDataRecebimento" role="status"></div>
+    </div>
 
     <label for="forma">Forma de pagamento</label>
     <select id="forma">
@@ -2487,6 +2496,8 @@ function renderRecebimento(){
 
     <button class="btn primary" onclick="submitRecebimento()"><i data-lucide="check" aria-hidden="true"></i>Registrar Recebimento</button>
   `;
+  recebimentosDoEvento = [];
+  RecebimentoManual.iniciar(atualizarPreviewRecebimentoResumo_);
   aplicarMascaraMonetariaPorIds_(['valor']);
 }
 
@@ -4382,7 +4393,8 @@ async function selectEvento(ev){
 
   ultimoResumoFinanceiro = fin;
   eventoSelecionadoCancelado = String(fin.statusGeral || eventoSelecionadoMeta?.statusGeral || '').trim().toUpperCase() === 'CANCELADO';
-  resumoRecebimentosRecentes = Array.isArray(listaRec) ? listaRec.slice(0, 5) : [];
+  recebimentosDoEvento = Array.isArray(listaRec) ? listaRec : [];
+  const resumoRecebimentosRecentes = recebimentosDoEvento.slice(0, 5);
 
   if (!fin) {
     resumo.innerHTML = '<span class="muted">Resumo financeiro indisponível</span>';
@@ -5953,11 +5965,7 @@ function atualizarPreviewRecebimentoResumo_(){
        <div class="rf-preview-line">${prevRecebido > vt ? 'Excedente' : 'Em aberto'} <strong>${moeda(prevRecebido > vt ? prevExcedente : prevPendente)}</strong></div>`
     : 'Informe o valor para simular o novo saldo.';
 
-  const dataLancamento = String(document.getElementById('data')?.value || '');
-  const dup = (resumoRecebimentosRecentes || []).find(r =>
-    Number(r.valor || 0) === valorDigitado &&
-    (!dataLancamento || String(r.ddata || '') === dataLancamento)
-  );
+  const dup = RecebimentoManual.iguais(recebimentosDoEvento, valorDigitado)[0];
   let risk = document.getElementById('resumoRecebimentoRisco');
   if (dup && valorDigitado > 0) {
     if (!risk) {
@@ -5996,7 +6004,8 @@ function resetRecebimentoForm() {
   eventoSelecionado = null;
   eventoSelecionadoMeta = null;
   ultimoResumoFinanceiro = null;
-  resumoRecebimentosRecentes = [];
+  recebimentosDoEvento = [];
+  RecebimentoManual.resetar();
   const inputEvento = document.getElementById('inputEvento');
   if (inputEvento) inputEvento.value = '';
   const campoValor = document.getElementById('valor');
@@ -6015,6 +6024,7 @@ function resetRecebimentoForm() {
 }
 
 function limparCamposLancamentoRecebimento_() {
+  RecebimentoManual.resetar();
   const campoValor = document.getElementById('valor');
   if (campoValor) campoValor.value = '';
   const campoObs = document.getElementById('obs');
@@ -6156,7 +6166,8 @@ async function submitRecebimento(){
   const valor = parseValorSeguro(valorRaw);
   if (!valor) return alert('Informe um valor válido maior que zero.');
 
-  if (!confirmarSemComprovante_('fileComprovanteRecebimento', 'comprovante')) return;
+  const revisao = RecebimentoManual.revisar(recebimentosDoEvento, valor);
+  if (!revisao || !confirmarSemComprovante_('fileComprovanteRecebimento', 'comprovante')) return;
   lockSubmit = true;
   bloquearBotao(btn);
   showLoading('Validando recebimento...');
@@ -6171,16 +6182,26 @@ async function submitRecebimento(){
       tipoOperacao:'RECEBIMENTO',
       idEvento:eventoSelecionado,
       valor: valor,
-      dataRecebimento:document.getElementById('data').value,
+      ...revisao,
       formaPagamento:document.getElementById('forma').value,
       linkComprovante:document.getElementById('comprovante').value,
       observacoes:document.getElementById('obs').value,
       operationKey: obterOuCriarOperationKey('recebimento')
     };
 
-    const resp = await Auth.apiCall('apiRegistrarRecebimento', payload);
+    let resp = await Auth.apiCall('apiRegistrarRecebimento', payload);
+    if (resp?.codigo === 'POSSIVEL_DUPLICIDADE') {
+      hideLoading();
+      consumirOperationKey('recebimento');
+      if (!RecebimentoManual.confirmarDuplicidade(resp.ids, valor, payload.dataRecebimento)) return;
+      payload.duplicidadesConfirmadas = JSON.stringify(resp.ids);
+      payload.operationKey = obterOuCriarOperationKey('recebimento');
+      showLoading('Registrando recebimento...');
+      resp = await Auth.apiCall('apiRegistrarRecebimento', payload);
+    }
 
     if (!resp || resp.sucesso !== true) {
+      consumirOperationKey('recebimento');
       alert(resp?.mensagem || 'Erro ao registrar recebimento');
       return;
     }
