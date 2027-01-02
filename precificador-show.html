@@ -26,6 +26,7 @@
   <script id="lucide-script" src="https://unpkg.com/lucide@1.39.0/dist/umd/lucide.min.js" async></script>
 
   <link rel="stylesheet" href="precificador-show.css?v=20260902a">
+  <link rel="stylesheet" href="proposta-precificador.css?v=1">
   <link rel="stylesheet" href="app-loading.css?v=20260901b">
   <style>
     /*
@@ -310,6 +311,10 @@
           <p>Calcule valor mínimo, faixas de negociação e custos operacionais.</p>
         </div>
 
+        <div id="contextoProposta" hidden>
+          <strong id="destinoProposta"></strong>
+          <button class="btn-secondary" type="button">Voltar à proposta</button>
+        </div>
         <span id="user-email" class="hidden"></span>
 
         <div class="content">
@@ -454,6 +459,10 @@
               </div>
             </div>
 
+            <div id="acoesProposta" hidden>
+              <button class="btn-primary" type="button" id="usarPreco"></button>
+              <button class="btn-secondary" type="button">Voltar à proposta</button>
+            </div>
             <div class="breakdown" id="breakdown-comissoes">
               <div class="breakdown-titulo"><i data-lucide="hand-coins"></i>Comissões sobre o Valor Bruto</div>
               <div class="breakdown-item">
@@ -507,6 +516,7 @@
     <nav class="fa-nav" aria-label="Atalhos do módulo"></nav>
   </div>
 
-  <script src="precificador-show-app.js?v=20260902a"></script>
+  <script src="proposta-precificador.js?v=1"></script>
+  <script src="precificador-show-app.js?v=proposta-1"></script>
 </body>
 </html>

@@ -51,6 +51,7 @@ document.addEventListener('DOMContentLoaded', async function () {
     }
 
     CURRENT_USER_EMAIL = String(auth.user.email || localStorage.getItem('auth_email') || '').trim();
+    PropostaPrecificador.iniciarPrecificador(CURRENT_USER_EMAIL);
     if (auth.user.nome) localStorage.setItem('auth_nome', String(auth.user.nome));
 
     atualizarLoadingInicial_('Preparando o precificador', 'Carregando equipe, custos e condições atuais…');
@@ -605,6 +606,7 @@ function selecionarFaixa(faixa) {
   if (!ultimoResultado || !ultimoResultado.faixas || !ultimoResultado.faixas[faixa]) return;
   faixaSelecionada = faixa;
   const dados = ultimoResultado.faixas[faixa];
+  PropostaPrecificador.selecionar(dados.valor, ultimoResultado.faixas.minimo?.valor);
   const label = faixa === 'excelente' && Number(dados.bonusVendedor || 0) > 0
     ? 'Comissão do Vendedor · inclui bônus'
     : 'Comissão do Vendedor';
