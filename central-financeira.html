@@ -1480,8 +1480,8 @@
   </style>
   <link rel="stylesheet" href="header-profile.css?v=20260728c"/>
   <script src="header-profile.js?v=20260728c" defer></script>
-<link rel="stylesheet" href="despesas-banda.css?v=7">
-<script src="despesas-banda.js?v=7" defer></script>
+<link rel="stylesheet" href="despesas-banda.css?v=8">
+<script src="despesas-banda.js?v=8" defer></script>
   <link rel="stylesheet" href="central-fiscalizacao.css?v=10">
   <link rel="stylesheet" href="central-resumo.css?v=2">
   <link rel="stylesheet" href="navegacao-fa.css?v=1">
@@ -1550,6 +1550,7 @@
   </button>
   <button data-mode="banda" style="display:none">
     <i class="mode-icon" data-lucide="wallet"></i><span>Despesas da Banda</span>
+    <span class="mode-badge" id="badgeVencidasBanda" hidden></span>
   </button>
   <button data-mode="fiscalizacao">
     <i class="mode-icon" data-lucide="shield-check"></i>
@@ -1557,10 +1558,6 @@
     <span class="mode-badge" id="badgeFiscalizacao" style="display:none"></span>
   </button>
 </div>
-<button type="button" id="alertaVencidasBanda" hidden>
-  <i data-lucide="clock-alert" aria-hidden="true"></i><span></span>
-  <i data-lucide="chevron-right" aria-hidden="true"></i>
-</button>
 <div class="intent-meta">
   <div>Módulo ativo: <strong id="modoAtivoLabel">—</strong></div>
   <div id="modoMetaAux"></div>
@@ -2094,7 +2091,7 @@ function possuiDadosNaoProcessadosNoModoAtual_() {
   return false;
 }
 
-function ativarModoCentral_(novoModo, vencidas = false) {
+function ativarModoCentral_(novoModo) {
   Object.keys(comprovantesSelecionados_).forEach(id => removerComprovanteSelecionado_(id));
   mode = novoModo;
   document.getElementById('faFiscalizacao')?.setAttribute('aria-pressed', String(novoModo === 'fiscalizacao'));
@@ -2119,7 +2116,7 @@ function ativarModoCentral_(novoModo, vencidas = false) {
   vendedorSelecionado = null;
   comissoesPendentes = [];
 
-  render(vencidas);
+  render();
 }
 
 async function iniciarCentralFinanceira() {
@@ -2130,13 +2127,6 @@ async function iniciarCentralFinanceira() {
     // Pré-aquece badge da fiscalização em background para não travar o boot.
     preaquecerBadgeFiscalizacao_();
     if (ehProprietario_()) {
-      const alerta = document.getElementById('alertaVencidasBanda');
-      alerta.onclick = () => {
-        if (lockSubmit || uploadComprovanteAtivo_ || document.querySelector('dialog[open]')) return;
-        if (mode !== 'banda' && possuiDadosNaoProcessadosNoModoAtual_() &&
-          !confirm('Há dados preenchidos que ainda não foram processados. Trocar de operação agora?')) return;
-        ativarModoCentral_('banda', true);
-      };
       DespesasBanda.atualizarVencidas();
       document.addEventListener('visibilitychange', () => {
         if (!document.hidden && mode !== 'banda') DespesasBanda.atualizarVencidas();
@@ -2365,13 +2355,13 @@ async function selecionarEventoPorIdNoModo_(idEvento) {
 
 /* ================= RENDER ================= */
 
-function render(vencidas = false){
+function render(){
   if(mode === 'recebimento') renderRecebimento();
   if(mode === 'pixautomatico') renderPixAutomatico();
   if(mode === 'estorno') renderEstorno();
   if(mode === 'comissao') renderComissao();
   if(mode === 'obrigacao') renderObrigacao();
-  if(mode === 'banda' && ehProprietario_()) DespesasBanda.abrir(form,resumo,vencidas);
+  if(mode === 'banda' && ehProprietario_()) DespesasBanda.abrir(form,resumo);
   if(mode === 'fiscalizacao') renderFiscalizacao();
   window.lucide?.createIcons();
 }

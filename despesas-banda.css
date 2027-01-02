@@ -66,26 +66,4 @@ body[data-mode="banda"] .main > * { min-width:0 }
 
 #vinculoBanda details:not([open]) > :not(summary) { display: none }
 
-#alertaVencidasBanda:not([hidden]) {
-  display: flex;
-  width: fit-content;
-  max-width: 100%;
-  align-items: center;
-  justify-content: center;
-  gap: 8px;
-  margin: 0 0 14px auto;
-  padding: 9px 14px;
-  min-height: 44px;
-  border: 1px solid #f1c6b9;
-  border-radius: 12px;
-  background: #fff4ee;
-  color: #9b341e;
-  font: 650 14px var(--font);
-  cursor: pointer;
-}
-#alertaVencidasBanda svg { width: 18px; height: 18px; flex: none }
-#alertaVencidasBanda:focus-visible { outline: 3px solid #397ace; outline-offset: 2px }
-.db-filtros label[hidden] { display: none }
-@media (max-width: 640px) {
-  #alertaVencidasBanda:not([hidden]) { width: 100%; margin-top: -4px }
-}
+#badgeVencidasBanda[hidden], .db-filtros label[hidden] { display: none }

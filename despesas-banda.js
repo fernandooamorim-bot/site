@@ -111,26 +111,28 @@ window.DespesasBanda = (() => {
   let consultaVencidas = 0;
   async function atualizarVencidas() {
     const pedido = ++consultaVencidas;
-    const alerta = document.getElementById('alertaVencidasBanda');
+    const alerta = document.getElementById('badgeVencidasBanda');
     try {
       const dados = await Auth.apiCall('consultarDespesasBanda', {vencidas:'1'});
       if (!dados?.sucesso || !Array.isArray(dados.itens)) throw new Error('Falha ao consultar despesas vencidas.');
       if (pedido === consultaVencidas) {
         const quantidade = dados.itens.length;
         alerta.hidden = quantidade === 0;
-        alerta.querySelector('span').textContent = quantidade === 1 ? '1 despesa vencida' : quantidade + ' despesas vencidas';
+        alerta.textContent = String(quantidade);
+        alerta.setAttribute('aria-label', quantidade === 1 ? '1 despesa vencida' : quantidade + ' despesas vencidas');
       }
       return dados;
     } catch (err) {
       if (pedido === consultaVencidas) {
         alerta.hidden = false;
-        alerta.querySelector('span').textContent = 'Conferir despesas vencidas';
+        alerta.textContent = '!';
+        alerta.setAttribute('aria-label', 'Falha ao consultar despesas vencidas');
       }
       return null;
     }
   }
 
-  function abrir(form,resumo,verVencidas) {
+  function abrir(form,resumo) {
     form.innerHTML = `<div class="db-area">
       <div class="db-topo"><h3 class="cf-titulo"><i data-lucide="wallet" aria-hidden="true"></i>Despesas da Banda</h3><button class="db-primario" disabled><i data-lucide="plus" aria-hidden="true"></i>Nova despesa</button></div>
       <div class="db-filtros"><label>Vencimento<input type="month" min="1900-01" max="2099-12" value="${hoje().slice(0,7)}"></label>
@@ -142,7 +144,6 @@ window.DespesasBanda = (() => {
     const mes = area.querySelector('input');
     const situacao = area.querySelector('select');
     const lista = area.querySelector('.db-lista');
-    if (verVencidas) situacao.value = 'atrasos';
     let resposta;
     let versao = 0;
     async function salvar(operacao,campos) {
@@ -252,18 +253,26 @@ window.DespesasBanda = (() => {
         lista.append(linha);
       }
     }
-    async function carregar() {
+    async function carregar(entrada = false) {
       const atual = ++versao;
       nova.disabled = true;
       resposta = null;
       resumo.textContent = '';
       lista.textContent = 'Consultando despesas…';
-      const atrasos = situacao.value === 'atrasos';
-      mes.closest('label').hidden = atrasos;
-      if (!atrasos && !mes.value) { lista.textContent = 'Selecione o mês.'; return; }
       try {
-        const dados = atrasos ? await atualizarVencidas() : await consultar(mes.value.slice(0,4));
-        if (!dados) throw new Error('Falha ao consultar despesas vencidas.');
+        let dados;
+        if (entrada || situacao.value === 'atrasos') {
+          dados = await atualizarVencidas();
+          if (atual !== versao || !area.isConnected) return;
+          if (!dados) throw new Error('Falha ao consultar despesas vencidas.');
+          if (entrada && dados.itens.length) situacao.value = 'atrasos';
+        }
+        const atrasos = situacao.value === 'atrasos';
+        mes.closest('label').hidden = atrasos;
+        if (!atrasos) {
+          if (!mes.value) { lista.textContent = 'Selecione o mês.'; return; }
+          dados = await consultar(mes.value.slice(0,4));
+        }
         if (atual !== versao || !area.isConnected) return;
         resposta = dados;
         nova.disabled = false;
@@ -273,16 +282,16 @@ window.DespesasBanda = (() => {
         lista.textContent = err.message;
         const repetir = document.createElement('button');
         repetir.textContent = 'Tentar novamente';
-        repetir.onclick = carregar;
+        repetir.onclick = () => carregar(entrada);
         lista.append(repetir);
       }
     }
-    mes.onchange = carregar;
+    mes.onchange = () => carregar();
     situacao.onchange = () => {
       if (!resposta || mes.closest('label').hidden || situacao.value === 'atrasos') carregar();
       else exibir();
     };
-    carregar();
+    carregar(true);
   }
 
   let consultaVendedor = 0;
