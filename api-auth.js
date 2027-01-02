@@ -726,6 +726,7 @@ if (action === 'obterFormacaoAgendaFutura') {
 if (action === 'consultarHistoricoFinanceiro') return json(consultarHistoricoFinanceiro_(params));
 if (action === 'consultarHistoricoPessoa') return json(consultarHistoricoPessoa_(params, emailAutenticado));
 if (action === 'consultarDespesasBanda') {
+  if (params.vencidas === '1') return json(consultarVencidasBanda_());
   if (params.idVendedor !== undefined) return json(parcelasPendentesVendedorBanda_(params.idVendedor));
   return json(consultarBanda_(params.ano, params.dashboard === '1'));
 }
