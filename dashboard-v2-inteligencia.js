@@ -80,6 +80,10 @@
     text('intelNetContract', money(summary.contratoLiquidoProjetado));
     text('intelNetMargin', `Margem econômica estimada: ${pct(summary.margemProjetada)}`);
     const grossReceipts = num(summary.recebido) + num(summary.aReceber);
+    const revenue = projectedRevenue(summary);
+    // As retenções de cancelamentos já integram as duas bases de receita.
+    const excess = Math.max(0, Math.round((grossReceipts - revenue) * 100) / 100);
+    text('intelReceiptExcess', excess > 0 ? `+ ${money(excess)}` : money(0));
     const netReceipts = grossReceipts - num(summary.custoTotalProjetado);
     text('intelNetReceipts', money(netReceipts));
     const receiptsMargin = grossReceipts > 0 ? (netReceipts / grossReceipts) * 100 : null;
@@ -95,7 +99,6 @@
     text('intelGoal', num(goal.alvo) > 0 ? pct(goalPercent) : 'Não definida');
     text('intelGoalSub', num(goal.alvo) > 0 ? `${money(goal.realizado)} de ${money(goal.alvo)}` : 'Meta anual indisponível');
     text('intelReceiptPulse', pct(summary.recebimentoPct));
-    const revenue = projectedRevenue(summary);
     text('intelCostPulse', revenue > 0 ? pct(num(summary.custoTotalProjetado) / revenue * 100) : '—');
 
     const monthly = selectMonth(intel.mensalEconomico);

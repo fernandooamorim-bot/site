@@ -35,4 +35,8 @@
 @media(max-width:720px){.executive-workspace .section-kicker{font-size:.62rem}.workspace-tab{font-size:.78rem}.business-pulse small,.business-pulse span{font-size:.7rem}}
 
 .overview-kpis .executive-kpi small{flex-wrap:wrap}
-@media(min-width:1101px){.overview-kpis{grid-template-columns:repeat(5,minmax(0,1fr))}}
+.projection-adjustment{margin-top:12px;padding-top:12px;border-top:1px solid rgba(255,255,255,.14)}
+.projection-adjustment p{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:4px 8px}
+.projection-adjustment p+p{margin-top:8px}
+.projection-adjustment strong{color:#fff;white-space:nowrap}
+.projection-adjustment #intelReceiptExcess{color:#45e1ad}
