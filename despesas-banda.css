@@ -57,3 +57,13 @@ body[data-mode="banda"] .main > * { min-width:0 }
   .db-dialog .db-topo button { flex:1 1 auto }
   .db-comprovante .proof-choose { width:100%; justify-content:center }
 }
+
+#vinculoBanda details { margin-bottom: 14px; padding: 12px; background: #f3f7fc; border-radius: 12px }
+#vinculoBanda summary { cursor: pointer; font-size: 14px; font-weight: 650; color: #21466f; line-height: 1.5 }
+#vinculoBanda summary span { display: block; margin-left: 18px; font-size: 13px; font-weight: 500 }
+#vinculoBanda select { display: block; max-width: 100%; min-width: 0; min-height: 44px; font-size: 16px }
+#vinculoBanda p { margin: 10px 0 0 }
+
+#vinculoBanda details:not([open]) > :not(summary) { display: none }
+
+#badgeVencidasBanda[hidden], .db-filtros label[hidden] { display: none }
