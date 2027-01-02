@@ -468,6 +468,10 @@ if (action === 'financeiroGarantirVinculoContratanteEvento') {
 
 if (action === 'apiRegistrarRecebimento') {
   exigirAcao('eventos:registrarRecebimento');
+  // O PIX automático entra pelas rotinas internas, nunca pelo formulário.
+  if (params.origem || params.referencia) {
+    throw new Error('Use o fluxo de cobrança automática para pagamentos vinculados ao Asaas.');
+  }
   return json(
     executarComIdempotenciaFinanceira_(
       { action: action, email: emailAutenticado, params: params },

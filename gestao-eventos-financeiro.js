@@ -973,6 +973,12 @@ function registrarRecebimento(dados) {
     }
     const asaas = origemRecebimento === 'PIX_ASAAS_AUTOMATICO' || origemRecebimento === 'PIX_ASAAS_RECONCILIACAO';
     if (asaas && !referenciaRecebimento) throw new Error('Identificador da cobrança inválido.');
+    // A nova entrada ainda não tem comissão. O mesmo livro serve para o teto e a duplicidade.
+    const livro = asaas ? null : linhasBanda_(sh);
+    if (!asaas) {
+      const aviso = verificarRecebimentoManual_(livro, dados, dataRecebimento, valorRecebimento);
+      if (aviso) return aviso;
+    }
     const observacoes = String(dados.observacoes || '').trim();
     if (observacoes.includes('[REF_RECEBIMENTO:')) throw new Error('Use apenas texto livre nas observações.');
     if (referenciaRecebimento && existeMovimentacaoPorReferenciaFinanceira_(sh, referenciaRecebimento)) {
@@ -1008,7 +1014,8 @@ function registrarRecebimento(dados) {
       idRecebimento,
       valorRecebimento,
       dataRecebimento,
-      usuario
+      usuario,
+      livro
     );
 
     atualizarResumoFinanceiroEvento(dados.idEvento);
@@ -1106,7 +1113,7 @@ function financeiroGarantirVinculoContratanteEvento(dados) {
  * GERAÇÃO DE COMISSÃO AUTOMÁTICA
  * ===================================================== */
 
-function gerarComissaoAutomatica(idEvento, idRecebimento, valorRecebido, dataRecebimento, processadoPor) {
+function gerarComissaoAutomatica(idEvento, idRecebimento, valorRecebido, dataRecebimento, processadoPor, livro) {
   const ss = SpreadsheetApp.getActive();
   const sh = ss.getSheetByName('MOVIMENTACOES_FINANCEIRAS');
 
@@ -1164,7 +1171,7 @@ function gerarComissaoAutomatica(idEvento, idRecebimento, valorRecebido, dataRec
     );
   }
 
-  const movData = sh.getDataRange().getValues();
+  const movData = livro || sh.getDataRange().getValues();
   const movHead = movData[0] || [];
   const m = c => movHead.indexOf(c);
   const colunasTeto = [
@@ -1609,13 +1616,16 @@ function listarRecebimentosPorEvento(idEvento) {
   const sh = ss.getSheetByName('MOVIMENTACOES_FINANCEIRAS');
   if (!sh) return [];
 
-  const data = sh.getDataRange().getValues();
+  return recebimentosDoEventoNoLivro_(linhasBanda_(sh), idEvento);
+}
+
+function recebimentosDoEventoNoLivro_(data, idEvento) {
   const estornos = {};
   for (let i = 1; i < data.length; i++) {
     const row = data[i];
     if (String(row[3]) !== String(idEvento) || row[1] !== 'ESTORNO_RECEBIMENTO' || row[15] !== 'PROCESSADO') continue;
     const ref = extrairIdRecebimentoDaObservacao(String(row[11] || ''));
-    if (ref) estornos[ref] = (estornos[ref] || 0) + (Number(row[6]) || 0);
+    if (ref) estornos[ref] = (estornos[ref] || 0) + (normalizarValorMonetario_(row[6]) || 0);
   }
   const recebimentos = [];
 
@@ -1641,27 +1651,17 @@ function listarRecebimentosPorEvento(idEvento) {
       TIPO_MOVIMENTACAO === 'RECEBIMENTO_CLIENTE' &&
       STATUS === 'PROCESSADO'
     ) {
-      const valorNum = Number(
-        typeof VALOR === 'string'
-          ? VALOR.replace(/\./g, '').replace(',', '.')
-          : VALOR
-      );
+      const valorNum = normalizarValorMonetario_(VALOR) || 0;
+      const dia = normalizarData(DATA);
+      const iso = dia ? dataBanda_(dia) : '';
 
       recebimentos.push({
         id: ID_MOVIMENTACAO,
         valorEstornado: Number((estornos[ID_MOVIMENTACAO] || 0).toFixed(2)),
         saldoDisponivel: Number(Math.max(0, valorNum - (estornos[ID_MOVIMENTACAO] || 0)).toFixed(2)),
         valor: isNaN(valorNum) ? 0 : Number(valorNum.toFixed(2)),
-        ddata: Utilities.formatDate(
-  normalizarData(DATA),
-  Session.getScriptTimeZone(),
-  'yyyy-MM-dd'
-),
-        dataFormatada: Utilities.formatDate(
-          normalizarData(DATA),
-          Session.getScriptTimeZone(),
-          'dd/MM/yyyy'
-        ),
+        ddata: iso,
+        dataFormatada: iso ? iso.split('-').reverse().join('/') : 'Sem data',
         formaPagamento: FORMA || '',
         nomeEvento: NOME_EVENTO || '',
         linkComprovante: String(LINK_COMPROVANTE || '').trim(),
@@ -2560,6 +2560,7 @@ function apiRegistrarRecebimento(payload) {
 
   payload.idMovimentacao = 'MOV-REC-' + Utilities.getUuid();
   const resultado = registrarRecebimento(payload);
+  if (resultado.sucesso === false) return resultado;
   return {
     sucesso: true,
     status: 'OK',
