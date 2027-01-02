@@ -87,7 +87,7 @@
     const netReceipts = grossReceipts - num(summary.custoTotalProjetado);
     text('intelNetReceipts', money(netReceipts));
     const receiptsMargin = grossReceipts > 0 ? (netReceipts / grossReceipts) * 100 : null;
-    text('intelNetReceiptsMargin', `Margem sobre recebimentos: ${pct(receiptsMargin)}`);
+    text('intelNetReceiptsMargin', `Margem com excedentes: ${pct(receiptsMargin)}`);
     text('intelFutureNet', money(summary.saldoFuturoLiquido));
     text('intelFutureNetSub', `${money(summary.aReceber)} a receber − ${money(summary.custosRestantes)} em custos restantes`);
     text('intelExecution', `${num(summary.realizados)} / ${num(summary.eventos)}`);
