@@ -108,12 +108,36 @@ window.DespesasBanda = (() => {
     return formulario.elements;
   }
 
+  let consultaVencidas = 0;
+  async function atualizarVencidas() {
+    const pedido = ++consultaVencidas;
+    const alerta = document.getElementById('badgeVencidasBanda');
+    try {
+      const dados = await Auth.apiCall('consultarDespesasBanda', {vencidas:'1'});
+      if (!dados?.sucesso || !Array.isArray(dados.itens)) throw new Error('Falha ao consultar despesas vencidas.');
+      if (pedido === consultaVencidas) {
+        const quantidade = dados.itens.length;
+        alerta.hidden = quantidade === 0;
+        alerta.textContent = String(quantidade);
+        alerta.setAttribute('aria-label', quantidade === 1 ? '1 despesa vencida' : quantidade + ' despesas vencidas');
+      }
+      return dados;
+    } catch (err) {
+      if (pedido === consultaVencidas) {
+        alerta.hidden = false;
+        alerta.textContent = '!';
+        alerta.setAttribute('aria-label', 'Falha ao consultar despesas vencidas');
+      }
+      return null;
+    }
+  }
+
   function abrir(form,resumo) {
     form.innerHTML = `<div class="db-area">
       <div class="db-topo"><h3 class="cf-titulo"><i data-lucide="wallet" aria-hidden="true"></i>Despesas da Banda</h3><button class="db-primario" disabled><i data-lucide="plus" aria-hidden="true"></i>Nova despesa</button></div>
       <div class="db-filtros"><label>Vencimento<input type="month" min="1900-01" max="2099-12" value="${hoje().slice(0,7)}"></label>
       <label>Situação<select><option value="abertas" selected>Em aberto</option><option value="todas">Todas</option>
-      <option value="pagas">Pagas</option><option value="vencidas">Vencidas</option></select></label></div>
+      <option value="pagas">Pagas</option><option value="vencidas">Vencidas neste mês</option><option value="atrasos">Vencidas · todos os meses</option></select></label></div>
       <div class="db-lista" aria-live="polite"></div></div>`;
     const area = form.firstElementChild;
     const nova = area.querySelector('button');
@@ -129,6 +153,7 @@ window.DespesasBanda = (() => {
         mes.value = campos.inicio.slice(0,7);
         situacao.value = operacao === 'criarPaga' ? 'pagas' : 'abertas';
       }
+      if (situacao.value !== 'atrasos') atualizarVencidas();
       carregar();
     }
     nova.onclick = async () => {
@@ -179,15 +204,19 @@ window.DespesasBanda = (() => {
       if (campos.vendedor) for (const v of vendedores) campos.vendedor.add(opcao(v.id,v.nome));
     };
     function exibir() {
-      const todos = resposta.itens.filter(i => i.vencimento.startsWith(mes.value)).sort((a,b) => a.vencimento.localeCompare(b.vencimento));
+      const atrasos = situacao.value === 'atrasos';
+      const todos = resposta.itens.filter(i => atrasos || i.vencimento.startsWith(mes.value)).sort((a,b) => a.vencimento.localeCompare(b.vencimento));
       const pagos = todos.filter(i => i.pagamento);
       const abertos = todos.filter(i => !i.pagamento);
       const vencidos = abertos.filter(i => i.vencimento < resposta.hoje);
-      resumo.innerHTML = `<div class="db-area"><h4 class="cf-titulo"><i data-lucide="calendar-days" aria-hidden="true"></i>Vencimentos de ${data(mes.value)}</h4>
+      resumo.innerHTML = atrasos
+        ? `<div class="db-area"><h4>Vencidas · todos os meses</h4>
+          ${indicadores([['Total vencido',total(vencidos)]])}</div>`
+        : `<div class="db-area"><h4 class="cf-titulo"><i data-lucide="calendar-days" aria-hidden="true"></i>Vencimentos de ${data(mes.value)}</h4>
         ${indicadores([['Total previsto',total(todos)],['Pago',total(pagos)],['Em aberto',total(abertos)],['Vencido',total(vencidos)]])}
         ${categorias(pagos)}</div>`;
       window.lucide?.createIcons();
-      const itens = {todas:todos, abertas:abertos, pagas:pagos, vencidas:vencidos}[situacao.value];
+      const itens = {todas:todos, abertas:abertos, pagas:pagos, vencidas:vencidos, atrasos:vencidos}[situacao.value];
       lista.textContent = itens.length ? '' : situacao.value === 'abertas'
         ? 'Nenhuma parcela em aberto neste mês. Use Pagas ou Todas para ver os lançamentos registrados.'
         : 'Nenhuma despesa para este filtro.';
@@ -224,30 +253,45 @@ window.DespesasBanda = (() => {
         lista.append(linha);
       }
     }
-    async function carregar() {
+    async function carregar(entrada = false) {
       const atual = ++versao;
-      nova.disabled = situacao.disabled = true;
+      nova.disabled = true;
+      resposta = null;
       resumo.textContent = '';
       lista.textContent = 'Consultando despesas…';
-      if (!mes.value) { lista.textContent = 'Selecione o mês.'; return; }
       try {
-        const dados = await consultar(mes.value.slice(0,4));
+        let dados;
+        if (entrada || situacao.value === 'atrasos') {
+          dados = await atualizarVencidas();
+          if (atual !== versao || !area.isConnected) return;
+          if (!dados) throw new Error('Falha ao consultar despesas vencidas.');
+          if (entrada && dados.itens.length) situacao.value = 'atrasos';
+        }
+        const atrasos = situacao.value === 'atrasos';
+        mes.closest('label').hidden = atrasos;
+        if (!atrasos) {
+          if (!mes.value) { lista.textContent = 'Selecione o mês.'; return; }
+          dados = await consultar(mes.value.slice(0,4));
+        }
         if (atual !== versao || !area.isConnected) return;
         resposta = dados;
-        nova.disabled = situacao.disabled = false;
+        nova.disabled = false;
         exibir();
       } catch (err) {
-        if (atual !== versao) return;
+        if (atual !== versao || !area.isConnected) return;
         lista.textContent = err.message;
         const repetir = document.createElement('button');
         repetir.textContent = 'Tentar novamente';
-        repetir.onclick = carregar;
+        repetir.onclick = () => carregar(entrada);
         lista.append(repetir);
       }
     }
-    mes.onchange = carregar;
-    situacao.onchange = exibir;
-    carregar();
+    mes.onchange = () => carregar();
+    situacao.onchange = () => {
+      if (!resposta || mes.closest('label').hidden || situacao.value === 'atrasos') carregar();
+      else exibir();
+    };
+    carregar(true);
   }
 
   let consultaVendedor = 0;
@@ -314,5 +358,5 @@ window.DespesasBanda = (() => {
   function valorSelecionado() {
     return Number(document.getElementById('parcelaBanda')?.selectedOptions[0]?.dataset.valor || 0);
   }
-  return { abrir, comissao, valorSelecionado };
+  return { abrir, comissao, valorSelecionado, atualizarVencidas };
 })();

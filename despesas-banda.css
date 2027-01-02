@@ -65,3 +65,5 @@ body[data-mode="banda"] .main > * { min-width:0 }
 #vinculoBanda p { margin: 10px 0 0 }
 
 #vinculoBanda details:not([open]) > :not(summary) { display: none }
+
+#badgeVencidasBanda[hidden], .db-filtros label[hidden] { display: none }
