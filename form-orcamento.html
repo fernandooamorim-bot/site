@@ -338,11 +338,12 @@
       accent-color: #1e3a5f;
     }
 
-    .opt-line span {
+    .opt-line > label {
       font-size: 13px;
       font-weight: 700;
       color: #111827;
       min-width: 80px;
+      cursor: pointer;
     }
 
     .opt-line input[type="text"] {
@@ -901,6 +902,8 @@
   <link rel="stylesheet" href="header-profile.css?v=20260728c"/>
   <script src="header-profile.js?v=20260728c" defer></script>
   <script src="orcamento-consulta-data.js?v=3" defer></script>
+  <script src="proposta-precificador.js?v=1" defer></script>
+  <link rel="stylesheet" href="proposta-precificador.css?v=1">
   <link rel="stylesheet" href="navegacao-fa.css?v=1">
   <script src="navegacao-fa.js?v=2" defer></script>
 </head>
@@ -973,25 +976,26 @@
           </section>
           <div class="field span-2">
             <label>Propostas e valores</label>
+            <p id="orientacaoPreco" hidden>Digite o valor ou simule o preço do pacote selecionado. A proposta fica salva nesta aba durante a consulta.</p>
             <div class="options">
               <div class="opt-line">
                 <input id="propPocket" type="checkbox">
-                <span>Pocket</span>
+                <label for="propPocket">Pocket</label>
                 <input id="valorPocket" type="text" inputmode="decimal" disabled placeholder="Selecione a proposta">
               </div>
               <div class="opt-line">
                 <input id="propGold" type="checkbox">
-                <span>Gold</span>
+                <label for="propGold">Gold</label>
                 <input id="valorGold" type="text" inputmode="decimal" disabled placeholder="Selecione a proposta">
               </div>
               <div class="opt-line">
                 <input id="propPremium" type="checkbox">
-                <span>Premium</span>
+                <label for="propPremium">Premium</label>
                 <input id="valorPremium" type="text" inputmode="decimal" disabled placeholder="Selecione a proposta">
               </div>
               <div class="opt-line">
                 <input id="propDebut" type="checkbox">
-                <span>Debut</span>
+                <label for="propDebut">Debut</label>
                 <input id="valorDebut" type="text" inputmode="decimal" disabled placeholder="Selecione a proposta">
               </div>
             </div>
@@ -2040,6 +2044,14 @@
           if (window.lucide) window.lucide.createIcons();
           return;
         }
+        PropostaPrecificador.iniciarFormulario({
+          sincronizar: sincronizarValorProposta_,
+          atualizar: () => {
+            atualizarContadorLocal_();
+            atualizarConsultaDataOrcamento_?.();
+          },
+          formatar: formatarValorVisual_
+        });
         const perfilAtual = normalizarPerfil(localStorage.getItem('auth_perfil') || '');
         if (btnHistoryReconcile) btnHistoryReconcile.hidden = perfilAtual !== 'proprietario';
         try {
