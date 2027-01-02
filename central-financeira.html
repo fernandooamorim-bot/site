@@ -27,8 +27,9 @@
   <script src="status-formatters.js"></script>
   <script src="bv-pagamento.js?v=4"></script>
   <script src="central-resumo.js?v=2"></script>
-  <script src="recebimento-manual.js?v=2"></script>
-  <link rel="stylesheet" href="recebimento-manual.css?v=2">
+  <script src="recebimento-manual.js?v=3"></script>
+  <script src="comprovante-pix.js?v=1"></script>
+  <link rel="stylesheet" href="recebimento-manual.css?v=4">
   <script src="fiscalizacao-consulta.js?v=6"></script>
   <link rel="stylesheet" href="bv-pagamento.css?v=2">
 
@@ -2503,6 +2504,10 @@ function renderRecebimento(){
     </select>
 
     ${montarCampoComprovante_('fileComprovanteRecebimento', 'comprovante')}
+    <div id="leituraPix" hidden>
+      <span id="resultadoLeituraPix" role="status"></span>
+      <button type="button" class="btn secondary" id="usarDataPix" hidden>Usar esta data</button>
+    </div>
 
     <label for="obs">Observações (opcional)</label>
     <textarea id="obs"></textarea>
@@ -2511,6 +2516,7 @@ function renderRecebimento(){
   `;
   recebimentosDoEvento = [];
   RecebimentoManual.iniciar(atualizarPreviewRecebimentoResumo_);
+  ComprovantePix.iniciar();
   aplicarMascaraMonetariaPorIds_(['valor']);
 }
 
@@ -5726,6 +5732,7 @@ async function iniciarUploadComprovante_(id, targetId) {
   if (tipoSaida) tipoSaida.disabled = true;
   comprovantesSelecionados_[id] = { fase: 'enviando', mensagem: 'Enviando ' + file.name + '…' };
   atualizarComprovanteSelecionado_(id);
+  if (id === 'fileComprovanteRecebimento') ComprovantePix.ler(file, contexto.referencia);
   try {
     const dataUrl = await lerArquivoComoDataURL(file);
     const resp = await Auth.apiCall('apiUploadComprovante', {
@@ -5740,7 +5747,9 @@ async function iniciarUploadComprovante_(id, targetId) {
     target.value = link;
     input.value = '';
     comprovantesSelecionados_[id] = { fase: 'enviado', mensagem: 'Enviado · ' + file.name, link };
+    if (id === 'fileComprovanteRecebimento') ComprovantePix.enviado();
   } catch (err) {
+    if (id === 'fileComprovanteRecebimento') ComprovantePix.limpar();
     target.readOnly = false;
     comprovantesSelecionados_[id] = { fase: 'erro', mensagem: 'Falha no envio de ' + file.name + '. Tente novamente.' };
   } finally {
@@ -5761,6 +5770,7 @@ function visualizarComprovanteSelecionado_(id) {
 function removerComprovanteSelecionado_(id) {
   const estado = comprovantesSelecionados_[id];
   if (estado?.fase === 'enviando') return;
+  if (id === 'fileComprovanteRecebimento') ComprovantePix.limpar();
   const input = document.getElementById(id);
   const target = document.getElementById(contextoComprovante_(id).target);
   if (input) input.value = '';

@@ -35,6 +35,25 @@ for (const file of trackedFiles) {
 }
 
 if (homologacao) {
+  // Os leitores são carregados só ao anexar um PIX. O arquivo fica no navegador.
+  const leitor = 'dist/leitor-pix';
+  await mkdir(leitor);
+  const recursos = [
+    'pdfjs-dist/build/pdf.min.mjs',
+    'pdfjs-dist/build/pdf.worker.min.mjs',
+    'tesseract.js/dist/tesseract.min.js',
+    'tesseract.js/dist/worker.min.js',
+    'tesseract.js-core/tesseract-core-lstm.wasm.js',
+    'tesseract.js-core/tesseract-core-simd-lstm.wasm.js',
+    '@tesseract.js-data/por/4.0.0_best_int/por.traineddata.gz'
+  ];
+  for (const arquivo of recursos) {
+    await copyFile(join('node_modules', arquivo), join(leitor, arquivo.split('/').pop()));
+  }
+  for (const pacote of ['pdfjs-dist', 'tesseract.js', 'tesseract.js-core']) {
+    const licenca = pacote === 'tesseract.js' ? 'LICENSE.md' : 'LICENSE';
+    await copyFile(join('node_modules', pacote, licenca), join(leitor, pacote + '-LICENSE.txt'));
+  }
   const authPath = join('dist', 'auth.js');
   const auth = await readFile(authPath, 'utf8');
   const apiDeclaration = /^  const API_URL = '[^']+';/m;

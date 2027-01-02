@@ -88,5 +88,12 @@ const RecebimentoManual = (() => {
     };
   }
 
-  return { iniciar, resetar, iguais, revisar, confirmar };
+  function usarData(iso) {
+    if (iso > hoje()) return;
+    opcao().checked = iso !== hoje();
+    campo().value = iso;
+    campo().dispatchEvent(new Event('change'));
+  }
+
+  return { iniciar, resetar, iguais, revisar, confirmar, usarData };
 })();
