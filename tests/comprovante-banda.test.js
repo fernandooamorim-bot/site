@@ -16,16 +16,14 @@ function ambienteComprovanteBanda(homologacao) {
   }};
   const c = vm.createContext({
     exigirPerfilProprietario_(){}, agendaEhHomologacao_:()=>homologacao,
-    DriveApp:{getRootFolder:()=>pasta}, obterPastaComprovantesFinanceiros_:()=>{
-      assert.equal(homologacao,false);
-      return pasta;
-    },
+    DriveApp:{getRootFolder:()=>pasta}, obterConfig:()=> '',
+    obterNomeBaseComprovante_:()=> 'evento-ficticio',
     getOrCreateFolderFinanceiro_:(p,nome)=>{pastas.push(nome);return pasta;},
     getUsuarioAtual:()=>({email:'teste@example.org'}), Session:{getScriptTimeZone:()=> 'America/Fortaleza'},
     Utilities:{base64Decode:()=>[1],formatDate:()=> '20260201-120000',getUuid:()=> '12345678',
       newBlob:(bytes,tipo,nome)=>({tipo,nome})}
   });
-  vm.runInContext(fonte.slice(fonte.indexOf('function apiUploadComprovante('),fonte.indexOf('function obterPastaComprovantesFinanceiros_(')),c);
+  vm.runInContext(fonte.slice(fonte.indexOf('function apiUploadComprovante('),fonte.indexOf('function diagnosticarAutorizacaoDriveComprovantes(')),c);
   return {c,pastas,arquivos};
 }
 
@@ -40,6 +38,13 @@ test('comprovante de banda usa pasta isolada na homologação e referência da p
     assert.equal(pastas.includes('Agenda FA - Homologação - Central Financeira'),hom);
     assert.equal(pastas.at(-1),'Despesas da Banda');
   }
+});
+
+test('anexo de recebimento em homologação usa a pasta isolada de testes',()=>{
+  const {c,pastas,arquivos}=ambienteComprovanteBanda(true);
+  c.apiUploadComprovante({...pedido,categoria:'RECEBIMENTO',referencia:'TST-01'});
+  assert.equal(arquivos.length,1);
+  assert.deepEqual(pastas,['Agenda FA - Homologação - Central Financeira']);
 });
 
 test('upload de banda inválido ou sem autorização não grava arquivo',()=>{

@@ -2635,13 +2635,14 @@ function apiUploadComprovante(payload) {
 }
 
 function pastaComprovantesBanda_() {
-  const raiz = agendaEhHomologacao_()
-    ? getOrCreateFolderFinanceiro_(DriveApp.getRootFolder(), 'Agenda FA - Homologação - Central Financeira')
-    : obterPastaComprovantesFinanceiros_();
+  const raiz = obterPastaComprovantesFinanceiros_();
   return getOrCreateFolderFinanceiro_(raiz, 'Despesas da Banda');
 }
 
 function obterPastaComprovantesFinanceiros_() {
+  if (agendaEhHomologacao_()) {
+    return getOrCreateFolderFinanceiro_(DriveApp.getRootFolder(), 'Agenda FA - Homologação - Central Financeira');
+  }
   const chaveConfig = 'PASTA_COMPROVANTES_FINANCEIRO_ID';
   const valorConfigurado = (typeof obterConfig === 'function'
     ? String(obterConfig(chaveConfig) || '').trim()
